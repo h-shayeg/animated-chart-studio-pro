@@ -1,9 +1,10 @@
 # Animated Chart Studio
 
-[![CI](https://github.com/h-shayeg/animated-chart-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/h-shayeg/animated-chart-studio/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/h-shayeg/animated-chart-studio/actions/workflows/codeql.yml/badge.svg)](https://github.com/h-shayeg/animated-chart-studio/actions/workflows/codeql.yml)
-[![Release](https://img.shields.io/github/v/release/h-shayeg/animated-chart-studio)](https://github.com/h-shayeg/animated-chart-studio/releases)
-[![License: MIT](https://img.shields.io/github/license/h-shayeg/animated-chart-studio)](LICENSE)
+[![CI](https://github.com/h-shayeg/animated-chart-studio-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/h-shayeg/animated-chart-studio-pro/actions/workflows/ci.yml)
+
+> **Private repository.** This is where the work on version 2 goes on. Its code is proprietary,
+> see [LICENSE](LICENSE). Version 1.0.0 is public under the MIT License at
+> [h-shayeg/animated-chart-studio](https://github.com/h-shayeg/animated-chart-studio).
 
 A studio for animated, interactive charts, with analysis tools for materials-characterization
 data. Load a table or the file an instrument wrote, turn it into an animated chart, read its
@@ -192,7 +193,7 @@ docs/       Pictures for this page
 | --- | --- |
 | Backend | Python 3.12, FastAPI, pandas, NumPy, SciPy, pybaselines, uv |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, Apache ECharts, Zustand, i18next |
-| Quality | pytest, ruff, mypy (strict), Vitest, oxlint, CodeQL, Dependabot |
+| Quality | pytest, ruff, mypy (strict), Vitest, oxlint, Dependabot |
 
 ## Development
 
@@ -204,8 +205,8 @@ cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy
 cd frontend && npm run lint && npm run build && npm test
 ~~~
 
-Every pull request runs these checks, builds both Docker images and tries the running app, and
-runs CodeQL and a dependency review. Pull request titles follow
+Every pull request runs these checks, builds both Docker images and tries the running app.
+Pull request titles follow
 [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:` ...), because
 the squashed title becomes the commit message on `main`. See [CONTRIBUTING.md](CONTRIBUTING.md),
 [backend/README.md](backend/README.md) and [frontend/README.md](frontend/README.md).
@@ -214,15 +215,16 @@ What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Roadmap
 
-The planned spectrum tools are tracked as issues in the
-[Spectra analysis tools](https://github.com/h-shayeg/animated-chart-studio/milestones) milestone:
-Raman, FTIR, UV-Vis, photoluminescence, XPS, EDS, XAS, NMR, mass spectra, TGA and DSC, and
-TPD and TPR.
+Version 2 adds the planned spectrum tools, one at a time: Raman, FTIR, UV-Vis,
+photoluminescence, XPS, EDS, XAS, NMR, mass spectra, TGA and DSC, and TPD and TPR. They are
+listed as issues in the
+[Spectra analysis tools](https://github.com/h-shayeg/animated-chart-studio/milestones) milestone
+of the public repository.
 
-Questions and ideas are welcome in
-[Discussions](https://github.com/h-shayeg/animated-chart-studio/discussions). Security problems
-should be reported privately, see [SECURITY.md](SECURITY.md).
+Security problems are reported to the owner directly, see [SECURITY.md](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE)
+Proprietary, all rights reserved: see [LICENSE](LICENSE). Version 1.0.0 stays available under
+the MIT License in the
+[public repository](https://github.com/h-shayeg/animated-chart-studio).

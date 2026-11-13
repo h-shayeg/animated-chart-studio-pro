@@ -1,14 +1,15 @@
 # Contributing
 
-Thanks for your interest in Animated Chart Studio!
+This repository is private and its code is proprietary (see [LICENSE](LICENSE)). Do not copy it
+to a public place.
 
 ## Development setup
 
 You need Git, [uv](https://docs.astral.sh/uv/) for the backend (it installs Python 3.12) and
 Node 22 for the frontend.
 
-    git clone git@github.com:h-shayeg/animated-chart-studio.git
-    cd animated-chart-studio
+    git clone git@github.com:h-shayeg/animated-chart-studio-pro.git
+    cd animated-chart-studio-pro
 
 Backend, on http://localhost:8000:
 

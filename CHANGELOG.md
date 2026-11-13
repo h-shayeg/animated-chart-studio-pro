@@ -4,6 +4,12 @@ The changes of each release are written down here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The work goes on in a private repository and its code is proprietary. Version 1.0.0 stays public under the MIT License at https://github.com/h-shayeg/animated-chart-studio.
+
 ## [1.0.0] - 2026-11-11
 
 The first release: animated charts, statistics and XRD analysis.
