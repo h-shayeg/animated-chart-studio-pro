@@ -1,7 +1,7 @@
 # Chart Studio API
 
 The backend of [Animated Chart Studio](../README.md): a FastAPI service that reads uploaded files,
-works out their statistics and analyses X-ray diffraction (XRD) patterns.
+works out their statistics and analyses X-ray diffraction (XRD) patterns and Raman spectra.
 
 ## Run it
 
@@ -25,6 +25,8 @@ http://localhost:8000/docs. To run it in Docker together with the frontend, use
 | `POST /api/v1/analysis/summary` | JSON `{"rows": [...]}`, up to 100 000 rows | the summary of those rows |
 | `POST /api/v1/xrd/analyze` | JSON with `two_theta`, `intensity` and settings | the smoothed, baseline and corrected curves, and the peaks |
 | `POST /api/v1/xrd/identify` | JSON with the peaks and the measured range | the matching materials and the Miller indices of each peak |
+| `POST /api/v1/raman/analyze` | JSON with `shift`, `intensity` and settings | the despiked, smoothed, baseline, corrected and fitted curves, the peaks, the number of spikes removed and, for a carbon, its bands |
+| `POST /api/v1/raman/identify` | JSON with the peaks, `shift_min`, `shift_max` and `tolerance` | the matching materials and the material of each peak |
 
 Input that cannot be used gets status 422 with the reason in `detail`. A file over the size limit
 or a table over the row limit gets status 413.
@@ -71,6 +73,45 @@ score combines how much of the material's strong lines were found with how much 
 intensity they explain. Materials that score at least 0.4 are returned, the best five at most,
 and each peak gets the Miller indices of the first material that explains it.
 
+### Raman settings
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `laser_wavelength` | `532` | laser wavelength in nm, used for the size La |
+| `despike` | `false` | replace cosmic-ray spikes before anything else |
+| `despike_threshold` | `8` | how far above its neighbours a point must be to count as a spike, in units of the noise |
+| `smoothing_window` | `7` | points in the smoothing window; `0` switches smoothing off |
+| `baseline_method` | `arpls` | `arpls` for a smooth, broad background, `snip` for a window-based baseline, `none` keeps it |
+| `baseline_smoothness` | `6` | stiffness of the arPLS baseline, from 1 (follows the data) to 10 (almost straight) |
+| `baseline_window` | `150` | width of the SNIP window in cm⁻¹ |
+| `min_prominence` | `3` | smallest peak, in percent of the tallest one |
+| `min_distance` | `8` | smallest gap between two peaks in cm⁻¹ |
+| `peak_shape` | `lorentzian` | `lorentzian` fits the bands, `none` only measures them |
+
+A spectrum needs between 20 and 200 000 points, with shifts between −2000 and 10 000 cm⁻¹ and
+no repeated shift. The points may come in either order.
+
+## How the Raman analysis works
+
+1. The points are sorted by shift and checked.
+2. If asked, cosmic-ray spikes are replaced. A spike is a run of one or two points far above a
+   running median while the points two places away are ordinary; a real band is wider than
+   that, so it is left alone.
+3. The intensity is smoothed with a Savitzky-Golay filter.
+4. The baseline is found with arPLS or SNIP and taken off. The arPLS stiffness is scaled by the
+   point spacing, so the same setting gives the same baseline at any step size.
+5. Peaks are found by their prominence, as in the XRD analysis.
+6. With `peak_shape` set to `lorentzian`, all the bands are fitted together as a sum of
+   Lorentzians (up to 40 bands). The area of each band is `π/2 × height × FWHM`. If the fit does
+   not settle, the measured values are kept and `fitted` is `false`.
+7. If there is a band between 1300 and 1400 cm⁻¹ (D) and one between 1530 and 1625 cm⁻¹ (G), the
+   carbon bands are reported, with the 2D band between 2600 and 2760 cm⁻¹ when it is there. The
+   size comes from Cançado et al. (2006): `La (nm) = 2.4×10⁻¹⁰ × λ⁴ / (A(D)/A(G))`, with `λ` in nm.
+
+To name the material, the bands of each reference material inside the measured range are paired
+with the measured peaks, closest first, within the tolerance. Scoring follows the XRD
+identification: materials that score at least 0.4 are returned, the best five at most.
+
 ## The reference library
 
 `src/chart_studio_api/data/xrd_references.json` holds the reflections of 49 common materials,
@@ -83,6 +124,13 @@ with pymatgen. To add a material, add it to `scripts/build_references.py` and bu
 ~~~bash
 uv run --group reference python scripts/build_references.py
 ~~~
+
+`src/chart_studio_api/data/raman_references.json` holds the bands of 30 common materials:
+silicon, diamond, graphite, disordered carbon and h-BN, oxides such as anatase, rutile, ZnO, the
+iron, nickel, cobalt, copper, manganese, tungsten, molybdenum and vanadium oxides, CeO2, SnO2,
+ZrO2 and corundum, MoS2, sulfur, and minerals such as calcite, gypsum, barite and quartz. Each
+band has its shift in cm⁻¹ and its relative intensity, with the strongest band of a material at
+100. The values are typical ones from the literature, so the file is edited by hand.
 
 ## How files are read
 
@@ -101,8 +149,8 @@ src/chart_studio_api/
   config.py      settings, read from CHART_STUDIO_* environment variables
   schemas.py     the shapes of requests and responses
   api/           one module per group of endpoints
-  services/      the work itself: reading files, statistics, XRD analysis and identification
-  data/          the XRD reference library
+  services/      the work itself: reading files, statistics, XRD and Raman analysis and identification
+  data/          the XRD and Raman reference libraries
 scripts/         the builder of the reference library
 tests/           one test module per feature
 ~~~

@@ -8,7 +8,8 @@
 
 A studio for animated, interactive charts, with analysis tools for materials-characterization
 data. Load a table or the file an instrument wrote, turn it into an animated chart, read its
-statistics, and analyse X-ray diffraction (XRD) patterns down to the name of the material.
+statistics, and analyse X-ray diffraction (XRD) patterns and Raman spectra down to the name of
+the material.
 The interface is in English and Persian (right to left), with a light and a dark theme.
 
 ![A line chart, a bar chart and an area chart drawing themselves](docs/images/demo.gif)
@@ -55,11 +56,25 @@ The interface is in English and Persian (right to left), with a light and a dark
 - The peak table downloads as CSV, and the chart saves as a PNG, JPEG or SVG picture of the part
   that is on screen.
 
+**Raman analysis**
+
+- Import with checks that tell you what is wrong with a file that is not a Raman spectrum. The
+  shift column may run from low to high or from high to low.
+- Optional removal of cosmic-ray spikes, smoothing, and baseline removal with arPLS (good for the
+  broad fluorescence background) or SNIP.
+- Peak detection, and a Lorentzian fit of the bands that gives the position, height, width
+  (FWHM) and area of each band.
+- Carbon materials: the D, G and 2D bands, the I(D)/I(G) and A(D)/A(G) ratios, and the
+  crystallite size La from the laser wavelength.
+- Material identification against a library of 30 common materials (oxides, carbons,
+  sulfides, minerals and silicon).
+- The peak table downloads as CSV and the chart saves as a PNG, JPEG or SVG picture.
+
 **Interface**
 
 - English and Persian, light and dark.
-- An Excel-style ribbon with a tab for each spectrum type. XRD is built; the others are on the
-  [roadmap](#roadmap).
+- An Excel-style ribbon with a tab for each spectrum type. XRD and Raman are built; the others
+  are on the [roadmap](#roadmap).
 
 ## Screenshots
 
@@ -70,6 +85,10 @@ The interface is in English and Persian (right to left), with a light and a dark
 | Statistical summary | Magnifier and colour range, in Persian with the dark theme |
 | --- | --- |
 | ![Statistics of each column and a correlation table](docs/images/summary.png) | ![An XRD pattern with its tallest peak enlarged beside it](docs/images/magnifier.png) |
+
+| Raman analysis |
+| --- |
+| ![The Raman tab: anatase identified, five bands fitted](docs/images/raman.png) |
 
 ## Quick start
 
@@ -133,6 +152,24 @@ npm run dev
 The match is a suggestion based on peak positions, so check it against what you know about the
 sample.
 
+### Raman analysis
+
+1. Open the **Raman** tab and press **Import data**. Two synthetic spectra are in `samples/`:
+   `raman-anatase-synthetic.csv` (anatase, TiO2) and `raman-carbon-synthetic.txt` (a carbon
+   with D, G and 2D bands on a fluorescence background, as an instrument would write it).
+2. The shift and intensity columns are found automatically and the data is checked. If it looks
+   like a Raman spectrum, the analysis runs at once.
+3. The chart shows the raw, smoothed and baseline curves with the peaks marked; **Baseline
+   removed** shows the corrected spectrum with the fitted bands. The table lists each band with
+   its position, material, height, width and area, and the material card names the best match.
+   For a carbon, a second card shows the D, G and 2D bands and the size La.
+4. Change a setting in the ribbon and press **Analyze** to run it again. Turn on **Remove
+   cosmic-ray spikes** for spectra with sharp one-point spikes, use **Smooth (arPLS)** for a
+   broad fluorescence background, and set the laser wavelength for La.
+
+Band positions move a few cm⁻¹ with particle size, strain and the laser, so the match is a
+suggestion too. La holds for nanocrystalline graphite, not for amorphous carbon.
+
 ## Files it reads
 
 | File | What is expected |
@@ -156,6 +193,8 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | `POST /api/v1/analysis/summary` | Returns the same summary for rows sent as JSON (up to 100 000 rows). |
 | `POST /api/v1/xrd/analyze` | Smooths a pattern, removes its baseline and returns the curves and the peaks. |
 | `POST /api/v1/xrd/identify` | Matches peaks against the reference library and returns the materials and the Miller indices. |
+| `POST /api/v1/raman/analyze` | Removes spikes, smooths a Raman spectrum, removes its baseline, fits the bands and returns the curves, the peaks and the carbon bands. |
+| `POST /api/v1/raman/identify` | Matches Raman bands against the reference library and returns the materials. |
 
 For example:
 
@@ -182,8 +221,8 @@ in `frontend/nginx.conf` together with `CHART_STUDIO_MAX_UPLOAD_BYTES`.
 ## Project structure
 
 ~~~text
-backend/    FastAPI service: file reading, summaries and XRD analysis
-frontend/   React app: chart studio, summary panel and XRD workspace; served by nginx in Docker
+backend/    FastAPI service: file reading, summaries, XRD and Raman analysis
+frontend/   React app: chart studio, summary panel, XRD and Raman workspaces; served by nginx in Docker
 samples/    Example data files
 docs/       Pictures for this page
 .github/    Workflows, issue and pull request templates, Dependabot
@@ -215,8 +254,8 @@ What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Roadmap
 
-Version 2 adds the planned spectrum tools, one at a time: Raman, FTIR, UV-Vis,
-photoluminescence, XPS, EDS, XAS, NMR, mass spectra, TGA and DSC, and TPD and TPR. They are
+Version 2 adds the planned spectrum tools, one at a time. Raman is done; FTIR, UV-Vis,
+photoluminescence, XPS, EDS, XAS, NMR, mass spectra, TGA and DSC, and TPD and TPR follow. They are
 listed as issues in the
 [Spectra analysis tools](https://github.com/h-shayeg/animated-chart-studio/milestones) milestone
 of the public repository.

@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from chart_studio_api.api import analysis, datasets, health, xrd
+from chart_studio_api.api import analysis, datasets, health, raman, xrd
 from chart_studio_api.config import get_settings
 
 
@@ -11,6 +11,7 @@ def create_app() -> FastAPI:
     app.include_router(datasets.router)
     app.include_router(analysis.router)
     app.include_router(xrd.router)
+    app.include_router(raman.router)
     return app
 
 

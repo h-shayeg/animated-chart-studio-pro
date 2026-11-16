@@ -4,11 +4,11 @@ import { expect, it } from 'vitest'
 import { ComingSoon } from './ComingSoon'
 
 it('says the tool is coming and links to its roadmap issue', () => {
-  render(<ComingSoon tab={{ id: 'raman', issue: 18 }} />)
+  render(<ComingSoon tab={{ id: 'ftir', issue: 19 }} />)
 
-  expect(screen.getByRole('heading')).toHaveTextContent('Raman spectroscopy is coming soon')
+  expect(screen.getByRole('heading')).toHaveTextContent('Infrared spectroscopy (FTIR) is coming soon')
   expect(screen.getByRole('link', { name: 'See the roadmap issue' })).toHaveAttribute(
     'href',
-    'https://github.com/h-shayeg/animated-chart-studio/issues/18',
+    'https://github.com/h-shayeg/animated-chart-studio/issues/19',
   )
 })

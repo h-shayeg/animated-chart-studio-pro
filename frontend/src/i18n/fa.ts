@@ -15,6 +15,7 @@ export const fa = {
   },
   language: {
     switchTo: 'English',
+    listSeparator: '، ',
   },
   upload: {
     title: 'داده‌هایت را اضافه کن',

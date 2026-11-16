@@ -188,3 +188,112 @@ export async function identifyXrd(
   }
   return (await response.json()) as XrdIdentifyResult
 }
+
+export interface RamanOptions {
+  laser_wavelength: number
+  despike: boolean
+  despike_threshold: number
+  smoothing_window: number
+  baseline_method: 'none' | 'arpls' | 'snip'
+  baseline_smoothness: number
+  baseline_window: number
+  min_prominence: number
+  min_distance: number
+  peak_shape: 'none' | 'lorentzian'
+}
+
+export interface RamanPeak {
+  position: number
+  height: number
+  relative_intensity: number
+  fwhm: number
+  area: number
+  // Whether position, height and width come from fitting a band shape.
+  fitted: boolean
+}
+
+export interface CarbonBands {
+  d_position: number
+  g_position: number
+  d_fwhm: number
+  g_fwhm: number
+  id_ig: number
+  ad_ag: number
+  la: number | null
+  two_d_position: number | null
+  i2d_ig: number | null
+}
+
+export interface RamanResult {
+  shift: number[]
+  despiked: number[]
+  spikes: number
+  smoothed: number[]
+  baseline: number[]
+  corrected: number[]
+  fit: number[] | null
+  peaks: RamanPeak[]
+  carbon: CarbonBands | null
+}
+
+async function postJson<T>(url: string, body: unknown): Promise<T> {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    const detail = await readDetail(response)
+    throw new ApiError(detail ?? `Request failed with status ${response.status}`, response.status)
+  }
+  return (await response.json()) as T
+}
+
+export function analyzeRaman(
+  shift: number[],
+  intensity: number[],
+  options: RamanOptions,
+): Promise<RamanResult> {
+  return postJson<RamanResult>('/api/v1/raman/analyze', { shift, intensity, ...options })
+}
+
+export interface RamanBandMatch {
+  peak_index: number
+  reference_shift: number
+  difference: number
+}
+
+export interface RamanMaterialMatch {
+  name: string
+  formula: string
+  score: number
+  matches: RamanBandMatch[]
+  missing: number
+}
+
+export interface RamanAssignment {
+  peak_index: number
+  material_index: number
+}
+
+export interface RamanIdentifyResult {
+  materials: RamanMaterialMatch[]
+  assignments: RamanAssignment[]
+}
+
+export function identifyRaman(
+  peaks: RamanPeak[],
+  range: [number, number],
+  tolerance: number,
+): Promise<RamanIdentifyResult> {
+  const clamp = (value: number) => Math.min(100, Math.max(0, value))
+  return postJson<RamanIdentifyResult>('/api/v1/raman/identify', {
+    peaks: peaks.map((peak) => ({
+      position: peak.position,
+      relative_intensity: clamp(peak.relative_intensity),
+    })),
+    shift_min: range[0],
+    shift_max: range[1],
+    tolerance,
+  })
+}

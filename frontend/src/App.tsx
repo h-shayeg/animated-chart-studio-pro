@@ -5,6 +5,7 @@ import { ChartStudio } from './components/ChartStudio'
 import { ComingSoon } from './components/ComingSoon'
 import { DataTable } from './components/DataTable'
 import { Header } from './components/Header'
+import { RamanWorkspace } from './components/RamanWorkspace'
 import { RibbonTabs } from './components/Ribbon'
 import { SummaryPanel } from './components/SummaryPanel'
 import { UploadPanel } from './components/UploadPanel'
@@ -54,6 +55,9 @@ export default function App() {
         </div>
         <div hidden={tab !== 'xrd'}>
           <XrdWorkspace />
+        </div>
+        <div hidden={tab !== 'raman'}>
+          <RamanWorkspace />
         </div>
         {soon}
       </main>

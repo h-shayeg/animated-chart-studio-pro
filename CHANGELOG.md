@@ -6,6 +6,17 @@ The changes of each release are written down here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Raman analysis on its own tab: import with checks, optional removal of cosmic-ray spikes, smoothing, baseline removal (arPLS or SNIP), peak detection and a Lorentzian fit of the bands with their position, height, width and area.
+- For carbon materials, the D, G and 2D bands, the I(D)/I(G) and A(D)/A(G) ratios and the crystallite size La (Cançado et al., 2006).
+- Raman material identification against a library of 30 common materials.
+- Two synthetic Raman spectra in `samples/`: anatase and a carbon with a fluorescence background.
+
+### Fixed
+
+- The list of other candidate materials in the XRD results used the Persian comma in English too.
+
 ### Changed
 
 - The work goes on in a private repository and its code is proprietary. Version 1.0.0 stays public under the MIT License at https://github.com/h-shayeg/animated-chart-studio.

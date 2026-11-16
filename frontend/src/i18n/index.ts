@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next'
 
 import { en } from './en'
 import { fa } from './fa'
+import { ramanEn, ramanFa } from './raman'
 import { spectraEn, spectraFa } from './spectra'
 import { xrdEn, xrdFa } from './xrd'
 
@@ -36,8 +37,8 @@ applyLanguage(initialLanguage)
 
 void i18n.use(initReactI18next).init({
   resources: {
-    fa: { translation: { ...fa, xrd: xrdFa, spectra: spectraFa } },
-    en: { translation: { ...en, xrd: xrdEn, spectra: spectraEn } },
+    fa: { translation: { ...fa, xrd: xrdFa, raman: ramanFa, spectra: spectraFa } },
+    en: { translation: { ...en, xrd: xrdEn, raman: ramanEn, spectra: spectraEn } },
   },
   lng: initialLanguage,
   fallbackLng: 'en',

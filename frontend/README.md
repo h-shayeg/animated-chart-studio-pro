@@ -1,7 +1,7 @@
 # Chart Studio frontend
 
 The page of [Animated Chart Studio](../README.md): a React app with a chart studio, a statistical
-summary and an XRD workspace. It talks to the [backend](../backend/README.md) for reading files
+summary and XRD and Raman workspaces. It talks to the [backend](../backend/README.md) for reading files
 and for the analysis.
 
 ## Run it
@@ -32,9 +32,9 @@ src/
   api.ts         the calls to the backend and the shapes of its answers
   store.ts       the loaded table (Zustand)
   chart/         functions that turn data and settings into a chart: options, colour ranges,
-                 magnifier, XRD chart, export
+                 magnifier, XRD and Raman charts, export
   components/    the parts of the page: chart studio, summary panel, data table, upload panel,
-                 ribbon, XRD workspace and results
+                 ribbon, XRD and Raman workspaces and results
   i18n/          the texts, in English and Persian
   spectra/       the list of spectrum tabs
 ~~~
@@ -70,7 +70,7 @@ Each spectrum type has a tab in the ribbon. A tab that is not built yet shows a 
 panel with a link to its roadmap issue.
 
 1. In `src/spectra/tabs.ts`, set the `issue` of the tab to `null`.
-2. Build its workspace as a component, like `components/XrdWorkspace.tsx`, and show it in
+2. Build its workspace as a component, like `components/RamanWorkspace.tsx`, and show it in
    `App.tsx` when its tab is chosen.
 3. Put its chart logic in `src/chart/` and its texts in `src/i18n/`, in both languages.
 

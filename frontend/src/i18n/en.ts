@@ -15,6 +15,8 @@ export const en = {
   },
   language: {
     switchTo: 'فارسی',
+    // Put between the items of a list written out in a sentence.
+    listSeparator: ', ',
   },
   upload: {
     title: 'Add your data',
