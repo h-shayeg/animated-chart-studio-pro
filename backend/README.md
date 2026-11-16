@@ -5,7 +5,7 @@ works out their statistics and analyses X-ray diffraction (XRD) patterns.
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/). It installs Python 3.12 and the packages.
+You need [uv](https://docs.astral.sh/uv/). It installs Python 3.14 and the packages.
 
 ~~~bash
 uv sync

@@ -131,6 +131,6 @@ def _looks_like_iso_dates(series: pd.Series) -> bool:
         return False
     try:
         pd.to_datetime(values, format="ISO8601")
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return False
     return True

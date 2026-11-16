@@ -24,6 +24,11 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "chore(deps)"
+    # A new Python version is taken by hand, once every library has ready-made builds for it.
+    # The version is also in .python-version and pyproject.toml.
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: "docker"
     directory: "/frontend"
@@ -31,6 +36,11 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "chore(deps)"
+    # Only long-term support versions of Node are used, so a new one is taken by hand.
+    # The version is also in the CI workflow.
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "npm"
     directory: "/frontend"
