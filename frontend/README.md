@@ -6,7 +6,7 @@ and for the analysis.
 
 ## Run it
 
-You need Node 22, and the backend running on http://localhost:8000.
+You need Node 26, and the backend running on http://localhost:8000.
 
 ~~~bash
 npm ci

@@ -86,7 +86,7 @@ at http://localhost:8000/docs. Set `FRONTEND_PORT` or `BACKEND_PORT` to use othe
 
 ### Without Docker
 
-You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 by itself) and Node 22. Start
+You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.14 by itself) and Node 26. Start
 the two parts in two terminals.
 
 Backend, on http://localhost:8000:
@@ -191,7 +191,7 @@ docs/       Pictures for this page
 
 | Part | Tools |
 | --- | --- |
-| Backend | Python 3.12, FastAPI, pandas, NumPy, SciPy, pybaselines, uv |
+| Backend | Python 3.14, FastAPI, pandas, NumPy, SciPy, pybaselines, uv |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, Apache ECharts, Zustand, i18next |
 | Quality | pytest, ruff, mypy (strict), Vitest, oxlint, Dependabot |
 

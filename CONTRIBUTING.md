@@ -5,8 +5,8 @@ to a public place.
 
 ## Development setup
 
-You need Git, [uv](https://docs.astral.sh/uv/) for the backend (it installs Python 3.12) and
-Node 22 for the frontend.
+You need Git, [uv](https://docs.astral.sh/uv/) for the backend (it installs Python 3.14) and
+Node 26 for the frontend.
 
     git clone git@github.com:h-shayeg/animated-chart-studio-pro.git
     cd animated-chart-studio-pro

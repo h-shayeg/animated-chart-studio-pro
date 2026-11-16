@@ -9,6 +9,9 @@ The changes of each release are written down here. The format follows
 ### Changed
 
 - The work goes on in a private repository and its code is proprietary. Version 1.0.0 stays public under the MIT License at https://github.com/h-shayeg/animated-chart-studio.
+- The backend runs on Python 3.14 (it was 3.12) and the frontend is built with Node 26 (it was 22). The frontend is served by nginx 1.31.
+- Updated libraries: i18next 27, react-i18next 18, zustand 5.1, react-dropzone 20.2, Vite 8.3, Tailwind CSS 4.3.5, jsdom 31, oxlint 1.93 and ruff 0.17.5.
+- The GitHub Actions used for releases and pull requests are on their newest major versions.
 
 ## [1.0.0] - 2026-11-11
 

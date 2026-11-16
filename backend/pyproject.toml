@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "Hadi", email = "hadishayeg7275@gmail.com" }
 ]
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = [
     "fastapi[standard]>=0.162.0",
     "numpy>=2.5.4",
@@ -34,14 +34,14 @@ reference = [
 
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py314"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "C4", "PT", "RUF"]
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.14"
 strict = true
 files = ["src"]
 plugins = ["pydantic.mypy"]
