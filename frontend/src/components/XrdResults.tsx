@@ -83,7 +83,9 @@ function MaterialCard({ identification, identifying, error }: MaterialCardProps)
         {others.length > 0 ? (
           <p className="text-sm text-slate-600 dark:text-slate-400">
             {t('xrd.identify.others')}:{' '}
-            {others.map((phase) => `${describe(phase)} ${Math.round(phase.score * 100)}%`).join('، ')}
+            {others
+              .map((phase) => `${describe(phase)} ${Math.round(phase.score * 100)}%`)
+              .join(t('language.listSeparator'))}
           </p>
         ) : null}
         <p className="text-xs text-slate-500 dark:text-slate-400">{t('xrd.identify.note')}</p>

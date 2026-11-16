@@ -24,7 +24,7 @@ export const REPO_URL = 'https://github.com/h-shayeg/animated-chart-studio'
 
 export const SPECTRUM_TABS: SpectrumTab[] = [
   { id: 'xrd', issue: null },
-  { id: 'raman', issue: 18 },
+  { id: 'raman', issue: null },
   { id: 'ftir', issue: 19 },
   { id: 'uvvis', issue: 20 },
   { id: 'pl', issue: 21 },

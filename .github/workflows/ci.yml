@@ -68,6 +68,11 @@ jobs:
           curl -fsS -o parsed.json -F file=@samples/xrd-silicon-synthetic.csv \
             http://localhost:8080/api/v1/datasets/parse
           grep -q '"rows":3000' parsed.json
+          # The Raman analysis through the frontend: one band at 520 cm-1 must be found.
+          python3 -c 'import json, math; s = [400 + i for i in range(300)]; print(json.dumps({"shift": s, "intensity": [100 + 1000 / (1 + ((x - 520) / 3) ** 2) for x in s]}))' > raman.json
+          curl -fsS -H 'Content-Type: application/json' -d @raman.json -o raman-result.json \
+            http://localhost:8080/api/v1/raman/analyze
+          python3 -c 'import json; peaks = json.load(open("raman-result.json"))["peaks"]; assert len(peaks) == 1 and abs(peaks[0]["position"] - 520) < 1, peaks'
 
       - name: Show the logs if something failed
         if: failure()

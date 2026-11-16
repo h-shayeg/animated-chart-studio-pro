@@ -125,3 +125,93 @@ class PeakAssignment(BaseModel):
 class XrdIdentifyResult(BaseModel):
     phases: list[PhaseMatch]
     assignments: list[PeakAssignment]
+
+
+class RamanRequest(BaseModel):
+    shift: list[float] = Field(min_length=20, max_length=200_000)
+    intensity: list[float] = Field(min_length=20, max_length=200_000)
+    # The wavelength of the laser in nanometres, used for the size of carbon crystallites.
+    laser_wavelength: float = Field(default=532.0, gt=200, lt=1200)
+    despike: bool = False
+    despike_threshold: float = Field(default=8.0, ge=3, le=50)
+    smoothing_window: int = Field(default=7, ge=0, le=201)
+    baseline_method: Literal["none", "arpls", "snip"] = "arpls"
+    # How stiff the arPLS baseline is: the power of ten of its smoothness for a 1 cm-1 step.
+    baseline_smoothness: float = Field(default=6.0, ge=1, le=10)
+    # The width of the SNIP window, in cm-1.
+    baseline_window: float = Field(default=150.0, gt=0, le=3000)
+    min_prominence: float = Field(default=3.0, gt=0, le=100)
+    min_distance: float = Field(default=8.0, ge=0, le=500)
+    peak_shape: Literal["none", "lorentzian"] = "lorentzian"
+
+
+class RamanPeak(BaseModel):
+    position: float
+    height: float
+    relative_intensity: float
+    fwhm: float
+    area: float
+    # Whether position, height and width come from fitting a band shape.
+    fitted: bool
+
+
+class CarbonBands(BaseModel):
+    d_position: float
+    g_position: float
+    d_fwhm: float
+    g_fwhm: float
+    # The ratio of the heights and the ratio of the areas of the D and G bands.
+    id_ig: float
+    ad_ag: float
+    # The in-plane crystallite size from the area ratio (Cançado et al., 2006), in nm.
+    la: float | None
+    two_d_position: float | None
+    i2d_ig: float | None
+
+
+class RamanResult(BaseModel):
+    shift: list[float]
+    despiked: list[float]
+    spikes: int
+    smoothed: list[float]
+    baseline: list[float]
+    corrected: list[float]
+    fit: list[float] | None
+    peaks: list[RamanPeak]
+    carbon: CarbonBands | None
+
+
+class RamanIdentifyPeak(BaseModel):
+    position: float = Field(gt=-2000, lt=10_000)
+    relative_intensity: float = Field(ge=0, le=100)
+
+
+class RamanIdentifyRequest(BaseModel):
+    peaks: list[RamanIdentifyPeak] = Field(min_length=1, max_length=200)
+    shift_min: float = Field(gt=-2000, lt=10_000)
+    shift_max: float = Field(gt=-2000, lt=10_000)
+    tolerance: float = Field(default=10.0, gt=0, le=50)
+
+
+class RamanBandMatch(BaseModel):
+    peak_index: int
+    reference_shift: float
+    difference: float
+
+
+class RamanMaterialMatch(BaseModel):
+    name: str
+    formula: str
+    score: float
+    matches: list[RamanBandMatch]
+    missing: int
+
+
+class RamanAssignment(BaseModel):
+    peak_index: int
+    material_index: int
+
+
+class RamanIdentifyResult(BaseModel):
+    materials: list[RamanMaterialMatch]
+    assignments: list[RamanAssignment]
