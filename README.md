@@ -75,6 +75,13 @@ and the other analyses will need a paid plan. How far that work has got is in th
   sulfides, minerals and silicon).
 - The peak table downloads as CSV and the chart saves as a PNG, JPEG or SVG picture.
 
+**Accounts**
+
+- Sign up and sign in with an email address and a password, sign out, and an account page for
+  the name, the language of emails and the password.
+- Email confirmation and a forgotten-password link, in English or Persian.
+- Charts and XRD need no account.
+
 **Interface**
 
 - English and Persian, light and dark.
@@ -200,6 +207,10 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | --- | --- |
 | `GET /health` | Says that the service is up, and its version. |
 | `GET /health/ready` | Says that the service can reach its database; 503 when it cannot. |
+| `POST /api/v1/auth/register`, `/login`, `/logout` | Sign up, sign in and sign out. The session is an `HttpOnly` cookie. |
+| `GET` and `PATCH /api/v1/auth/me` | The signed-in user, and changes to the name and the language of emails. |
+| `POST /api/v1/auth/password`, `/password/forgot`, `/password/reset` | Change the password, or choose a new one from an emailed link. |
+| `POST /api/v1/auth/verify-email`, `/verify-email/resend` | Confirm the email address from its link, or send the link again. |
 | `POST /api/v1/datasets/parse` | Reads an uploaded file (form field `file`, optional `header=false`) and returns its columns, rows and statistical summary. |
 | `POST /api/v1/analysis/summary` | Returns the same summary for rows sent as JSON (up to 100 000 rows). |
 | `POST /api/v1/xrd/analyze` | Smooths a pattern, removes its baseline and returns the curves and the peaks. |
@@ -225,6 +236,9 @@ The backend reads these environment variables (or a `.env` file in `backend/`):
 | `CHART_STUDIO_MAX_ROWS` | `50000` | Largest table that is accepted, in rows. |
 | `CHART_STUDIO_DEBUG` | `false` | FastAPI debug mode. |
 | `CHART_STUDIO_DATABASE_URL` | `sqlite:///./chart_studio.sqlite3` | The database, as a SQLAlchemy URL. Docker Compose sets it to its PostgreSQL service. |
+| `CHART_STUDIO_PUBLIC_URL` | `http://localhost:5173` | The address of the site, for links in emails. Docker Compose sets `http://localhost:8080`. |
+| `CHART_STUDIO_COOKIE_SECURE` | `false` | Send the sign-in cookie over HTTPS only; `true` on a server. |
+| `CHART_STUDIO_MAIL_BACKEND` | `console` | `console` prints emails in the backend's log, `smtp` sends them. The SMTP settings are in [backend/README.md](backend/README.md#account-settings). |
 
 Docker Compose reads `FRONTEND_PORT` (default `8080`), `BACKEND_PORT` (default `8000`) and
 `POSTGRES_PASSWORD` (default `chart_studio`; set a long random one on a server). In

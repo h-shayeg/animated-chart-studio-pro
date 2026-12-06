@@ -236,17 +236,27 @@ export interface RamanResult {
   carbon: CarbonBands | null
 }
 
-async function postJson<T>(url: string, body: unknown): Promise<T> {
+type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
+
+// Sends JSON (when there is a body) and reads the JSON answer. An answer without a body
+// (status 204) gives undefined. The session cookie goes along by itself, since the page and the
+// API share one address.
+export async function sendJson<T>(method: Method, url: string, body?: unknown): Promise<T> {
   const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (!response.ok) {
     const detail = await readDetail(response)
     throw new ApiError(detail ?? `Request failed with status ${response.status}`, response.status)
   }
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
+}
+
+function postJson<T>(url: string, body: unknown): Promise<T> {
+  return sendJson<T>('POST', url, body)
 }
 
 export function analyzeRaman(

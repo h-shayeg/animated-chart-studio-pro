@@ -1,7 +1,7 @@
 # Chart Studio frontend
 
 The page of [Animated Chart Studio](../README.md): a React app with a chart studio, a statistical
-summary and XRD and Raman workspaces. It talks to the [backend](../backend/README.md) for reading files
+summary, XRD and Raman workspaces, and the account pages. It talks to the [backend](../backend/README.md) for reading files
 and for the analysis.
 
 ## Run it
@@ -14,7 +14,8 @@ npm run dev
 ~~~
 
 The page is on http://localhost:5173. The dev server passes `/api` and `/health` on to the
-backend, so the page and the API share one address, as they do in Docker.
+backend, so the page and the API share one address, as they do in Docker. It keeps the page's
+address in the request, so the backend accepts it as coming from its own site.
 
 | Command | What it does |
 | --- | --- |
@@ -28,9 +29,13 @@ backend, so the page and the API share one address, as they do in Docker.
 
 ~~~text
 src/
-  App.tsx        the page: header, tabs and the workspace of the chosen tab
+  main.tsx       starts the app inside the router
+  App.tsx        the frame of every page (the header) and the list of pages
   api.ts         the calls to the backend and the shapes of its answers
   store.ts       the loaded table (Zustand)
+  auth/          accounts: the calls (api.ts), the signed-in user (store.ts), error texts, safe redirects
+  pages/         one component per address: the studio, sign in, sign up, forgotten and new
+                 password, email confirmation and the account page
   chart/         functions that turn data and settings into a chart: options, colour ranges,
                  magnifier, XRD and Raman charts, export
   components/    the parts of the page: chart studio, summary panel, data table, upload panel,
@@ -51,8 +56,15 @@ src/
   (`ms-`, `me-`, `ps-`, `pe-`, `text-start`) instead of left and right.
 - **Themes**: the dark theme is the class `dark` on the page. Charts are drawn again with the
   matching ECharts theme when it changes.
-- **State**: the loaded table is in a small Zustand store. The settings of a chart stay in the
+- **State**: the loaded table is in a small Zustand store, and so is the signed-in user
+  (`auth/store.ts`, asked for once when the page opens). The settings of a chart stay in the
   component that owns them.
+- **Pages** have their own addresses, with React Router: `/` is the studio; `/signin`,
+  `/signup`, `/forgot-password` and `/account` are the account pages; `/verify-email` and
+  `/reset-password` are opened from links in emails. nginx (and the dev server) send every
+  address to `index.html`, so a link straight to a page works.
+- **Errors from the API** are shown with the page's own texts (`auth/errors.ts`), since the
+  server's messages are in English only.
 
 ## Tests
 
@@ -62,7 +74,9 @@ src/
   as an SVG string, so a chart that cannot be drawn fails in the tests and not on the page.
 - Components are tested with Testing Library. The chart itself is replaced by a stand-in there,
   because the test browser has no canvas.
-- The backend is not needed: its answers are stubbed.
+- The backend is not needed: its answers are stubbed. `src/test-utils.tsx` has the helpers:
+  `stubApi` answers requests by method and path, `renderPage` shows one page at an address and
+  reports where it sent the user, and `renderApp` shows the whole app.
 
 ## Adding a spectrum tool
 

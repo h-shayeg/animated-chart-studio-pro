@@ -8,6 +8,7 @@ a new record replaces it and the old one is marked "Replaced by".
 | --- | --- | --- |
 | [0001](0001-postgresql-sqlalchemy-alembic.md) | PostgreSQL, SQLAlchemy and Alembic for the data | Accepted |
 | [0002](0002-subscriptions-and-feature-access.md) | Subscriptions, and which parts are free | Accepted |
+| [0003](0003-accounts-and-sessions.md) | Accounts: cookie sessions, Argon2id and refusing other sites | Accepted |
 
 ## Writing a new one
 

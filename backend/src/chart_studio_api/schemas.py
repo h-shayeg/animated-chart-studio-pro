@@ -1,6 +1,8 @@
-from typing import Any, Literal
+import uuid
+from datetime import datetime
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, EmailStr, Field
 
 ColumnKind = Literal["numeric", "datetime", "boolean", "text"]
 
@@ -215,3 +217,75 @@ class RamanAssignment(BaseModel):
 class RamanIdentifyResult(BaseModel):
     materials: list[RamanMaterialMatch]
     assignments: list[RamanAssignment]
+
+
+# Accounts.
+
+# NIST SP 800-63B: at least 8 characters, long passphrases allowed, no rules about character kinds.
+PASSWORD_MIN = 8
+PASSWORD_MAX = 128
+
+
+def _blank_to_none(value: str | None) -> str | None:
+    if value is None:
+        return None
+    value = value.strip()
+    return value or None
+
+
+Password = Annotated[str, Field(min_length=PASSWORD_MIN, max_length=PASSWORD_MAX)]
+DisplayName = Annotated[str | None, Field(max_length=100), AfterValidator(_blank_to_none)]
+AccountEmail = Annotated[EmailStr, Field(max_length=320)]
+Token = Annotated[str, Field(min_length=16, max_length=200)]
+LocaleCode = Literal["en", "fa"]
+
+
+class RegisterRequest(BaseModel):
+    email: AccountEmail
+    password: Password
+    display_name: DisplayName = None
+    locale: LocaleCode = "fa"
+
+
+class LoginRequest(BaseModel):
+    email: AccountEmail
+    password: Annotated[str, Field(min_length=1, max_length=PASSWORD_MAX)]
+
+
+class UserOut(BaseModel):
+    id: uuid.UUID
+    email: str
+    display_name: str | None
+    locale: LocaleCode
+    role: Literal["user", "admin"]
+    email_verified: bool
+    created_at: datetime
+
+
+class ProfileUpdate(BaseModel):
+    """Only the fields that are sent change; display_name may be sent as null to clear it."""
+
+    display_name: DisplayName = None
+    locale: LocaleCode | None = None
+
+
+class PasswordChange(BaseModel):
+    current_password: Annotated[str, Field(min_length=1, max_length=PASSWORD_MAX)]
+    new_password: Password
+
+
+class MessageOut(BaseModel):
+    detail: str
+
+
+class EmailRequest(BaseModel):
+    email: AccountEmail
+
+
+class TokenRequest(BaseModel):
+    token: Token
+
+
+class PasswordReset(BaseModel):
+    token: Token
+    new_password: Password

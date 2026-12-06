@@ -34,9 +34,10 @@ flowchart LR
 | Database | Accounts, plans, payments and saved work | `db` service, [database.md](database.md) |
 | File store | The uploaded files that people save in projects (step 5) | to be chosen in step 5 |
 | Payment gateway | Takes the money; the API never sees card numbers | step 4 |
-| Email service | Sends confirmation and password links | step 2 |
+| Email service | Sends confirmation and password links | any SMTP server, set in the settings |
 
-The file store, the gateway and the email service are planned; the rest runs today.
+The file store and the gateway are planned; the rest runs today. Without an SMTP server, emails
+are printed in the backend's log.
 
 ## Inside the backend
 
@@ -45,8 +46,11 @@ backend/src/chart_studio_api/
   main.py       builds the app and adds the routers
   config.py     settings from CHART_STUDIO_* environment variables
   schemas.py    request and response shapes of the analysis endpoints
+  security.py   refuses requests that other sites send in a signed-in user's name
   api/          HTTP only: read the request, call a service, shape the answer
-  services/     the work: reading files, statistics, XRD and Raman analysis
+    deps.py     what endpoints ask for: the database session, the settings, the signed-in user
+  services/     the work: reading files, statistics, XRD and Raman analysis, accounts,
+                passwords, emails and rate limits
   data/         the XRD and Raman reference libraries (JSON)
   db/
     base.py     naming rules, UUID keys, UTC times, JSON type
@@ -67,6 +71,36 @@ easy to test.
 3. An endpoint that needs the database gets a session from `get_session`. It commits what it
    changes; anything not committed is rolled back when the request ends.
 4. The service does the work and the endpoint returns the answer as JSON.
+
+## Accounts and sessions
+
+How accounts work, and why, is in [ADR 0003](adr/0003-accounts-and-sessions.md). In short:
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as API
+    participant D as Database
+    participant M as Email
+    B->>A: POST /api/v1/auth/register (email, password)
+    A->>D: user with an Argon2id hash, session, confirmation token (hashes only)
+    A-->>B: 201 and the session cookie (HttpOnly, SameSite=Lax)
+    A->>M: link /verify-email?token=...
+    B->>A: GET /api/v1/auth/me with the cookie
+    A->>D: find the session by the hash of the cookie
+    A-->>B: the user
+```
+
+- The cookie holds a random token; the database holds only its hash. Signing out, a new
+  password or a switched-off account ends a session at once.
+- Endpoints that need an account take `CurrentUser` (or `CurrentSession`) from `api/deps.py`; it
+  answers 401 for anyone not signed in.
+- A request that changes something is refused (403) when its `Origin` header names another site
+  (`security.py`).
+- Signing in, signing up and asking for emails are limited per address and per IP address.
+
+On the page, `src/auth/store.ts` asks `/api/v1/auth/me` once when the page opens and keeps the
+user; the header shows "Sign in" or the user's name from it.
 
 ## Free and paid parts
 

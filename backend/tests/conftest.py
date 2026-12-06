@@ -1,4 +1,5 @@
 import os
+import re
 from collections.abc import Callable, Iterator
 from io import StringIO
 from pathlib import Path
@@ -6,12 +7,15 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
-from chart_studio_api.db.engine import create_db_engine, get_engine
+from chart_studio_api.db.engine import create_db_engine, get_engine, get_session
 from chart_studio_api.main import app
+from chart_studio_api.services import passwords, rate_limit
+from chart_studio_api.services.mail import Email, get_mailer
 
 BACKEND = Path(__file__).resolve().parents[1]
 # CI sets this to a PostgreSQL database. Without it each test run gets a SQLite file of its own,
@@ -25,6 +29,38 @@ def alembic_config(url: str, output: StringIO | None = None) -> Config:
     config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
     config.attributes["configure_logger"] = False
     return config
+
+
+class RecordingMailer:
+    """Keeps the messages instead of sending them."""
+
+    def __init__(self) -> None:
+        self.sent: list[Email] = []
+
+    def send(self, email: Email) -> None:
+        self.sent.append(email)
+
+    def link_token(self, page: str, index: int = -1) -> str:
+        """The token of the link to `page` in a message, the last one by default."""
+        found = re.search(rf"/{page}\?token=([\w-]+)", self.sent[index].text)
+        assert found is not None, self.sent[index].text
+        return found.group(1)
+
+
+@pytest.fixture(autouse=True)
+def _fast_passwords(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """The real Argon2 settings take a noticeable time per hash on purpose; tests use light ones."""
+    monkeypatch.setattr(
+        passwords, "hasher", PasswordHasher(time_cost=1, memory_cost=1024, parallelism=1)
+    )
+    passwords._dummy_hash.cache_clear()
+    yield
+    passwords._dummy_hash.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits() -> None:
+    rate_limit.reset_all()
 
 
 @pytest.fixture(name="alembic_config")
@@ -64,7 +100,21 @@ def db(engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def client(engine: Engine) -> Iterator[TestClient]:
+def mailer() -> RecordingMailer:
+    return RecordingMailer()
+
+
+@pytest.fixture
+def client(engine: Engine, db: Session, mailer: RecordingMailer) -> Iterator[TestClient]:
+    """The app, with requests running in the test's own session, so what they write is rolled
+    back too, and with emails kept by `mailer`."""
+
+    def test_session() -> Iterator[Session]:
+        yield db
+
     app.dependency_overrides[get_engine] = lambda: engine
-    yield TestClient(app)
+    app.dependency_overrides[get_session] = test_session
+    app.dependency_overrides[get_mailer] = lambda: mailer
+    with TestClient(app) as test_client:
+        yield test_client
     app.dependency_overrides.clear()
