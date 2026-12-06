@@ -27,6 +27,8 @@ export interface Plan {
 export interface PlanCatalog {
   plans: Plan[]
   features: Feature[]
+  // Whether buying is open: the card for transfers is set on the server.
+  payments_open: boolean
 }
 
 export interface Access {

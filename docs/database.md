@@ -128,12 +128,15 @@ erDiagram
         uuid subscription_id FK "set once paid"
         bigint amount "copied from the price"
         string currency
-        string provider "zarinpal ..."
-        string status "pending, paid, failed, canceled, refunded"
+        string provider "card_transfer, later a gateway"
+        string status "pending, paid, failed, canceled, expired, refunded"
         string authority "the gateway's id"
-        string reference_id "the gateway's receipt number"
+        string reference_id "the bank's or gateway's tracking number"
         json provider_payload
         timestamptz paid_at
+        timestamptz expires_at "until when the amount is held"
+        timestamptz claimed_at "when the buyer said it is sent"
+        string sender_card_last4
         timestamptz created_at
         timestamptz updated_at
     }
@@ -202,7 +205,7 @@ The tables fall into four groups. Each group has a module of its own in `db/mode
 | `plan_features` | Which features each plan unlocks. Changing what a plan includes is a change of rows here, not of code. |
 | `plan_prices` | One way to buy a plan: so many days for so much money. A plan can have several (30, 90, 365 days). |
 | `subscriptions` | A prepaid period of a plan for one user, from `starts_at` to `ends_at`. It counts while `status` is `active` and the current time is inside the period; no job has to mark it as expired. `revoked` takes it back early, for example after a refund. |
-| `payments` | One attempt to pay through a gateway. It starts as `pending`, and becomes `paid` once the gateway confirms it; then `subscription_id` points at the period it bought. The amount is copied from the price, so a later change of price does not change the record. Payments are financial records and are never deleted. |
+| `payments` | One attempt to pay. For a card transfer (`provider` `card_transfer`, [ADR 0004](adr/0004-card-transfer-payments.md)) the amount is the price plus 1 to 999 tomans, unique among open transfers, and is held until `expires_at`. It starts as `pending`; `claimed_at` and `sender_card_last4` record that the buyer says it is sent. An admin's confirmation makes it `paid`, and `subscription_id` points at the period it bought; turning it down makes it `failed`; running out of time makes it `expired`; the buyer can cancel it (`canceled`). The amount is fixed when it starts, so a later change of price does not change the record. Payments are financial records and are never deleted. |
 
 ### Saved work (`workspace.py`)
 
@@ -233,6 +236,9 @@ The tables fall into four groups. Each group has a module of its own in `db/mode
   not PostgreSQL enum types. A new value only needs the constraint replaced, and SQLite works
   the same way.
 - **JSON** columns are `JSONB` on PostgreSQL and `JSON` on SQLite.
+- **One partial unique index** keeps the amounts of open card transfers unique:
+  `ix_payments_open_transfer_amount` on `amount` where `status = 'pending'` and `provider =
+  'card_transfer'`. Both databases support it.
 - **Constraint names** follow one pattern, so migrations can find them on any database:
   `pk_<table>`, `fk_<table>_<column>_<other table>`, `uq_<table>_<columns>`,
   `ix_<table>_<column>` and `ck_<table>_<name>`.
@@ -252,6 +258,9 @@ The database enforces all of this itself, so it holds even for a change made out
 
 ## Data the database starts with
 
+Migration `0003` adds the status `expired`, the columns `expires_at`, `claimed_at` and
+`sender_card_last4` to `payments`, and the index above.
+
 Migration `0002` adds:
 
 - the 13 features: `chart`, `xrd`, `raman`, `ftir`, `uvvis`, `pl`, `xps`, `eds`, `xas`, `nmr`,
@@ -259,7 +268,8 @@ Migration `0002` adds:
 - the **Free** plan (`free`) with `chart` and `xrd`, at most 3 projects and 50 MB;
 - the **Professional** plan (`pro`) with every feature, any number of projects and 2 GB.
 
-These limits are first values. No prices are added: they are set when payments go live.
+These limits are first values. No prices are added: they are set with
+`chart-studio-admin price set PLAN DAYS TOMAN`.
 
 ## Working with migrations
 
@@ -312,7 +322,7 @@ step by step, as listed in the [roadmap](roadmap.md):
 | --- | --- |
 | 2. Accounts (done) | `users`, `sessions`, `account_tokens` |
 | 3. Plans and access (done) | `features`, `plans`, `plan_features`, and `subscriptions` and `audit_events` through the admin command |
-| 4. Payments | `plan_prices`, `payments`, `subscriptions` |
+| 4. Payments (done) | `plan_prices`, `payments`, `subscriptions` |
 | 5. Saved work | `projects`, `datasets`, `analyses` |
 | 6. Admin and operations | `audit_events` |
 

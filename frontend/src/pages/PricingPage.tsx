@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 
-import { accessApi, localName, type Plan, type PlanCatalog } from '../access/api'
+import { accessApi, localName, type Plan, type PlanCatalog, type Price } from '../access/api'
 import { formatCount, formatPeriod, formatPrice, formatStorage } from '../access/format'
 import { useAccessStore } from '../access/store'
+import { useAuthStore } from '../auth/store'
 import { Notice } from '../components/AuthForm'
+import { paymentsApi } from '../payments/api'
+import { paymentErrorKey } from '../payments/errors'
 import { SPECTRUM_TABS } from '../spectra/tabs'
 
 // Tools that are planned but not built yet. A plan lists them as coming, so nobody pays
@@ -16,11 +19,60 @@ const COMING: ReadonlySet<string> = new Set(
 
 type State = { kind: 'loading' } | { kind: 'ready'; catalog: PlanCatalog } | { kind: 'failed' }
 
-function PlanCard({ plan, catalog, current }: { plan: Plan; catalog: PlanCatalog; current: boolean }) {
+const BUY =
+  'rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-60'
+
+// Buying one price: sign in first, confirm the email first, then open a card transfer.
+function BuyButton({ price, onError }: { price: Price; onError: (key: string) => void }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const user = useAuthStore((state) => state.user)
+  const [busy, setBusy] = useState(false)
+
+  if (!user) {
+    return (
+      <Link to="/signin?next=/pricing" className={BUY}>
+        {t('payments.buy.signIn')}
+      </Link>
+    )
+  }
+
+  const buy = async () => {
+    if (!user.email_verified) {
+      onError('payments.buy.confirmEmail')
+      return
+    }
+    setBusy(true)
+    try {
+      const payment = await paymentsApi.open(price.id)
+      void navigate(`/payments/${payment.id}`)
+    } catch (failure) {
+      onError(paymentErrorKey(failure, 'open'))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <button type="button" disabled={busy} onClick={() => void buy()} className={BUY}>
+      {busy ? t('payments.buy.opening') : t('payments.buy.button')}
+    </button>
+  )
+}
+
+function PlanCard({
+  plan,
+  catalog,
+  current,
+}: {
+  plan: Plan
+  catalog: PlanCatalog
+  current: boolean
+}) {
   const { t, i18n } = useTranslation()
   const language = i18n.language
   const names = new Map(catalog.features.map((feature) => [feature.code, localName(feature, language)]))
   const free = plan.code === 'free'
+  const [error, setError] = useState<string | null>(null)
 
   return (
     <article
@@ -41,13 +93,16 @@ function PlanCard({ plan, catalog, current }: { plan: Plan; catalog: PlanCatalog
       </header>
 
       {free ? null : plan.prices.length > 0 ? (
-        <ul className="space-y-1 text-sm">
+        <ul className="space-y-2 text-sm">
           {plan.prices.map((price) => (
-            <li key={price.id} className="font-medium">
-              {t('access.pricing.perPeriod', {
-                price: formatPrice(price.amount, language, t),
-                period: formatPeriod(price.period_days, language, t),
-              })}
+            <li key={price.id} className="flex flex-wrap items-center justify-between gap-2 font-medium">
+              <span>
+                {t('access.pricing.perPeriod', {
+                  price: formatPrice(price.amount, language, t),
+                  period: formatPeriod(price.period_days, language, t),
+                })}
+              </span>
+              {catalog.payments_open ? <BuyButton price={price} onError={setError} /> : null}
             </li>
           ))}
         </ul>
@@ -95,21 +150,21 @@ function PlanCard({ plan, catalog, current }: { plan: Plan; catalog: PlanCatalog
           >
             {t('access.pricing.startFree')}
           </Link>
-        ) : (
-          <>
-            {/* Payment arrives in the next step of the roadmap. */}
-            <button
-              type="button"
-              disabled
-              className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white opacity-60"
-            >
-              {t('access.pricing.buy')}
-            </button>
-            <p className="text-center text-xs text-slate-500 dark:text-slate-400">
-              {t('access.pricing.buySoon')}
-            </p>
-          </>
+        ) : catalog.payments_open && plan.prices.length > 0 ? null : (
+          <p className="text-center text-xs text-slate-500 dark:text-slate-400">
+            {t('access.pricing.buySoon')}
+          </p>
         )}
+        {error ? (
+          <Notice kind="error">
+            {t(error)}{' '}
+            {error === 'payments.buy.confirmEmail' ? (
+              <Link to="/account" className="underline">
+                {t('payments.buy.toAccount')}
+              </Link>
+            ) : null}
+          </Notice>
+        ) : null}
       </div>
     </article>
   )

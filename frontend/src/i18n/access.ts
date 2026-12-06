@@ -35,7 +35,7 @@ export const accessEn = {
     year: '1 year',
   },
   size: { mb: '{{size}} MB', gb: '{{size}} GB' },
-  currency: { toman: 'toman' },
+  currency: { toman: 'toman', rial: 'rials' },
   account: {
     title: 'Plan',
     paidUntil: 'Paid until {{date}}',
@@ -81,7 +81,7 @@ export const accessFa: typeof accessEn = {
     year: '۱ سال',
   },
   size: { mb: '{{size}} مگابایت', gb: '{{size}} گیگابایت' },
-  currency: { toman: 'تومان' },
+  currency: { toman: 'تومان', rial: 'ریال' },
   account: {
     title: 'پلن',
     paidUntil: 'پرداخت‌شده تا {{date}}',

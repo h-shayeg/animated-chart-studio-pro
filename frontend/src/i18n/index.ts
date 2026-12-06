@@ -5,6 +5,7 @@ import { accessEn, accessFa } from './access'
 import { authEn, authFa } from './auth'
 import { en } from './en'
 import { fa } from './fa'
+import { paymentsEn, paymentsFa } from './payments'
 import { ramanEn, ramanFa } from './raman'
 import { spectraEn, spectraFa } from './spectra'
 import { xrdEn, xrdFa } from './xrd'
@@ -47,6 +48,7 @@ void i18n.use(initReactI18next).init({
         spectra: spectraFa,
         auth: authFa,
         access: accessFa,
+        payments: paymentsFa,
       },
     },
     en: {
@@ -57,6 +59,7 @@ void i18n.use(initReactI18next).init({
         spectra: spectraEn,
         auth: authEn,
         access: accessEn,
+        payments: paymentsEn,
       },
     },
   },

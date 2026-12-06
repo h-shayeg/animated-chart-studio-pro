@@ -35,8 +35,10 @@ src/
   store.ts       the loaded table (Zustand)
   auth/          accounts: the calls (api.ts), the signed-in user (store.ts), error texts, safe redirects
   access/        plans: the calls (api.ts), what the user may use (store.ts), prices and periods (format.ts)
+  payments/      buying: the calls for buyers and admins (api.ts) and the error texts (errors.ts)
   pages/         one component per address: the studio, sign in, sign up, forgotten and new
-                 password, email confirmation, the account page and the pricing page
+                 password, email confirmation, the account page, the pricing page, the payment
+                 page (/payments/:id) and the admin page of payments (/admin/payments)
   chart/         functions that turn data and settings into a chart: options, colour ranges,
                  magnifier, XRD and Raman charts, export
   components/    the parts of the page: chart studio, summary panel, data table, upload panel,
@@ -69,6 +71,11 @@ src/
   `LockedTool` panel instead of its workspace. This is only for the page: the server checks every
   paid request itself. Prices are shown in tomans; tools not built yet are marked "coming soon"
   on the pricing page.
+- **Buying**: the pricing page's "Buy" opens a card transfer and goes to its page, which shows
+  the exact amount (tomans and rials), the card with copy buttons, and "I have paid". A waiting
+  payment is asked for again every 20 seconds, so the confirmation shows by itself. Admins get an
+  "Admin" button and `/admin/payments`, where a payment is found by the amount on the bank's
+  message (Persian digits and separators are understood) and confirmed.
 - **Errors from the API** are shown with the page's own texts (`auth/errors.ts`), since the
   server's messages are in English only.
 

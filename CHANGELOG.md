@@ -21,6 +21,8 @@ The changes of each release are written down here. The format follows
 - Plans and access: what each plan includes is kept in the database, `GET /api/v1/access` says what the caller may use, and paid endpoints answer 401 without an account and 403 without the plan. A paid tool's tab shows a lock and an offer to sign up or see the plans.
 - A pricing page (`/pricing`) with each plan, what it includes, its limits and its prices in tomans once they are set; tools still to come are marked "coming soon". The account page shows the plan and until when it is paid.
 - The `chart-studio-admin` command: show what an account may use, give or take back a plan, and make an account an admin. Every change goes to the audit log.
+- Buying the professional plan by card-to-card transfer: each purchase asks for a unique amount (the price plus a few tomans) held for 24 hours, the buyer transfers it and presses "I have paid", and an admin confirms it on `/admin/payments` or with `chart-studio-admin confirm`. The plan starts at once, the buyer and the owner get emails, and the account page lists the payments.
+- Prices are set with `chart-studio-admin price set PLAN DAYS TOMAN`; the card buyers transfer to is set in the server's settings.
 
 ### Fixed
 

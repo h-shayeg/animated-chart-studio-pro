@@ -86,9 +86,11 @@ and the other analyses will need a paid plan. How far that work has got is in th
 
 - Charts and XRD are free for everyone. Raman, and every analysis tool to come, needs the
   professional plan; its tab shows a lock and an offer to sign up or see the plans.
-- A pricing page (`/pricing`) lists the plans, what each includes and their prices once they are
-  set. Online payment comes in the next step; until then `chart-studio-admin` gives a plan by
-  hand (see [backend/README.md](backend/README.md#the-admin-command)).
+- A pricing page (`/pricing`) lists the plans, what each includes and their prices.
+- Buying by card-to-card transfer: each purchase gets a unique amount (the price plus a few
+  tomans), the buyer transfers it and presses "I have paid", and an admin confirms it on
+  `/admin/payments`. The plan starts at once and the buyer gets an email. See
+  [Selling](#selling).
 
 **Interface**
 
@@ -199,6 +201,40 @@ account the plan: `uv run chart-studio-admin grant you@example.com pro --days 30
 Band positions move a few cm⁻¹ with particle size, strain and the laser, so the match is a
 suggestion too. La holds for nanocrystalline graphite, not for amorphous carbon.
 
+## Selling
+
+How buying works, and why it uses card-to-card transfers, is in
+[ADR 0004](docs/adr/0004-card-transfer-payments.md). To start selling:
+
+1. **Set the prices**, in tomans, with the admin command (in Docker, prefix the commands with
+   `docker compose exec backend`):
+
+   ~~~bash
+   chart-studio-admin price set pro 30 500000     # 30 days for 500,000 toman
+   chart-studio-admin price set pro 365 4500000   # a year for 4,500,000 toman
+   ~~~
+
+2. **Set the card** buyers transfer to, in a file named `.env` next to `docker-compose.yml`. It
+   is not committed (`.gitignore` leaves it out). Restart with `docker compose up -d` after.
+
+   ~~~bash
+   CHART_STUDIO_CARD_NUMBER=6037-0000-0000-0000
+   CHART_STUDIO_CARD_HOLDER=Your name as on the card
+   CHART_STUDIO_CARD_BANK=Your bank
+   CHART_STUDIO_ADMIN_EMAIL=you@example.com
+   ~~~
+
+3. **Make your account an admin**: `chart-studio-admin role you@example.com admin`. An "Admin"
+   button then appears in the header.
+4. **Every day**: when a bank message says money arrived, open **Admin**, type the amount as the
+   message shows it (in rials; Persian digits and commas are fine), check the buyer, and press
+   **Confirm**. `chart-studio-admin confirm 5,003,470` does the same from the terminal.
+
+Buyers need a confirmed email address, and the emails (confirmation links, receipts) need an SMTP
+server; without one they are printed in the backend's log (see
+[backend/README.md](backend/README.md#account-settings)). Payments into a personal account are
+income for tax purposes: keep a separate account for the site and ask an accountant.
+
 ## Files it reads
 
 | File | What is expected |
@@ -225,6 +261,8 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | `POST /api/v1/auth/verify-email`, `/verify-email/resend` | Confirm the email address from its link, or send the link again. |
 | `GET /api/v1/plans` | The plans on offer, with their features and prices. |
 | `GET /api/v1/access` | What the caller may use: plan, end of the paid time and features. |
+| `POST /api/v1/payments`, `GET /api/v1/payments` | Buy a plan by card transfer, and see one's payments; `.../claim` and `.../cancel` act on one. |
+| `GET /api/v1/admin/payments`, `POST .../confirm`, `.../reject` | For admins: the transfers waiting, and confirming or turning them down. |
 | `POST /api/v1/datasets/parse` | Reads an uploaded file (form field `file`, optional `header=false`) and returns its columns, rows and statistical summary. |
 | `POST /api/v1/analysis/summary` | Returns the same summary for rows sent as JSON (up to 100 000 rows). |
 | `POST /api/v1/xrd/analyze` | Smooths a pattern, removes its baseline and returns the curves and the peaks. |
@@ -253,6 +291,8 @@ The backend reads these environment variables (or a `.env` file in `backend/`):
 | `CHART_STUDIO_PUBLIC_URL` | `http://localhost:5173` | The address of the site, for links in emails. Docker Compose sets `http://localhost:8080`. |
 | `CHART_STUDIO_COOKIE_SECURE` | `false` | Send the sign-in cookie over HTTPS only; `true` on a server. |
 | `CHART_STUDIO_MAIL_BACKEND` | `console` | `console` prints emails in the backend's log, `smtp` sends them. The SMTP settings are in [backend/README.md](backend/README.md#account-settings). |
+| `CHART_STUDIO_CARD_NUMBER`, `_HOLDER`, `_BANK` | empty | The card buyers transfer to; buying is closed until the number and the name are set. See [Selling](#selling). |
+| `CHART_STUDIO_ADMIN_EMAIL` | empty | Where to send a note when a buyer says the money is sent. |
 
 Docker Compose reads `FRONTEND_PORT` (default `8080`), `BACKEND_PORT` (default `8000`) and
 `POSTGRES_PASSWORD` (default `chart_studio`; set a long random one on a server). In

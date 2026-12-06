@@ -7,7 +7,7 @@ from typing import Any, ClassVar
 import pytest
 
 from chart_studio_api.config import get_settings
-from chart_studio_api.db.models import Locale, User
+from chart_studio_api.db.models import Locale, Plan, User
 from chart_studio_api.services import emails, mail
 from chart_studio_api.services.mail import ConsoleMailer, Email, SmtpMailer, get_mailer
 
@@ -160,3 +160,18 @@ def test_the_new_password_email_in_both_languages() -> None:
     assert persian.text.startswith("سلام هادی،")
     assert "60 دقیقه" in persian.text
     assert "https://site/reset?t=1" in persian.text
+
+
+def test_the_payment_emails() -> None:
+    plan = Plan(code="pro", name_en="Professional", name_fa="حرفه‌ای")
+    until = datetime(2027, 1, 5, tzinfo=UTC)
+
+    persian = emails.payment_confirmed_email(
+        _user(Locale.FA, "هادی"), plan, until, "https://site/account"
+    )
+    english = emails.payment_confirmed_email(_user(Locale.EN), plan, until, "https://site/account")
+
+    assert persian.subject == "پرداخت شما در استودیوی نمودار متحرک تأیید شد"
+    assert "پلن «حرفه‌ای» تا 2027-01-05" in persian.text
+    assert "The Professional plan is active until 2027-01-05." in english.text
+    assert "https://site/account" in english.text
