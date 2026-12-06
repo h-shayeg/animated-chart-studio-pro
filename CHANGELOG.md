@@ -15,6 +15,9 @@ The changes of each release are written down here. The format follows
 - A database for the subscription site: PostgreSQL in Docker (a SQLite file without Docker), the tables for accounts, plans, payments, saved work and the audit log, and Alembic migrations that bring it up to date. The database starts with every analysis tool as a feature, a free plan with charts and XRD, and a professional plan with everything.
 - `GET /health/ready`, which says whether the API can reach its database. Docker now waits for it before it starts the page.
 - Documentation in `docs/`: the architecture, the database with a diagram of every table, the roadmap of version 2 and the first decision records.
+- Accounts: sign up, sign in and out, an account page for the name, the language of emails and the password, email confirmation and a link to choose a new password, all in English and Persian. Sessions are `HttpOnly` cookies kept on the server, passwords are hashed with Argon2id, requests from other sites are refused, and signing in, signing up and asking for emails are limited.
+- Pages have their own addresses (`/signin`, `/signup`, `/account` ...), so links from emails open the right page.
+- Emails are sent through an SMTP server set in the settings, or printed in the backend's log while developing.
 
 ### Fixed
 
@@ -24,6 +27,9 @@ The changes of each release are written down here. The format follows
 
 - The backend container brings the database up to date before it starts the API. Docker Compose starts a PostgreSQL service, and keeps its data in the volume `db-data`.
 - CI runs the database tests a second time against PostgreSQL.
+- Raman analysis and everything else keep working without an account for now; which parts need a paid plan is decided in the next step.
+- The development server keeps the page's address in requests it passes to the backend.
+- SQLite connections follow the database API standard for transactions, so savepoints behave as on PostgreSQL.
 - The work goes on in a private repository and its code is proprietary. Version 1.0.0 stays public under the MIT License at https://github.com/h-shayeg/animated-chart-studio.
 - The backend runs on Python 3.14 (it was 3.12) and the frontend is built with Node 26 (it was 22). The frontend is served by nginx 1.31.
 - Updated libraries: i18next 27, react-i18next 18, zustand 5.1, react-dropzone 20.2, Vite 8.3, Tailwind CSS 4.3.5, jsdom 31, oxlint 1.93 and ruff 0.17.5.

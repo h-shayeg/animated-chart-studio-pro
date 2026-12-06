@@ -1,5 +1,7 @@
 from functools import lru_cache
+from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +16,28 @@ class Settings(BaseSettings):
     # SQLAlchemy URL of the database. Docker Compose sets a PostgreSQL URL; without it the app
     # keeps its data in a SQLite file next to where it runs, which is enough to develop with.
     database_url: str = "sqlite:///./chart_studio.sqlite3"
+
+    # The address people open the site at, without a slash at the end. Links in emails start
+    # with it, and requests from it are accepted.
+    public_url: str = "http://localhost:5173"
+
+    # Sign-in sessions. On a server with HTTPS, cookie_secure must be true.
+    session_cookie_name: str = "chart_studio_session"
+    session_days: int = 30
+    cookie_secure: bool = False
+
+    # How long the links sent by email stay valid.
+    verify_email_hours: int = 48
+    reset_password_minutes: int = 60
+
+    # Email. "console" prints each message instead of sending it, for development.
+    mail_backend: Literal["console", "smtp"] = "console"
+    mail_from: str = "Animated Chart Studio <no-reply@localhost>"
+    smtp_host: str = "localhost"
+    smtp_port: int = 587
+    smtp_security: Literal["starttls", "ssl", "none"] = "starttls"
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
 
     model_config = SettingsConfigDict(env_prefix="CHART_STUDIO_", env_file=".env", extra="ignore")
 

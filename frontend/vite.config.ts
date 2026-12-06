@@ -6,9 +6,11 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
+    // The page's own address goes along with each request (Host and X-Forwarded-Host), so the
+    // backend can tell it apart from requests sent by other sites, as it can behind nginx.
     proxy: {
-      '/api': 'http://localhost:8000',
-      '/health': 'http://localhost:8000',
+      '/api': { target: 'http://localhost:8000', changeOrigin: false, xfwd: true },
+      '/health': { target: 'http://localhost:8000', changeOrigin: false, xfwd: true },
     },
   },
   test: {

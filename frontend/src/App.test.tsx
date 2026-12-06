@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import App from './App'
+import { useAuthStore } from './auth/store'
 import i18n, { applyLanguage } from './i18n'
 import { useDatasetStore } from './store'
+import { renderApp } from './test-utils'
 
 const dataset = {
   filename: 'sample-sales.csv',
@@ -25,6 +26,9 @@ function stubBackend(healthy = true) {
       if (url === '/health') {
         return healthy ? Promise.resolve({ ok: true }) : Promise.reject(new Error('network'))
       }
+      if (url === '/api/v1/auth/me') {
+        return Promise.resolve({ ok: false, status: 401, json: () => Promise.resolve({}) })
+      }
       return Promise.resolve({ ok: true, json: () => Promise.resolve(dataset) })
     }),
   )
@@ -32,6 +36,7 @@ function stubBackend(healthy = true) {
 
 beforeEach(() => {
   useDatasetStore.getState().reset()
+  useAuthStore.setState({ user: null, status: 'unknown' })
 })
 
 afterEach(async () => {
@@ -42,7 +47,7 @@ afterEach(async () => {
 
 it('shows the title and reports the backend as online', async () => {
   stubBackend()
-  render(<App />)
+  renderApp()
 
   expect(screen.getByRole('heading', { name: 'Animated Chart Studio' })).toBeInTheDocument()
   await waitFor(() => expect(screen.getByTestId('backend-status')).toHaveTextContent('online'))
@@ -50,14 +55,14 @@ it('shows the title and reports the backend as online', async () => {
 
 it('reports the backend as offline when it cannot be reached', async () => {
   stubBackend(false)
-  render(<App />)
+  renderApp()
 
   await waitFor(() => expect(screen.getByTestId('backend-status')).toHaveTextContent('offline'))
 })
 
 it('loads the sample data and shows it as a table', async () => {
   stubBackend()
-  render(<App />)
+  renderApp()
 
   fireEvent.click(screen.getByRole('button', { name: 'Try sample data' }))
 
@@ -96,7 +101,7 @@ it('shows the statistical summary that comes with the data', async () => {
         : Promise.resolve({ ok: true, json: () => Promise.resolve(withSummary) }),
     ),
   )
-  render(<App />)
+  renderApp()
 
   fireEvent.click(screen.getByRole('button', { name: 'Try sample data' }))
 
@@ -106,7 +111,7 @@ it('shows the statistical summary that comes with the data', async () => {
 
 it('shows the data without a summary when none came with it', async () => {
   stubBackend()
-  render(<App />)
+  renderApp()
 
   fireEvent.click(screen.getByRole('button', { name: 'Try sample data' }))
 
@@ -116,7 +121,7 @@ it('shows the data without a summary when none came with it', async () => {
 
 it('returns to the upload panel when another file is chosen', async () => {
   stubBackend()
-  render(<App />)
+  renderApp()
 
   fireEvent.click(screen.getByRole('button', { name: 'Try sample data' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Choose another file' }))
@@ -126,10 +131,33 @@ it('returns to the upload panel when another file is chosen', async () => {
 
 it('switches the interface to Persian with a right-to-left layout', async () => {
   stubBackend()
-  render(<App />)
+  renderApp()
 
   fireEvent.click(screen.getByRole('button', { name: 'فارسی' }))
 
   await waitFor(() => expect(document.documentElement.dir).toBe('rtl'))
   expect(document.documentElement.lang).toBe('fa')
+})
+
+it('shows the sign-in page at its own address', async () => {
+  stubBackend()
+  renderApp('/signin')
+
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Animated Chart Studio' })).not.toBeInTheDocument()
+})
+
+it('sends an unknown address to the studio', async () => {
+  stubBackend()
+  renderApp('/no-such-page')
+
+  expect(await screen.findByRole('heading', { name: 'Animated Chart Studio' })).toBeInTheDocument()
+})
+
+it('asks the server who is signed in when the page opens', async () => {
+  stubBackend()
+  renderApp()
+
+  await waitFor(() => expect(useAuthStore.getState().status).toBe('anonymous'))
+  expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument()
 })

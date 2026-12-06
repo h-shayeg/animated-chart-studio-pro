@@ -82,9 +82,11 @@ jobs:
           # The backend on its own port, and its database.
           curl -fsS http://localhost:8000/health
           curl -fsS http://localhost:8000/health/ready
-          # The page, and the backend reached through the frontend.
+          # The page, also at the address of one of its inner pages, and the backend reached
+          # through the frontend.
           curl -fsS -o page.html http://localhost:8080/
           grep -q '<div id="root">' page.html
+          curl -fsS http://localhost:8080/signin | grep -q '<div id="root">'
           curl -fsS http://localhost:8080/health
           curl -fsS -o parsed.json -F file=@samples/xrd-silicon-synthetic.csv \
             http://localhost:8080/api/v1/datasets/parse
@@ -94,6 +96,11 @@ jobs:
           curl -fsS -H 'Content-Type: application/json' -d @raman.json -o raman-result.json \
             http://localhost:8080/api/v1/raman/analyze
           python3 -c 'import json; peaks = json.load(open("raman-result.json"))["peaks"]; assert len(peaks) == 1 and abs(peaks[0]["position"] - 520) < 1, peaks'
+          # An account through the frontend: sign up, and the session cookie signs in the next request.
+          curl -fsS -c cookies.txt -H 'Content-Type: application/json' \
+            -d '{"email":"smoke@example.com","password":"a long smoke test password"}' \
+            http://localhost:8080/api/v1/auth/register
+          curl -fsS -b cookies.txt http://localhost:8080/api/v1/auth/me | grep -q '"email":"smoke@example.com"'
 
       - name: Show the logs if something failed
         if: failure()

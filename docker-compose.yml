@@ -31,6 +31,10 @@ services:
     environment:
       CHART_STUDIO_DEBUG: "false"
       CHART_STUDIO_DATABASE_URL: postgresql+psycopg://chart_studio:${POSTGRES_PASSWORD:-chart_studio}@db:5432/chart_studio
+      # Links in emails start with this address. Emails are printed in the backend's log
+      # (docker compose logs backend) until an SMTP server is set; see the README.
+      CHART_STUDIO_PUBLIC_URL: http://localhost:${FRONTEND_PORT:-8080}
+      CHART_STUDIO_MAIL_BACKEND: ${CHART_STUDIO_MAIL_BACKEND:-console}
 
   frontend:
     build:

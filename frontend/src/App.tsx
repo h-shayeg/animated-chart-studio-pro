@@ -1,66 +1,37 @@
-import { useState, type ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useEffect } from 'react'
+import { Navigate, Route, Routes } from 'react-router'
 
-import { ChartStudio } from './components/ChartStudio'
-import { ComingSoon } from './components/ComingSoon'
-import { DataTable } from './components/DataTable'
+import { useAuthStore } from './auth/store'
 import { Header } from './components/Header'
-import { RamanWorkspace } from './components/RamanWorkspace'
-import { RibbonTabs } from './components/Ribbon'
-import { SummaryPanel } from './components/SummaryPanel'
-import { UploadPanel } from './components/UploadPanel'
-import { XrdWorkspace } from './components/XrdWorkspace'
-import { useDatasetStore } from './store'
-import { SPECTRUM_TABS, type TabId } from './spectra/tabs'
+import { AccountPage } from './pages/AccountPage'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
+import { SignInPage } from './pages/SignInPage'
+import { SignUpPage } from './pages/SignUpPage'
+import { StudioPage } from './pages/StudioPage'
+import { VerifyEmailPage } from './pages/VerifyEmailPage'
 
+// The frame of every page and the list of pages. The router itself is set up in main.tsx
+// (and by the tests), so the pages can be shown at any address.
 export default function App() {
-  const { t } = useTranslation()
-  const dataset = useDatasetStore((state) => state.dataset)
-  const [tab, setTab] = useState<TabId>('chart')
-  const datasetKey = dataset
-    ? `${dataset.filename}:${dataset.columns.map((column) => column.name).join('|')}`
-    : ''
-
-  const waiting = SPECTRUM_TABS.find((item) => item.id === tab && item.issue !== null)
-  let soon: ReactNode = null
-  if (waiting) soon = <ComingSoon tab={waiting} />
+  useEffect(() => {
+    void useAuthStore.getState().load()
+  }, [])
 
   return (
     <div className="min-h-screen bg-linear-to-br from-slate-50 via-white to-indigo-50 text-slate-900 dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950 dark:text-slate-100">
       <Header />
-      <div className="mx-auto max-w-6xl px-4 pt-4">
-        <RibbonTabs active={tab} onChange={setTab} />
-      </div>
-      <main
-        className={`mx-auto max-w-6xl px-4 pb-16 ${tab === 'chart' ? 'pt-8' : 'pt-0'}`}
-      >
-        <div hidden={tab !== 'chart'} className="space-y-10">
-          <section className="space-y-3 text-center">
-            <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">
-              {t('app.title')}
-            </h1>
-            <p className="mx-auto max-w-2xl text-slate-600 dark:text-slate-400">
-              {t('app.tagline')}
-            </p>
-          </section>
-          {dataset ? (
-            <>
-              <ChartStudio key={datasetKey} dataset={dataset} />
-              {dataset.summary ? <SummaryPanel summary={dataset.summary} /> : null}
-              <DataTable dataset={dataset} />
-            </>
-          ) : (
-            <UploadPanel />
-          )}
-        </div>
-        <div hidden={tab !== 'xrd'}>
-          <XrdWorkspace />
-        </div>
-        <div hidden={tab !== 'raman'}>
-          <RamanWorkspace />
-        </div>
-        {soon}
-      </main>
+      <Routes>
+        <Route index element={<StudioPage />} />
+        <Route path="signin" element={<SignInPage />} />
+        <Route path="signup" element={<SignUpPage />} />
+        <Route path="forgot-password" element={<ForgotPasswordPage />} />
+        {/* The two pages opened from links in emails. */}
+        <Route path="reset-password" element={<ResetPasswordPage />} />
+        <Route path="verify-email" element={<VerifyEmailPage />} />
+        <Route path="account" element={<AccountPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </div>
   )
 }

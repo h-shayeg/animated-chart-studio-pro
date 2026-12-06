@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link, useNavigate } from 'react-router'
 
+import { authApi } from '../auth/api'
+import { useAuthStore } from '../auth/store'
 import { applyLanguage, type Language } from '../i18n'
 import { applyTheme, currentTheme, type Theme } from '../theme'
 
@@ -57,6 +60,13 @@ function LanguageToggle() {
       onClick={() => {
         void i18n.changeLanguage(next)
         applyLanguage(next, true)
+        // Emails follow the language too, once someone is signed in.
+        if (useAuthStore.getState().status === 'signed-in') {
+          authApi
+            .updateProfile({ locale: next })
+            .then((user) => useAuthStore.getState().setUser(user))
+            .catch(() => undefined)
+        }
       }}
     >
       {t('language.switchTo')}
@@ -83,23 +93,64 @@ function ThemeToggle() {
   )
 }
 
+function AccountMenu() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { user, status, signOut } = useAuthStore()
+
+  if (status === 'unknown') return null
+  if (!user) {
+    return (
+      <>
+        <Link to="/signin" className={BUTTON_CLASS}>
+          {t('auth.menu.signIn')}
+        </Link>
+        <Link
+          to="/signup"
+          className="rounded-full bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-500"
+        >
+          {t('auth.menu.signUp')}
+        </Link>
+      </>
+    )
+  }
+  return (
+    <>
+      <Link to="/account" className={BUTTON_CLASS} title={t('auth.menu.account')}>
+        {user.display_name ?? user.email}
+      </Link>
+      <button
+        type="button"
+        className={BUTTON_CLASS}
+        onClick={() => void signOut().then(() => navigate('/'))}
+      >
+        {t('auth.menu.signOut')}
+      </button>
+    </>
+  )
+}
+
 export function Header() {
+  const { t } = useTranslation()
   return (
     <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4">
       <div className="flex items-center gap-3">
-        <svg viewBox="0 0 24 24" className="size-9" aria-hidden="true">
-          <rect width="24" height="24" rx="6" className="fill-indigo-600" />
-          <path
-            d="M7 16v-4M12 16V8M17 16v-6"
-            stroke="white"
-            strokeWidth="2"
-            strokeLinecap="round"
-            fill="none"
-          />
-        </svg>
+        <Link to="/" aria-label={t('app.title')}>
+          <svg viewBox="0 0 24 24" className="size-9" aria-hidden="true">
+            <rect width="24" height="24" rx="6" className="fill-indigo-600" />
+            <path
+              d="M7 16v-4M12 16V8M17 16v-6"
+              stroke="white"
+              strokeWidth="2"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </svg>
+        </Link>
         <BackendBadge />
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <AccountMenu />
         <LanguageToggle />
         <ThemeToggle />
       </div>

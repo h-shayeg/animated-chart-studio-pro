@@ -24,6 +24,16 @@ http://localhost:8000/docs. To run it in Docker together with the frontend, use
 | --- | --- | --- |
 | `GET /health` | nothing | `status` and `version` |
 | `GET /health/ready` | nothing | `status` and `database`, or status 503 when the database cannot be reached |
+| `POST /api/v1/auth/register` | JSON `email`, `password`, and if wanted `display_name` and `locale` (`fa` or `en`) | status 201, the user, and the session cookie; a confirmation email goes out |
+| `POST /api/v1/auth/login` | JSON `email` and `password` | the user and the session cookie |
+| `POST /api/v1/auth/logout` | the cookie | status 204; the session ends and the cookie is cleared |
+| `GET /api/v1/auth/me` | the cookie | the signed-in user, or 401 |
+| `PATCH /api/v1/auth/me` | JSON `display_name` and/or `locale` | the user |
+| `POST /api/v1/auth/password` | JSON `current_password` and `new_password` | status 204; other browsers are signed out |
+| `POST /api/v1/auth/verify-email` | JSON `token` from the email | the user, now confirmed |
+| `POST /api/v1/auth/verify-email/resend` | the cookie | status 202; a new link goes out |
+| `POST /api/v1/auth/password/forgot` | JSON `email` | status 202, whether or not the address has an account |
+| `POST /api/v1/auth/password/reset` | JSON `token` from the email and `new_password` | status 204; every browser is signed out |
 | `POST /api/v1/datasets/parse` | a form with `file` and, if wanted, `header=false` | the table: `filename`, `rows`, `columns`, `data` and `summary` |
 | `POST /api/v1/analysis/summary` | JSON `{"rows": [...]}`, up to 100 000 rows | the summary of those rows |
 | `POST /api/v1/xrd/analyze` | JSON with `two_theta`, `intensity` and settings | the smoothed, baseline and corrected curves, and the peaks |
@@ -32,7 +42,9 @@ http://localhost:8000/docs. To run it in Docker together with the frontend, use
 | `POST /api/v1/raman/identify` | JSON with the peaks, `shift_min`, `shift_max` and `tolerance` | the matching materials and the material of each peak |
 
 Input that cannot be used gets status 422 with the reason in `detail`. A file over the size limit
-or a table over the row limit gets status 413.
+or a table over the row limit gets status 413. Too many attempts at signing in, signing up or
+asking for emails get status 429 with a `Retry-After` header. A request that changes something
+and comes from another site gets 403.
 
 ### A parsed file
 
@@ -150,6 +162,51 @@ In short:
 - Endpoints that need the database take a session with `Depends(get_session)` from
   `db/engine.py`, and commit what they change.
 
+## Accounts
+
+Why accounts work this way is in [ADR 0003](../docs/adr/0003-accounts-and-sessions.md).
+
+- **Passwords** are hashed with Argon2id (`services/passwords.py`) and must be 8 to 128
+  characters long.
+- **Sessions:** signing in sets the cookie `chart_studio_session`, `HttpOnly` and `SameSite=Lax`,
+  for 30 days. The `sessions` table keeps only the SHA-256 hash of its token, so signing out,
+  a new password or a switched-off account ends a session at once.
+- **Emailed links** to confirm the address (48 hours) or choose a new password (60 minutes) work
+  once. Asking for a new one stops the old ones.
+- **Requests from other sites** that change something are refused (`security.py`), on top of the
+  `SameSite` cookie.
+- **Limits:** 10 sign-in attempts per address and 50 per IP address in 15 minutes, 10 sign-ups
+  per IP address an hour, 3 emails per address (20 per IP address) an hour
+  (`services/rate_limit.py`).
+- **Email** is printed in the log until `CHART_STUDIO_MAIL_BACKEND=smtp` and an SMTP server are set.
+
+The logic is in `services/accounts.py`, without any HTTP; `api/auth.py` turns requests into calls
+to it, and `api/deps.py` gives endpoints the signed-in user:
+
+~~~python
+from chart_studio_api.api.deps import CurrentUser
+
+
+@router.get("/something")
+def read_something(user: CurrentUser) -> ...:  # 401 for anyone not signed in
+    ...
+~~~
+
+### Account settings
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `CHART_STUDIO_PUBLIC_URL` | `http://localhost:5173` | The address of the site. Links in emails start with it, and requests from it are accepted. |
+| `CHART_STUDIO_COOKIE_SECURE` | `false` | Send the cookie over HTTPS only. Must be `true` on a server with HTTPS. |
+| `CHART_STUDIO_SESSION_DAYS` | `30` | How long a sign-in lasts. |
+| `CHART_STUDIO_VERIFY_EMAIL_HOURS` | `48` | How long a confirmation link works. |
+| `CHART_STUDIO_RESET_PASSWORD_MINUTES` | `60` | How long a link to choose a new password works. |
+| `CHART_STUDIO_MAIL_BACKEND` | `console` | `console` prints emails in the log; `smtp` sends them. |
+| `CHART_STUDIO_MAIL_FROM` | `Animated Chart Studio <no-reply@localhost>` | The sender of the emails. |
+| `CHART_STUDIO_SMTP_HOST`, `_PORT` | `localhost`, `587` | The SMTP server. |
+| `CHART_STUDIO_SMTP_SECURITY` | `starttls` | `starttls` (usually port 587), `ssl` (usually 465) or `none`. |
+| `CHART_STUDIO_SMTP_USERNAME`, `_PASSWORD` | empty | The SMTP account, if the server needs one. |
+
 ## How files are read
 
 `.xlsx` and plain `.csv` files are read as tables with pandas. Text files from instruments (`.xy`,
@@ -167,7 +224,9 @@ src/chart_studio_api/
   config.py      settings, read from CHART_STUDIO_* environment variables
   schemas.py     the shapes of requests and responses
   api/           one module per group of endpoints
-  services/      the work itself: reading files, statistics, XRD and Raman analysis and identification
+  security.py    refuses requests that other sites send in a signed-in user's name
+  services/      the work itself: reading files, statistics, XRD and Raman analysis and identification,
+                 accounts, passwords, emails and rate limits
   data/          the XRD and Raman reference libraries
   db/
     base.py      naming rules for constraints, UUID keys, UTC times and the JSON type
