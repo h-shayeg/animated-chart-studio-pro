@@ -1,0 +1,61 @@
+# Roadmap of version 2
+
+Version 2 turns the app into a subscription site: charts and XRD stay free, the other analyses
+need a paid plan ([ADR 0002](adr/0002-subscriptions-and-feature-access.md)). The work is cut into
+steps; each step is one branch and one pull request that leaves `main` working.
+
+The platform comes first, so that every analysis tool added later is a paid feature from its
+first day. Version 2.0.0 is released when the platform is live with charts and XRD free and
+Raman paid. After that, each new tool is released as a minor version (2.1, 2.2 ...).
+
+## Milestone A: the subscription platform (release 2.0.0)
+
+| Step | What it delivers | Status |
+| --- | --- | --- |
+| 1 | **Database layer and data model.** PostgreSQL in Docker, SQLAlchemy models of every table, Alembic migrations, the plans and features to start with, the readiness check, and these documents. | Done |
+| 2 | **Accounts.** Sign up, sign in and out with a secure cookie session, email confirmation, a forgotten password, the account menu and pages in English and Persian. | Next |
+| 3 | **Plans and access.** The service that says what a user may use, the check on every paid endpoint (Raman becomes paid), locked tabs with an upgrade prompt, and the pricing page. | Planned |
+| 4 | **Payments.** The gateway interface and the first gateway (sandbox first), checkout and verification without double counting, subscription periods, the billing page and receipts. | Planned |
+| 5 | **Saved work.** Projects, saving files and analyses, opening them again, history, the limits of each plan, and the file store. | Planned |
+| 6 | **Admin and operations.** Admin pages for users, plans and prices, subscriptions and payments (with refunds), the audit log, reminders before a period ends, rate limits, security headers and structured logs. | Planned |
+| 7 | **Production and launch.** The server, HTTPS, secrets, database backups, automatic deployment, the terms, privacy and refund pages, and the 2.0.0 release. | Planned |
+
+## Milestone B: the paid analysis tools (releases 2.1 and on)
+
+| Step | What it delivers | Status |
+| --- | --- | --- |
+| 8 | **Shared spectrum engine.** The smoothing, baseline, peak and fitting code that XRD and Raman repeat today, moved into one backend module; one workspace component on the page that every tool reuses. | Planned |
+| 9 | **FTIR.** Transmittance and absorbance, baseline, peaks, and assignment of the functional groups (O–H, C=O, C–H ...) from a library. | Planned |
+| 10 | **UV-Vis.** λmax, the Tauc plot and the band gap (direct and indirect), and the Beer–Lambert law. | Planned |
+| 11 | **Photoluminescence.** Emission peaks, Gaussian fits, and widths in nm and eV. | Planned |
+| 12 | **XPS.** Charge correction with C 1s, the Shirley background, Gaussian–Lorentzian fits, elements and oxidation states from a library, and atomic percentages. | Planned |
+| 13 | **EDS.** Elements from their Kα, Lα and Mα lines, and semi-quantitative weight and atomic percentages. | Planned |
+| 14 | **XAS.** Normalisation, the edge energy E0, the white line, and the EXAFS χ(k) with its Fourier transform. | Planned |
+| 15 | **NMR.** Referencing in ppm, peak integrals and proton ratios, multiplets and J couplings, and solvent peaks. | Planned |
+| 16 | **Mass spectrometry.** Peak lists, the isotope pattern of a formula compared with the spectrum, and common adducts. | Planned |
+| 17 | **TGA and DSC.** Mass-loss steps with the DTG curve, onset temperatures and residue; Tg, Tm and enthalpies. | Planned |
+| 18 | **TPD and TPR.** Peak deconvolution, the amount of gas taken up or released with a calibration, and the Redhead activation energy. | Planned |
+
+The order of steps 9 to 18 can change if one tool is needed sooner.
+
+**Optional, when needed:** reading the vendor formats `.xrdml`, `.brml` and `.raw`.
+
+## What every step includes
+
+A step is done when its pull request has all of this:
+
+- [ ] Code, with tests for every change in behaviour; coverage does not fall.
+- [ ] `ruff`, `ruff format`, `mypy`, `pytest`, `oxlint`, the frontend build and `vitest` pass,
+      and CI is green, including the PostgreSQL run and the Docker smoke test.
+- [ ] A migration for every change to a model, and [database.md](database.md) updated.
+- [ ] Every text on the page in English and Persian.
+- [ ] The READMEs, the pages in `docs/` that the change touches, and `CHANGELOG.md` updated.
+- [ ] A decision record in `docs/adr/` for any choice that will be hard to undo.
+- [ ] This roadmap updated: the step marked done and the next one marked next.
+
+An analysis tool also needs:
+
+- [ ] Its feature row in a migration, added to the paid plan.
+- [ ] Its endpoints checking access (from step 3 on).
+- [ ] A synthetic sample file in `samples/` and a screenshot for the README.
+- [ ] The method, with its equations and references, in the backend README or a page of `docs/`.

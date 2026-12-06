@@ -12,6 +12,9 @@ The changes of each release are written down here. The format follows
 - For carbon materials, the D, G and 2D bands, the I(D)/I(G) and A(D)/A(G) ratios and the crystallite size La (Cançado et al., 2006).
 - Raman material identification against a library of 30 common materials.
 - Two synthetic Raman spectra in `samples/`: anatase and a carbon with a fluorescence background.
+- A database for the subscription site: PostgreSQL in Docker (a SQLite file without Docker), the tables for accounts, plans, payments, saved work and the audit log, and Alembic migrations that bring it up to date. The database starts with every analysis tool as a feature, a free plan with charts and XRD, and a professional plan with everything.
+- `GET /health/ready`, which says whether the API can reach its database. Docker now waits for it before it starts the page.
+- Documentation in `docs/`: the architecture, the database with a diagram of every table, the roadmap of version 2 and the first decision records.
 
 ### Fixed
 
@@ -19,6 +22,8 @@ The changes of each release are written down here. The format follows
 
 ### Changed
 
+- The backend container brings the database up to date before it starts the API. Docker Compose starts a PostgreSQL service, and keeps its data in the volume `db-data`.
+- CI runs the database tests a second time against PostgreSQL.
 - The work goes on in a private repository and its code is proprietary. Version 1.0.0 stays public under the MIT License at https://github.com/h-shayeg/animated-chart-studio.
 - The backend runs on Python 3.14 (it was 3.12) and the frontend is built with Node 26 (it was 22). The frontend is served by nginx 1.31.
 - Updated libraries: i18next 27, react-i18next 18, zustand 5.1, react-dropzone 20.2, Vite 8.3, Tailwind CSS 4.3.5, jsdom 31, oxlint 1.93 and ruff 0.17.5.
