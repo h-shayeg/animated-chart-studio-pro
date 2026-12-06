@@ -34,6 +34,18 @@ it('offers to sign in or up when nobody is signed in', () => {
   expect(screen.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/signup')
 })
 
+it('links to the projects of a signed-in user only', () => {
+  stubApi({ 'GET /health': () => jsonResponse({ status: 'ok' }) })
+  useAuthStore.setState({ user: USER, status: 'signed-in' })
+  const { unmount } = renderHeader()
+
+  expect(screen.getByRole('link', { name: 'My projects' })).toHaveAttribute('href', '/projects')
+  unmount()
+  useAuthStore.setState({ user: null, status: 'anonymous' })
+  renderHeader()
+  expect(screen.queryByRole('link', { name: 'My projects' })).not.toBeInTheDocument()
+})
+
 it('shows nothing about accounts before it is known who is signed in', () => {
   stubApi({ 'GET /health': () => jsonResponse({ status: 'ok' }) })
   useAuthStore.setState({ user: null, status: 'unknown' })

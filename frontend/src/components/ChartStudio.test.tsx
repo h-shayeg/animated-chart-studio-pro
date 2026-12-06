@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 
 import type { Dataset } from '../api'
+import { defaultConfig } from '../chart/types'
 import { ChartStudio } from './ChartStudio'
 
 const dataset: Dataset = {
@@ -23,6 +24,16 @@ it('starts with a line chart of the number columns', () => {
 
   expect(screen.getByRole('button', { name: 'Line' })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getByRole('checkbox', { name: 'sales' })).toBeChecked()
+  expect(screen.getByRole('checkbox', { name: 'profit' })).toBeChecked()
+})
+
+it('starts from a saved chart, without the columns the file no longer has', () => {
+  const saved = { ...defaultConfig(dataset), type: 'bar' as const, yColumns: ['profit', 'gone'] }
+
+  render(<ChartStudio dataset={dataset} initialConfig={saved} />)
+
+  expect(screen.getByRole('button', { name: 'Bar' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('checkbox', { name: 'sales' })).not.toBeChecked()
   expect(screen.getByRole('checkbox', { name: 'profit' })).toBeChecked()
 })
 

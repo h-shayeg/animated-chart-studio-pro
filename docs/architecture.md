@@ -12,7 +12,7 @@ flowchart LR
         nginx["frontend<br/>nginx: the page and /api"]
         api["backend<br/>FastAPI"]
         db[("db<br/>PostgreSQL")]
-        files[("file store<br/>uploaded files")]
+        files[("file store<br/>saved files, volume /data/files")]
     end
     bank["Bank: card-to-card transfer"]
     mail["Email service"]
@@ -27,16 +27,15 @@ flowchart LR
 
 | Part | What it does | Where |
 | --- | --- | --- |
-| Page | Charts, the summary and the analysis workspaces; sign-in, plans and saved work as they are built | `frontend/` |
+| Page | Charts, the summary and the analysis workspaces; accounts, plans, payments and saved work | `frontend/` |
 | nginx | Serves the built page and passes `/api`, `/health`, `/docs` and `/openapi.json` to the backend | `frontend/nginx.conf` |
-| API | Reads files, runs the analyses and, from step 2 on, handles accounts, plans, payments and saved work | `backend/` |
+| API | Reads files, runs the analyses, and handles accounts, plans, payments and saved work | `backend/` |
 | Database | Accounts, plans, payments and saved work | `db` service, [database.md](database.md) |
-| File store | The uploaded files that people save in projects (step 5) | to be chosen in step 5 |
+| File store | The files people save in projects, kept apart from the database | a folder on the server (`CHART_STUDIO_STORAGE_DIR`), [ADR 0005](adr/0005-saved-work-and-file-store.md) |
 | Payment | Card-to-card transfers with a unique amount, confirmed by an admin; a gateway can be added later | [ADR 0004](adr/0004-card-transfer-payments.md) |
 | Email service | Sends confirmation and password links | any SMTP server, set in the settings |
 
-The file store is planned; the rest runs today. Without an SMTP server, emails
-are printed in the backend's log.
+Without an SMTP server, emails are printed in the backend's log.
 
 ## Inside the backend
 
@@ -49,7 +48,8 @@ backend/src/chart_studio_api/
   api/          HTTP only: read the request, call a service, shape the answer
     deps.py     what endpoints ask for: the database session, the settings, the signed-in user
   services/     the work: reading files, statistics, XRD and Raman analysis, accounts,
-                passwords, emails and rate limits
+                passwords, emails, rate limits, plans, payments, saved work (workspace.py) and
+                the file store (storage.py)
   data/         the XRD and Raman reference libraries (JSON)
   db/
     base.py     naming rules, UUID keys, UTC times, JSON type
@@ -125,6 +125,41 @@ and what belongs to card transfers (the unique amount and its time limit). A gat
 the site has an eNamad, will call the same `confirm`. Why it is built this way is in
 [ADR 0004](adr/0004-card-transfer-payments.md).
 
+## Saving and opening work
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as API
+    participant D as Database
+    participant F as File store
+    Note over B: the first Save in a tool
+    B->>A: POST /api/v1/projects (a new project, if chosen)
+    B->>A: POST /api/v1/projects/{id}/datasets (the file)
+    A->>D: lock the user's row, check the plan's storage
+    A->>F: write the file under its key (datasets/ab/ID)
+    A->>D: the file's row (name, size, checksum, columns)
+    B->>A: POST /api/v1/projects/{id}/analyses (tool, settings, result)
+    A->>D: check the tool is in the plan and it fits, save it
+    Note over B: later, from My projects
+    B->>A: GET /api/v1/analyses/{id}
+    B->>A: GET /api/v1/datasets/{id}/file
+    A->>F: read it, check the checksum
+    B->>A: POST /api/v1/datasets/parse (the file, read again)
+    Note over B: the tool shows the saved settings and result
+```
+
+- A project, its files and its analyses belong to one user; anyone else gets 404.
+- The limits of the plan count the saved files and analyses together, and are checked with the
+  user's row locked, so two saves at the same moment cannot both pass. Nothing is deleted when a
+  plan ends; only new saves are refused until the work fits again.
+- A file is written before its row is committed, and removed if the commit fails; a deleted file's
+  row goes first. `chart-studio-admin storage --clean` removes what a crash leaves behind.
+- On the page, `projects/restore.ts` turns saved settings back into each tool's state, field by
+  field, so an old save still opens.
+
+Why it is built this way is in [ADR 0005](adr/0005-saved-work-and-file-store.md).
+
 ## Free and paid parts
 
 Charts and XRD are free and work without an account. Every other analysis needs a plan that
@@ -152,6 +187,8 @@ The rules behind it:
   offer does not need a new release.
 - **A subscription is a prepaid period.** It counts while the current time is between its start
   and its end.
+- **Limits are data too.** Each plan's `max_projects` and `max_storage_mb` limit saved work; the
+  most generous plan running counts.
 
 ## Health checks
 
@@ -166,7 +203,7 @@ before the API can work.
 ## Starting up
 
 `docker compose up --build` starts three containers in order: `db`, then `backend`, then
-`frontend`. When the backend starts, it first runs `alembic upgrade head`, so the database is
+`frontend`. Two volumes keep the data: `db-data` for PostgreSQL and `files` for the saved files. When the backend starts, it first runs `alembic upgrade head`, so the database is
 always at the newest migration before the API takes requests.
 
 ## Decisions

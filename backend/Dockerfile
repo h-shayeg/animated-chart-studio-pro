@@ -23,9 +23,13 @@ FROM python:3.14-slim AS runtime
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    CHART_STUDIO_STORAGE_DIR=/data/files
 
-RUN groupadd --system app && useradd --system --gid app --no-create-home app
+# /data/files keeps the saved files. A new volume mounted there takes this owner, so the app
+# can write to it.
+RUN groupadd --system app && useradd --system --gid app --no-create-home app \
+    && mkdir -p /data/files && chown app:app /data/files
 
 WORKDIR /app
 COPY --from=builder --chown=app:app /app/.venv /app/.venv

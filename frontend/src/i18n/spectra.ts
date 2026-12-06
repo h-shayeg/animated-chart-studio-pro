@@ -41,6 +41,7 @@ export const spectraEn = {
     calculate: 'Calculation',
     identify: 'Identification',
     analyze: 'Analysis',
+    save: 'Saving',
   },
   import: {
     button: 'Import data',
@@ -108,6 +109,7 @@ export const spectraFa = {
     calculate: 'محاسبه',
     identify: 'شناسایی',
     analyze: 'تحلیل',
+    save: 'ذخیره',
   },
   import: {
     button: 'وارد کردن داده',

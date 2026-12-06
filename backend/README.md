@@ -44,6 +44,21 @@ http://localhost:8000/docs. To run it in Docker together with the frontend, use
 | `GET /api/v1/admin/payments` | an admin's cookie; `?amount=` in rials, if wanted | the transfers waiting, or those that asked for that amount in the last 7 days |
 | `POST /api/v1/admin/payments/{id}/confirm` | JSON `reference`, if wanted | the payment, paid; the period is added and the buyer is emailed |
 | `POST /api/v1/admin/payments/{id}/reject` | an admin's cookie | the payment, turned down |
+| `GET /api/v1/usage` | the cookie | `projects` and `storage_bytes`, with the plan's `max_projects` and `max_storage_bytes` (null for no limit) |
+| `GET /api/v1/projects` | the cookie | the user's projects, the most recently changed first, each with `dataset_count`, `analysis_count` and `size_bytes` |
+| `POST /api/v1/projects` | JSON `name` and, if wanted, `description` | status 201 and the project; 403 `project_limit` when the plan keeps no more |
+| `GET /api/v1/projects/{id}` | the cookie | the project with its `datasets` and `analyses` (without their settings and results) |
+| `PATCH /api/v1/projects/{id}` | JSON `name` and/or `description` (null clears it) | the project |
+| `DELETE /api/v1/projects/{id}` | the cookie | status 204; its files and analyses go with it |
+| `POST /api/v1/projects/{id}/datasets` | a form with `file` and, if wanted, `header=false` | status 201 and the saved file with its columns; 200 and the same file when it is already in the project; 403 `storage_full` |
+| `GET /api/v1/datasets/{id}` | the cookie | the saved file's name, size, header setting, columns and project |
+| `GET /api/v1/datasets/{id}/file` | the cookie | the file exactly as it was uploaded |
+| `DELETE /api/v1/datasets/{id}` | the cookie | status 204; analyses of it keep their results |
+| `POST /api/v1/projects/{id}/analyses` | JSON `tool`, `name`, `settings`, and if wanted `dataset_id` and `result` | status 201 and the analysis; 403 `tool_not_in_plan` or `storage_full`, 413 `too_large` |
+| `GET /api/v1/analyses` | the cookie; `?limit=` from 1 to 50, 10 by default | the history: the analyses saved or changed most recently, across all projects |
+| `GET /api/v1/analyses/{id}` | the cookie | the analysis with its `settings` and `result` |
+| `PATCH /api/v1/analyses/{id}` | JSON `name`, and/or `settings` with `result` | the analysis; new work needs the tool in the plan, a new name does not |
+| `DELETE /api/v1/analyses/{id}` | the cookie | status 204 |
 | `POST /api/v1/datasets/parse` | a form with `file` and, if wanted, `header=false` | the table: `filename`, `rows`, `columns`, `data` and `summary` |
 | `POST /api/v1/analysis/summary` | JSON `{"rows": [...]}`, up to 100 000 rows | the summary of those rows |
 | `POST /api/v1/xrd/analyze` | JSON with `two_theta`, `intensity` and settings | the smoothed, baseline and corrected curves, and the peaks |
@@ -57,6 +72,12 @@ asking for emails get status 429 with a `Retry-After` header. The Raman endpoint
 every paid tool to come, answer 401 without an account and 403 when the plan does not include
 the tool. A request that changes something
 and comes from another site gets 403.
+
+The saved-work endpoints say what kind of refusal it was, so the page can explain it in its own
+language: `{"detail": {"code": "storage_full", "message": "Your plan stores up to 50 MB ..."}}`.
+The codes are `not_found` (404, also for someone else's work), `project_limit`, `storage_full`
+and `tool_not_in_plan` (403), `too_large` (413), `unknown_tool` and `dataset_elsewhere` (422),
+and `file_damaged` (500, a saved file that is missing or changed).
 
 ### A parsed file
 
@@ -169,7 +190,7 @@ In short:
 - `uv run alembic upgrade head` brings the database up to date. The Docker image runs it each
   time the backend starts.
 - A change to a model in `db/models/` needs a migration:
-  `uv run alembic revision --autogenerate --rev-id 0003 -m "what changed"`. Read the file it
+  `uv run alembic revision --autogenerate --rev-id 0005 -m "what changed"`. Read the file it
   writes before you commit it.
 - Endpoints that need the database take a session with `Depends(get_session)` from
   `db/engine.py`, and commit what they change.
@@ -243,8 +264,9 @@ account and fails if one answers anything but 401.
 
 ### The admin command
 
-Accounts, plans, prices and payments from the terminal. Every change is written to
-`audit_events`.
+Accounts, plans, prices, payments and the file store from the terminal. Every change to
+accounts, plans, prices and payments is written to `audit_events`. `show` also prints the
+account's saved work against the limits of its plan.
 
 ~~~bash
 uv run chart-studio-admin show hadi@example.com                 # plan, end of the paid time, features
@@ -258,6 +280,9 @@ uv run chart-studio-admin price off pro 30                      # stop selling t
 
 uv run chart-studio-admin payments                              # the transfers waiting
 uv run chart-studio-admin confirm 5,003,470 --reference 123456  # that amount, in rials, arrived
+
+uv run chart-studio-admin storage                               # saved files, and any left over
+uv run chart-studio-admin storage --clean                       # remove files no saved work uses
 ~~~
 
 In Docker, run it inside the backend container:
@@ -291,6 +316,36 @@ added later only has to call it once the gateway has verified a payment.
 | `CHART_STUDIO_PAYMENT_HOURS` | `24` | How long the unique amount is held for a payment. |
 | `CHART_STUDIO_ADMIN_EMAIL` | empty | Where to send a note when a buyer says the money is sent. |
 
+## Saved work
+
+People keep their files and analyses in projects; why it works this way is in
+[ADR 0005](../docs/adr/0005-saved-work-and-file-store.md).
+
+- **The file store** (`services/storage.py`) keeps the bytes of saved files in
+  `CHART_STUDIO_STORAGE_DIR`, under keys the app makes (`datasets/ab/<uuid>`). Files are written
+  to a temporary name and renamed, so a file is whole or absent. The `datasets` row keeps the
+  name, size, SHA-256 checksum and columns; a download is checked against the checksum.
+- **An analysis keeps its settings and its result** as JSON, up to
+  `CHART_STUDIO_MAX_ANALYSIS_BYTES`, so it opens again without running and outlives its file.
+- **The limits** of the plans running, the most generous of each (free: 3 projects and 50 MB;
+  professional: no project limit and 2 GB; admins: none), count the saved files and analyses
+  together. They are checked with the user's row locked, so two uploads at once cannot both pass.
+  Work beyond the limits after a plan ends stays: it opens and can be deleted, but nothing new is
+  saved until it fits.
+- **The logic** is in `services/workspace.py`, without any HTTP; `api/workspace.py` turns
+  requests into calls to it.
+
+`chart-studio-admin storage` shows how much is stored, files that no saved work uses (left by a
+crash between writing a file and committing its row) and saved files missing from the store;
+`--clean` removes the unused files once they are an hour old.
+
+### Saved work settings
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `CHART_STUDIO_STORAGE_DIR` | `./data/files` | The folder of the saved files. Docker Compose puts it on the volume `files` at `/data/files`. Back it up together with the database. |
+| `CHART_STUDIO_MAX_ANALYSIS_BYTES` | `5242880` (5 MB) | The largest saved analysis: its settings and result together. |
+
 ## How files are read
 
 `.xlsx` and plain `.csv` files are read as tables with pandas. Text files from instruments (`.xy`,
@@ -311,7 +366,7 @@ src/chart_studio_api/
   security.py    refuses requests that other sites send in a signed-in user's name
   cli.py         the chart-studio-admin command
   services/      the work itself: reading files, statistics, XRD and Raman analysis and identification,
-                 accounts, passwords, emails and rate limits
+                 accounts, passwords, emails, rate limits, payments, saved work and the file store
   data/          the XRD and Raman reference libraries
   db/
     base.py      naming rules for constraints, UUID keys, UTC times and the JSON type
@@ -333,7 +388,7 @@ uv run pytest
 ~~~
 
 `pytest` also prints how much of the code the tests cover. The tests use a SQLite database file
-of their own and roll back what each test writes. The tests marked `db` can also run against an
+of their own and roll back what each test writes; saved files go to a temporary folder. The tests marked `db` can also run against an
 empty PostgreSQL database, as CI does:
 
 ~~~bash

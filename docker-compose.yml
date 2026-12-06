@@ -41,6 +41,10 @@ services:
       CHART_STUDIO_CARD_HOLDER: ${CHART_STUDIO_CARD_HOLDER:-}
       CHART_STUDIO_CARD_BANK: ${CHART_STUDIO_CARD_BANK:-}
       CHART_STUDIO_ADMIN_EMAIL: ${CHART_STUDIO_ADMIN_EMAIL:-}
+      # The files people save. Back this volume up together with the database (see the README).
+      CHART_STUDIO_STORAGE_DIR: /data/files
+    volumes:
+      - files:/data/files
 
   frontend:
     build:
@@ -55,3 +59,4 @@ services:
 
 volumes:
   db-data:
+  files:

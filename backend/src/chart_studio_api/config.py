@@ -49,6 +49,12 @@ class Settings(BaseSettings):
     # Where to send a note when a buyer says the money is sent; empty for no note.
     admin_email: str | None = None
 
+    # Saved work (docs/adr/0005-saved-work-and-file-store.md). The folder that keeps the files
+    # people save; back it up together with the database. Docker Compose puts it on a volume.
+    storage_dir: str = "./data/files"
+    # The largest saved analysis (its settings and result together), in bytes.
+    max_analysis_bytes: int = 5 * 1024 * 1024
+
     model_config = SettingsConfigDict(env_prefix="CHART_STUDIO_", env_file=".env", extra="ignore")
 
 

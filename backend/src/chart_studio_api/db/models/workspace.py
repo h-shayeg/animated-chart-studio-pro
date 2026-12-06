@@ -3,7 +3,7 @@
 import uuid
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index, String, Text
+from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from chart_studio_api.db.base import Base, CreatedAt, JSONType, Timestamps, UUIDPrimaryKey
@@ -57,7 +57,10 @@ class Analysis(UUIDPrimaryKey, Timestamps, Base):
     """A saved run of a tool: its settings and its result, so it can be opened again."""
 
     __tablename__ = "analyses"
-    __table_args__ = (Index("ix_analyses_project_id_tool", "project_id", "tool"),)
+    __table_args__ = (
+        Index("ix_analyses_project_id_tool", "project_id", "tool"),
+        CheckConstraint("size_bytes >= 0", name="size_not_negative"),
+    )
 
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
     # The analysis stays when its file is deleted, since its result is saved with it.
@@ -68,6 +71,8 @@ class Analysis(UUIDPrimaryKey, Timestamps, Base):
     name: Mapped[str] = mapped_column(String(200))
     settings: Mapped[dict[str, Any]]
     result: Mapped[dict[str, Any] | None]
+    # The size of the settings and the result as JSON; it counts against the plan's storage.
+    size_bytes: Mapped[int] = mapped_column(BigInteger, default=0, server_default=text("0"))
 
     project: Mapped[Project] = relationship(back_populates="analyses")
     dataset: Mapped[Dataset | None] = relationship()

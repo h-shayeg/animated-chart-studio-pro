@@ -19,6 +19,7 @@ from chart_studio_api.db.models import Locale, SubscriptionSource, User, UserRol
 from chart_studio_api.main import app
 from chart_studio_api.services import access, accounts, passwords, rate_limit
 from chart_studio_api.services.mail import Email, get_mailer
+from chart_studio_api.services.storage import LocalFileStore, get_file_store
 
 BACKEND = Path(__file__).resolve().parents[1]
 # CI sets this to a PostgreSQL database. Without it each test run gets a SQLite file of its own,
@@ -108,9 +109,17 @@ def mailer() -> RecordingMailer:
 
 
 @pytest.fixture
-def client(engine: Engine, db: Session, mailer: RecordingMailer) -> Iterator[TestClient]:
+def store(tmp_path: Path) -> LocalFileStore:
+    """A file store in a folder of the test's own."""
+    return LocalFileStore(tmp_path / "files")
+
+
+@pytest.fixture
+def client(
+    engine: Engine, db: Session, mailer: RecordingMailer, store: LocalFileStore
+) -> Iterator[TestClient]:
     """The app, with requests running in the test's own session, so what they write is rolled
-    back too, and with emails kept by `mailer`."""
+    back too, with emails kept by `mailer` and files saved in `store`."""
 
     def test_session() -> Iterator[Session]:
         yield db
@@ -118,6 +127,7 @@ def client(engine: Engine, db: Session, mailer: RecordingMailer) -> Iterator[Tes
     app.dependency_overrides[get_engine] = lambda: engine
     app.dependency_overrides[get_session] = test_session
     app.dependency_overrides[get_mailer] = lambda: mailer
+    app.dependency_overrides[get_file_store] = lambda: store
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

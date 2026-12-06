@@ -1,7 +1,7 @@
 # Chart Studio frontend
 
 The page of [Animated Chart Studio](../README.md): a React app with a chart studio, a statistical
-summary, XRD and Raman workspaces, and the account pages. It talks to the [backend](../backend/README.md) for reading files
+summary, XRD and Raman workspaces, the account pages, and the pages of saved work. It talks to the [backend](../backend/README.md) for reading files
 and for the analysis.
 
 ## Run it
@@ -32,17 +32,21 @@ src/
   main.tsx       starts the app inside the router
   App.tsx        the frame of every page (the header) and the list of pages
   api.ts         the calls to the backend and the shapes of its answers
-  store.ts       the loaded table (Zustand)
+  store.ts       the table loaded in the chart tab, and the saved chart opened there (Zustand)
   auth/          accounts: the calls (api.ts), the signed-in user (store.ts), error texts, safe redirects
   access/        plans: the calls (api.ts), what the user may use (store.ts), prices and periods (format.ts)
   payments/      buying: the calls for buyers and admins (api.ts) and the error texts (errors.ts)
+  projects/      saved work: the calls (api.ts), opening saved work (saved.ts), turning saved
+                 settings back into each tool's state (restore.ts), error texts and sizes
   pages/         one component per address: the studio, sign in, sign up, forgotten and new
                  password, email confirmation, the account page, the pricing page, the payment
-                 page (/payments/:id) and the admin page of payments (/admin/payments)
+                 page (/payments/:id), the admin page of payments (/admin/payments), and the
+                 projects (/projects) and a project (/projects/:id)
   chart/         functions that turn data and settings into a chart: options, colour ranges,
                  magnifier, XRD and Raman charts, export
   components/    the parts of the page: chart studio, summary panel, data table, upload panel,
-                 ribbon, XRD and Raman workspaces and results
+                 ribbon, XRD and Raman workspaces and results, the save button (SaveWork), the
+                 usage meter and the pieces of the project pages
   i18n/          the texts, in English and Persian
   spectra/       the list of spectrum tabs
 ~~~
@@ -64,7 +68,8 @@ src/
   component that owns them.
 - **Pages** have their own addresses, with React Router: `/` is the studio; `/signin`,
   `/signup`, `/forgot-password` and `/account` are the account pages; `/verify-email` and
-  `/reset-password` are opened from links in emails. nginx (and the dev server) send every
+  `/reset-password` are opened from links in emails; `/projects` and `/projects/:id` are the saved
+  work. nginx (and the dev server) send every
   address to `index.html`, so a link straight to a page works.
 - **Paid tools**: `access/store.ts` asks `/api/v1/access` what the user may use, again whenever
   someone signs in or out. A built tool that is not included gets a lock on its tab and the
@@ -76,8 +81,19 @@ src/
   payment is asked for again every 20 seconds, so the confirmation shows by itself. Admins get an
   "Admin" button and `/admin/payments`, where a payment is found by the amount on the bank's
   message (Persian digits and separators are understood) and confirmed.
-- **Errors from the API** are shown with the page's own texts (`auth/errors.ts`), since the
-  server's messages are in English only.
+- **Saving**: each tool has a **Save** button (`components/SaveWork.tsx`). The first save asks
+  for the project and a name, saves the file (once per project) and then the analysis with its
+  settings and result; later saves write over it. What a tool saves is built by
+  `projects/restore.ts` (`xrdSettings`, `ramanSettings`, `chartSettings`) and read back by the
+  matching `restore...` functions, which check every field, so an old save still opens.
+- **Opening saved work** goes through the studio's address: `/?open=<analysis>` or
+  `/?file=<file>&tool=<tool>`. The studio downloads the saved file, reads it again like a new
+  upload, opens the tool's tab and restores the settings and the result (without running the
+  analysis again), then clears the address. A tool's workspace takes the opened work as its
+  `opened` prop and starts again from it.
+- **Errors from the API** are shown with the page's own texts (`auth/errors.ts`,
+  `payments/errors.ts`, `projects/errors.ts`), since the server's messages are in English only.
+  The saved-work endpoints send a `code` with each refusal, which `ApiError.code` carries.
 
 ## Tests
 
@@ -88,8 +104,9 @@ src/
 - Components are tested with Testing Library. The chart itself is replaced by a stand-in there,
   because the test browser has no canvas.
 - The backend is not needed: its answers are stubbed. `src/test-utils.tsx` has the helpers:
-  `stubApi` answers requests by method and path, `renderPage` shows one page at an address and
-  reports where it sent the user, and `renderApp` shows the whole app.
+  `stubApi` answers requests by method and path, `sentBody` and `sentForm` give what a request
+  sent, `renderPage` shows one page at an address and reports where it sent the user, and
+  `renderApp` shows the whole app.
 
 ## Adding a spectrum tool
 
@@ -99,8 +116,11 @@ panel with a link to its roadmap issue.
 1. In `src/spectra/tabs.ts`, set the `issue` of the tab to `null`. A paid tool then shows a lock
    for users whose plan does not include it, by itself.
 2. Build its workspace as a component, like `components/RamanWorkspace.tsx`, and show it in
-   `App.tsx` when its tab is chosen.
+   `pages/StudioPage.tsx` when its tab is chosen.
 3. Put its chart logic in `src/chart/` and its texts in `src/i18n/`, in both languages.
+4. Let its work be saved: add its code to `SAVABLE_TOOLS` in `projects/api.ts`, its
+   `...Settings` and `restore...` functions to `projects/restore.ts`, a `SaveWork` group to its
+   ribbon, and an `opened` prop to its workspace, as the Raman workspace does.
 
 ## In Docker
 

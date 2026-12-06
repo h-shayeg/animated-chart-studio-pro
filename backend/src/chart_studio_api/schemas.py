@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, BaseModel, EmailStr, Field
+from pydantic import AfterValidator, BaseModel, EmailStr, Field, StringConstraints, model_validator
 
 ColumnKind = Literal["numeric", "datetime", "boolean", "text"]
 
@@ -381,3 +381,102 @@ class AdminPaymentOut(PaymentOut):
 class PaymentConfirm(BaseModel):
     # The bank's tracking number of the deposit, if there is one.
     reference: Annotated[str | None, Field(max_length=64)] = None
+
+
+# Saved work: projects, saved files and saved analyses.
+
+ItemName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Description = Annotated[str | None, Field(max_length=2000), AfterValidator(_blank_to_none)]
+
+
+class UsageOut(BaseModel):
+    projects: int
+    # The size of the saved files and analyses together, in bytes.
+    storage_bytes: int
+    # The limits of the plan; null means no limit.
+    max_projects: int | None
+    max_storage_bytes: int | None
+
+
+class ProjectCreate(BaseModel):
+    name: ItemName
+    description: Description = None
+
+
+class ProjectUpdate(BaseModel):
+    """Only the fields sent are changed; a null description clears it."""
+
+    name: ItemName | None = None
+    description: Description = None
+
+
+class ProjectOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    description: str | None
+    created_at: datetime
+    updated_at: datetime
+    dataset_count: int
+    analysis_count: int
+    size_bytes: int
+
+
+class DatasetOut(BaseModel):
+    id: uuid.UUID
+    project_id: uuid.UUID
+    project_name: str
+    filename: str
+    size_bytes: int
+    row_count: int
+    has_header: bool
+    columns: list[ColumnInfo]
+    created_at: datetime
+
+
+class SavedAnalysisOut(BaseModel):
+    id: uuid.UUID
+    project_id: uuid.UUID
+    project_name: str
+    # The file it was run on; null when there was none or the file has been deleted.
+    dataset_id: uuid.UUID | None
+    dataset_filename: str | None
+    tool: str
+    name: str
+    size_bytes: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class SavedAnalysisDetail(SavedAnalysisOut):
+    settings: dict[str, Any]
+    result: dict[str, Any] | None
+
+
+class ProjectDetail(ProjectOut):
+    datasets: list[DatasetOut]
+    analyses: list[SavedAnalysisOut]
+
+
+class AnalysisCreate(BaseModel):
+    # The code of the tool's feature: "charts", "xrd", "raman" ...
+    tool: Annotated[str, Field(min_length=1, max_length=50)]
+    name: ItemName
+    dataset_id: uuid.UUID | None = None
+    # What the page needs to show the work again. The server keeps them as they are sent.
+    settings: dict[str, Any]
+    result: dict[str, Any] | None = None
+
+
+class AnalysisUpdate(BaseModel):
+    """A new name, new work (settings with their result), or both. The result is replaced
+    whenever settings are sent; leaving it out clears it."""
+
+    name: ItemName | None = None
+    settings: dict[str, Any] | None = None
+    result: dict[str, Any] | None = None
+
+    @model_validator(mode="after")
+    def _result_needs_settings(self) -> AnalysisUpdate:
+        if "result" in self.model_fields_set and self.settings is None:
+            raise ValueError("Send the settings together with the result.")
+        return self

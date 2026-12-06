@@ -143,6 +143,30 @@ it('shows the free plan and links to the plans', () => {
   expect(screen.getByRole('link', { name: 'See the plans' })).toHaveAttribute('href', '/pricing')
 })
 
+it('shows the room the saved work takes in the plan, with a link to the projects', async () => {
+  useAccessStore.setState({
+    access: { plan: { code: 'free', name_en: 'Free', name_fa: 'رایگان' }, ends_at: null, features: [] },
+    status: 'ready',
+  })
+  stubApi({
+    'GET /api/v1/usage': () =>
+      jsonResponse({
+        projects: 1,
+        storage_bytes: 5 * 1024 * 1024,
+        max_projects: 3,
+        max_storage_bytes: 50 * 1024 * 1024,
+      }),
+  })
+  renderPage(<AccountPage />, '/account')
+
+  expect(await screen.findByRole('meter', { name: 'Projects: 1 of 3' })).toBeInTheDocument()
+  expect(screen.getByRole('meter', { name: 'Storage: 5 MB of 50 MB' })).toHaveAttribute(
+    'aria-valuenow',
+    '10',
+  )
+  expect(screen.getByRole('link', { name: 'My projects' })).toHaveAttribute('href', '/projects')
+})
+
 it('shows until when a paid plan is paid for', () => {
   useAccessStore.setState({
     access: {

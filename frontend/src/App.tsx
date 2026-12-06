@@ -9,6 +9,8 @@ import { AdminPaymentsPage } from './pages/AdminPaymentsPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { PaymentPage } from './pages/PaymentPage'
 import { PricingPage } from './pages/PricingPage'
+import { ProjectPage } from './pages/ProjectPage'
+import { ProjectsPage } from './pages/ProjectsPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { SignInPage } from './pages/SignInPage'
 import { SignUpPage } from './pages/SignUpPage'
@@ -42,6 +44,8 @@ export default function App() {
         <Route path="verify-email" element={<VerifyEmailPage />} />
         <Route path="account" element={<AccountPage />} />
         <Route path="pricing" element={<PricingPage />} />
+        <Route path="projects" element={<ProjectsPage />} />
+        <Route path="projects/:id" element={<ProjectPage />} />
         <Route path="payments/:id" element={<PaymentPage />} />
         <Route path="admin/payments" element={<AdminPaymentsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

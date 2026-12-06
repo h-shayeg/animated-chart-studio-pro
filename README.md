@@ -13,7 +13,7 @@ the material.
 The interface is in English and Persian (right to left), with a light and a dark theme.
 
 Version 2 is becoming a subscription site: the animated charts and the XRD analysis stay free,
-and the other analyses will need a paid plan. How far that work has got is in the
+the other analyses need a paid plan, and work can be saved in projects. How far that work has got is in the
 [roadmap](docs/roadmap.md).
 
 ![A line chart, a bar chart and an area chart drawing themselves](docs/images/demo.gif)
@@ -24,6 +24,8 @@ and the other analyses will need a paid plan. How far that work has got is in th
 - [Screenshots](#screenshots)
 - [Quick start](#quick-start)
 - [Using the app](#using-the-app)
+- [Saving work](#saving-work)
+- [Selling](#selling)
 - [Files it reads](#files-it-reads)
 - [API](#api)
 - [Settings](#settings)
@@ -91,6 +93,18 @@ and the other analyses will need a paid plan. How far that work has got is in th
   tomans), the buyer transfers it and presses "I have paid", and an admin confirms it on
   `/admin/payments`. The plan starts at once and the buyer gets an email. See
   [Selling](#selling).
+
+**Saved work**
+
+- Projects for files and analyses: **Save** in any tool keeps the file with its settings and
+  results, and **Save** again writes over the same analysis.
+- **My projects** (`/projects`) lists the projects, the recent work and how much of the plan's
+  room is used; each project page has its files (open in any tool, download, delete) and its
+  analyses (open, rename, delete).
+- An analysis opens exactly as it was saved, without running again, even after its file is
+  deleted.
+- The free plan keeps 3 projects and 50 MB, the professional plan any number of projects and
+  2 GB. Nothing is deleted when a plan ends. See [Saving work](#saving-work).
 
 **Interface**
 
@@ -201,6 +215,24 @@ account the plan: `uv run chart-studio-admin grant you@example.com pro --days 30
 Band positions move a few cm⁻¹ with particle size, strain and the laser, so the match is a
 suggestion too. La holds for nanocrystalline graphite, not for amorphous carbon.
 
+## Saving work
+
+Saving needs an account.
+
+1. In a tool, press **Save** (in the **Saving** group of the ribbon, or under the chart
+   settings). The first time, choose a project or make a new one, and name the analysis. The file
+   is saved with it once, even when two tools use it.
+2. Press **Save** again after a change to write over the same analysis, or **Save as new** for a
+   copy.
+3. **My projects** in the header lists everything. From a project, **Open** brings an analysis
+   back with its settings and results, and **Open in ...** reads a saved file in a tool as if it
+   had just been uploaded.
+
+The saved files are kept in a folder on the server (`CHART_STUDIO_STORAGE_DIR`, the Docker volume
+`files`), apart from the database; back up both together. `chart-studio-admin storage` reports
+what is stored. Why it works this way is in
+[ADR 0005](docs/adr/0005-saved-work-and-file-store.md).
+
 ## Selling
 
 How buying works, and why it uses card-to-card transfers, is in
@@ -263,6 +295,10 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | `GET /api/v1/access` | What the caller may use: plan, end of the paid time and features. |
 | `POST /api/v1/payments`, `GET /api/v1/payments` | Buy a plan by card transfer, and see one's payments; `.../claim` and `.../cancel` act on one. |
 | `GET /api/v1/admin/payments`, `POST .../confirm`, `.../reject` | For admins: the transfers waiting, and confirming or turning them down. |
+| `GET /api/v1/usage` | The user's saved work against the limits of the plan. |
+| `GET`, `POST /api/v1/projects`; `GET`, `PATCH`, `DELETE /api/v1/projects/{id}` | The user's projects. |
+| `POST /api/v1/projects/{id}/datasets`; `GET /api/v1/datasets/{id}`, `.../file`; `DELETE /api/v1/datasets/{id}` | Save a file in a project, see it, download it and delete it. |
+| `POST /api/v1/projects/{id}/analyses`; `GET /api/v1/analyses`; `GET`, `PATCH`, `DELETE /api/v1/analyses/{id}` | Save an analysis with its settings and result, the recent ones, open, save over, rename and delete. |
 | `POST /api/v1/datasets/parse` | Reads an uploaded file (form field `file`, optional `header=false`) and returns its columns, rows and statistical summary. |
 | `POST /api/v1/analysis/summary` | Returns the same summary for rows sent as JSON (up to 100 000 rows). |
 | `POST /api/v1/xrd/analyze` | Smooths a pattern, removes its baseline and returns the curves and the peaks. |
@@ -293,6 +329,8 @@ The backend reads these environment variables (or a `.env` file in `backend/`):
 | `CHART_STUDIO_MAIL_BACKEND` | `console` | `console` prints emails in the backend's log, `smtp` sends them. The SMTP settings are in [backend/README.md](backend/README.md#account-settings). |
 | `CHART_STUDIO_CARD_NUMBER`, `_HOLDER`, `_BANK` | empty | The card buyers transfer to; buying is closed until the number and the name are set. See [Selling](#selling). |
 | `CHART_STUDIO_ADMIN_EMAIL` | empty | Where to send a note when a buyer says the money is sent. |
+| `CHART_STUDIO_STORAGE_DIR` | `./data/files` | The folder of saved files. Docker Compose puts it on the volume `files` at `/data/files`. |
+| `CHART_STUDIO_MAX_ANALYSIS_BYTES` | `5242880` | Largest saved analysis (settings and result), in bytes. |
 
 Docker Compose reads `FRONTEND_PORT` (default `8080`), `BACKEND_PORT` (default `8000`) and
 `POSTGRES_PASSWORD` (default `chart_studio`; set a long random one on a server). In
@@ -302,8 +340,10 @@ in `frontend/nginx.conf` together with `CHART_STUDIO_MAX_UPLOAD_BYTES`.
 ## Project structure
 
 ~~~text
-backend/    FastAPI service: file reading, summaries, XRD and Raman analysis, the database
-frontend/   React app: chart studio, summary panel, XRD and Raman workspaces; served by nginx in Docker
+backend/    FastAPI service: file reading, summaries, XRD and Raman analysis, accounts, plans,
+            payments, saved work and the file store, the database
+frontend/   React app: chart studio, summary panel, XRD and Raman workspaces, account, plans and
+            project pages; served by nginx in Docker
 samples/    Example data files
 docs/       Architecture, database, roadmap and decision records, and the pictures for this page
 .github/    Workflows, issue and pull request templates, Dependabot

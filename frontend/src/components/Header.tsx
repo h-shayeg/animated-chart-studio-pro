@@ -116,6 +116,9 @@ function AccountMenu() {
   }
   return (
     <>
+      <Link to="/projects" className={BUTTON_CLASS}>
+        {t('projects.nav.projects')}
+      </Link>
       {user.role === 'admin' ? (
         <Link to="/admin/payments" className={BUTTON_CLASS}>
           {t('payments.nav.admin')}

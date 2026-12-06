@@ -37,6 +37,9 @@ class Access:
     # The end of the paid time of that plan, counting periods already bought after this one.
     ends_at: datetime | None
     features: frozenset[str]
+    # The limits on saved work: the most generous of the plans running. None means no limit.
+    max_projects: int | None = None
+    max_storage_mb: int | None = None
 
 
 def find_plan(db: Session, code: str) -> Plan | None:
@@ -64,26 +67,44 @@ def _subscriptions(db: Session, user: User, now: datetime) -> list[Subscription]
     )
 
 
+def _most(values: list[int | None]) -> int | None:
+    """The most generous of some limits, where None is no limit at all. Without any plan,
+    nothing may be saved."""
+    if not values:
+        return 0
+    if None in values:
+        return None
+    return max(value for value in values if value is not None)
+
+
 def access_for(db: Session, user: User | None, now: datetime | None = None) -> Access:
     now = now or utc_now()
     free = find_plan(db, FREE_PLAN)
-    if user is None:
-        return Access(plan=free, ends_at=None, features=_codes(free))
-
-    subscriptions = _subscriptions(db, user, now)
+    subscriptions = [] if user is None else _subscriptions(db, user, now)
     running = [item for item in subscriptions if item.starts_at <= now]
+    plans = ([free] if free else []) + [item.plan for item in running]
     features = set(_codes(free))
     for item in running:
         features |= _codes(item.plan)
-    if user.role is UserRole.ADMIN:
+    max_projects = _most([plan.max_projects for plan in plans])
+    max_storage_mb = _most([plan.max_storage_mb for plan in plans])
+    if user is not None and user.role is UserRole.ADMIN:
         features |= set(db.scalars(select(Feature.code)))
+        max_projects = max_storage_mb = None
 
-    if not running:
-        return Access(plan=free, ends_at=None, features=frozenset(features))
-    # The plan to show is the highest one running; its paid time runs to the end of its last period.
-    plan = max((item.plan for item in running), key=lambda candidate: candidate.sort_order)
-    ends_at = max(item.ends_at for item in subscriptions if item.plan_id == plan.id)
-    return Access(plan=plan, ends_at=ends_at, features=frozenset(features))
+    shown, ends_at = free, None
+    if running:
+        # The plan to show is the highest one running; its paid time runs to the end of its
+        # last period, counting periods already bought after this one.
+        shown = max((item.plan for item in running), key=lambda candidate: candidate.sort_order)
+        ends_at = max(item.ends_at for item in subscriptions if item.plan_id == shown.id)
+    return Access(
+        plan=shown,
+        ends_at=ends_at,
+        features=frozenset(features),
+        max_projects=max_projects,
+        max_storage_mb=max_storage_mb,
+    )
 
 
 def grant(

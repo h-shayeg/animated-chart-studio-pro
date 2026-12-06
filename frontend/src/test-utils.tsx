@@ -48,6 +48,13 @@ export function sentBody(fetchMock: ReturnType<typeof stubApi>, key: string, n =
   return init?.body ? JSON.parse(String(init.body)) : undefined
 }
 
+// The form that was sent with the first call to `url`.
+export function sentForm(fetchMock: ReturnType<typeof stubApi>, url: string): FormData {
+  const body = fetchMock.mock.calls.find(([called]) => called === url)?.[1]?.body
+  if (!(body instanceof FormData)) throw new Error(`No form was sent to ${url}`)
+  return body
+}
+
 export function renderApp(path = '/') {
   return render(
     <MemoryRouter initialEntries={[path]}>

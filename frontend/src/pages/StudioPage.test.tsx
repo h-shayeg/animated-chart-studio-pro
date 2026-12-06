@@ -1,0 +1,256 @@
+import { screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+
+import { useAccessStore } from '../access/store'
+import type { Dataset, XrdIdentifyResult, XrdResult } from '../api'
+import { useAuthStore } from '../auth/store'
+import { defaultConfig } from '../chart/types'
+import { INITIAL_VALUES } from '../chart/xrdOptions'
+import type { SavedAnalysisDetail } from '../projects/api'
+import { useDatasetStore } from '../store'
+import { USER, jsonResponse, renderPage, sentBody, sentForm, stubApi } from '../test-utils'
+import { StudioPage } from './StudioPage'
+
+// The charts are covered by their own tests; here they would only slow things down.
+vi.mock('../components/XrdChart', () => ({ XrdChart: () => null }))
+vi.mock('../components/ChartView', () => ({ ChartView: () => null }))
+
+const pattern: Dataset = {
+  filename: 'si.csv',
+  rows: 40,
+  columns: [
+    { name: 'two_theta', kind: 'numeric', missing: 0 },
+    { name: 'intensity', kind: 'numeric', missing: 0 },
+  ],
+  data: Array.from({ length: 40 }, (_, index) => ({
+    two_theta: 20 + index * 0.5,
+    intensity: 100 + index,
+  })),
+}
+
+const result: XrdResult = {
+  two_theta: [20, 28.44, 40],
+  smoothed: [100, 1100, 100],
+  baseline: [100, 100, 100],
+  corrected: [0, 1000, 0],
+  peaks: [
+    {
+      position: 28.44,
+      d_spacing: 3.1357,
+      height: 1000,
+      relative_intensity: 100,
+      fwhm: 0.207,
+      crystallite_size: 39.7,
+    },
+  ],
+}
+
+const identification: XrdIdentifyResult = {
+  phases: [
+    {
+      name: 'Silicon',
+      formula: 'Si',
+      space_group: 'Fd-3m',
+      score: 0.97,
+      matches: [{ peak_index: 0, hkl: [[1, 1, 1]], reference_two_theta: 28.44, difference: 0 }],
+      missing: 0,
+    },
+  ],
+  assignments: [{ peak_index: 0, phase_index: 0, hkl: [[1, 1, 1]] }],
+}
+
+const XRD_ANALYSIS: SavedAnalysisDetail = {
+  id: 'a1',
+  project_id: 'p1',
+  project_name: 'Ni foam',
+  dataset_id: 'd1',
+  dataset_filename: 'si.csv',
+  tool: 'xrd',
+  name: 'Silicon peaks',
+  size_bytes: 1200,
+  created_at: '2026-12-06T08:00:00Z',
+  updated_at: '2026-12-06T09:00:00Z',
+  settings: {
+    version: 1,
+    header: true,
+    columns: { angle: 'two_theta', intensity: 'intensity' },
+    baseline: 'none',
+    values: { ...INITIAL_VALUES, tolerance: '0.25' },
+  },
+  result: { outcome: { result, raw: [100, 1100, 100] }, identification },
+}
+
+beforeEach(() => {
+  useDatasetStore.getState().reset()
+  useAuthStore.setState({ user: USER, status: 'signed-in' })
+  useAccessStore.setState({
+    access: { plan: null, ends_at: null, features: ['chart', 'xrd', 'raman'] },
+    status: 'ready',
+  })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+function selected(name: string) {
+  return screen.getByRole('tab', { name, selected: true })
+}
+
+it('opens a saved XRD analysis with its settings and result, without analysing again', async () => {
+  const fetchMock = stubApi({
+    'GET /api/v1/analyses/a1': () => jsonResponse(XRD_ANALYSIS),
+    'GET /api/v1/datasets/d1/file': () => new Response('two_theta,intensity\n'),
+    'POST /api/v1/datasets/parse': () => jsonResponse(pattern),
+  })
+  renderPage(<StudioPage />, '/?open=a1', '/')
+
+  expect(await screen.findByText('Silicon (Si)')).toBeInTheDocument()
+  expect(selected('XRD')).toBeInTheDocument()
+  expect(screen.getByText('28.44')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Keep' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByLabelText('Matching tolerance (°)')).toHaveValue(0.25)
+  expect(screen.getByRole('link', { name: 'Saved in Ni foam' })).toHaveAttribute(
+    'href',
+    '/projects/p1',
+  )
+  expect((sentForm(fetchMock, '/api/v1/datasets/parse').get('file') as File).name).toBe('si.csv')
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/xrd/analyze')).toBe(false)
+})
+
+it('shows the saved result of an analysis whose file was deleted', async () => {
+  stubApi({
+    'GET /api/v1/analyses/a1': () =>
+      jsonResponse({ ...XRD_ANALYSIS, dataset_id: null, dataset_filename: null }),
+  })
+  renderPage(<StudioPage />, '/?open=a1', '/')
+
+  expect(await screen.findByText(/The file of this analysis has been deleted/)).toBeInTheDocument()
+  expect(screen.getByText('Silicon (Si)')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Analyze' })).toBeDisabled()
+})
+
+it('opens a saved file in Raman and analyses it as a new upload', async () => {
+  const spectrum: Dataset = {
+    filename: 'graphene.txt',
+    rows: 40,
+    columns: [
+      { name: 'Column 1', kind: 'numeric', missing: 0 },
+      { name: 'Column 2', kind: 'numeric', missing: 0 },
+    ],
+    data: Array.from({ length: 40 }, (_, index) => ({
+      'Column 1': 1000 + index * 5,
+      'Column 2': 500 + (index % 11) * 30,
+    })),
+  }
+  const fetchMock = stubApi({
+    'GET /api/v1/datasets/d2': () =>
+      jsonResponse({
+        id: 'd2',
+        project_id: 'p1',
+        project_name: 'Ni foam',
+        filename: 'graphene.txt',
+        size_bytes: 10,
+        row_count: 40,
+        has_header: false,
+        columns: [],
+        created_at: '2026-12-06T08:00:00Z',
+      }),
+    'GET /api/v1/datasets/d2/file': () => new Response('1000 10\n'),
+    'POST /api/v1/datasets/parse': () => jsonResponse(spectrum),
+    'POST /api/v1/raman/analyze': () =>
+      jsonResponse({
+        shift: [1000, 1350, 1580],
+        despiked: [10, 10, 10],
+        spikes: 0,
+        smoothed: [10, 10, 10],
+        baseline: [0, 0, 0],
+        corrected: [10, 10, 10],
+        fit: null,
+        peaks: [],
+        carbon: null,
+      }),
+  })
+  renderPage(<StudioPage />, '/?file=d2&tool=raman', '/')
+
+  await waitFor(() =>
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/raman/analyze')).toBe(true),
+  )
+  expect(selected('Raman')).toBeInTheDocument()
+  expect(sentForm(fetchMock, '/api/v1/datasets/parse').get('header')).toBe('false')
+  const sent = sentBody(fetchMock, 'POST /api/v1/raman/analyze') as { shift: number[] }
+  expect(sent.shift.slice(0, 2)).toEqual([1000, 1005])
+})
+
+it('opens a saved chart with its own settings', async () => {
+  const sales: Dataset = {
+    filename: 'sales.csv',
+    rows: 2,
+    columns: [
+      { name: 'month', kind: 'datetime', missing: 0 },
+      { name: 'sales', kind: 'numeric', missing: 0 },
+    ],
+    data: [
+      { month: '2025-01-01', sales: 120 },
+      { month: '2025-02-01', sales: 135 },
+    ],
+  }
+  stubApi({
+    'GET /api/v1/analyses/a3': () =>
+      jsonResponse({
+        ...XRD_ANALYSIS,
+        id: 'a3',
+        tool: 'chart',
+        dataset_filename: 'sales.csv',
+        settings: {
+          version: 1,
+          header: true,
+          config: { ...defaultConfig(sales), type: 'bar', title: 'Kept title' },
+        },
+        result: null,
+      }),
+    'GET /api/v1/datasets/d1/file': () => new Response('month,sales\n'),
+    'POST /api/v1/datasets/parse': () => jsonResponse(sales),
+  })
+  renderPage(<StudioPage />, '/?open=a3', '/')
+
+  expect(await screen.findByDisplayValue('Kept title')).toBeInTheDocument()
+  expect(selected('Charts')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Bar' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('link', { name: 'Saved in Ni foam' })).toBeInTheDocument()
+})
+
+it('says so when the file of a saved chart was deleted', async () => {
+  stubApi({
+    'GET /api/v1/analyses/a3': () =>
+      jsonResponse({
+        ...XRD_ANALYSIS,
+        tool: 'chart',
+        dataset_id: null,
+        dataset_filename: null,
+        settings: { config: {} },
+        result: null,
+      }),
+  })
+  renderPage(<StudioPage />, '/?open=a3', '/')
+
+  expect(await screen.findByText(/The file of this chart has been deleted/)).toBeInTheDocument()
+})
+
+it('says so when saved work cannot be opened', async () => {
+  stubApi({
+    'GET /api/v1/analyses/gone': () =>
+      jsonResponse({ detail: { code: 'not_found', message: 'No.' } }, 404),
+  })
+  renderPage(<StudioPage />, '/?open=gone', '/')
+
+  expect(await screen.findByText('The saved work could not be opened.')).toBeInTheDocument()
+})
+
+it('ignores a file to open in a tool it does not know', () => {
+  stubApi({})
+  renderPage(<StudioPage />, '/?file=d1&tool=nmr', '/')
+
+  expect(screen.queryByText('Opening your saved work…')).not.toBeInTheDocument()
+  expect(selected('Charts')).toBeInTheDocument()
+})
