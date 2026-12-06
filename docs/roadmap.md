@@ -14,8 +14,8 @@ Raman paid. After that, each new tool is released as a minor version (2.1, 2.2 .
 | --- | --- | --- |
 | 1 | **Database layer and data model.** PostgreSQL in Docker, SQLAlchemy models of every table, Alembic migrations, the plans and features to start with, the readiness check, and these documents. | Done |
 | 2 | **Accounts.** Sign up, sign in and out with a secure cookie session, email confirmation, a forgotten password, the account menu and pages in English and Persian. | Done |
-| 3 | **Plans and access.** The service that says what a user may use, the check on every paid endpoint (Raman becomes paid), locked tabs with an upgrade prompt, and the pricing page. | Next |
-| 4 | **Payments.** The gateway interface and the first gateway (sandbox first), checkout and verification without double counting, subscription periods, the billing page and receipts. | Planned |
+| 3 | **Plans and access.** The service that says what a user may use, the check on every paid endpoint (Raman becomes paid), locked tabs with an upgrade prompt, the pricing page, and the `chart-studio-admin` command to give plans by hand. | Done |
+| 4 | **Payments.** The gateway interface and the first gateway (sandbox first), checkout and verification without double counting, subscription periods, the billing page and receipts. | Next |
 | 5 | **Saved work.** Projects, saving files and analyses, opening them again, history, the limits of each plan, and the file store. | Planned |
 | 6 | **Admin and operations.** Admin pages for users, plans and prices, subscriptions and payments (with refunds), the audit log, reminders before a period ends, rate limits, security headers and structured logs. | Planned |
 | 7 | **Production and launch.** The server, HTTPS, secrets, database backups, automatic deployment, the terms, privacy and refund pages, and the 2.0.0 release. | Planned |
@@ -56,6 +56,7 @@ A step is done when its pull request has all of this:
 An analysis tool also needs:
 
 - [ ] Its feature row in a migration, added to the paid plan.
-- [ ] Its endpoints checking access (from step 3 on).
+- [ ] Its router checking access: `dependencies=[Depends(require_feature("<code>"))]`. A test
+      fails for any paid tool whose endpoints answer without a plan.
 - [ ] A synthetic sample file in `samples/` and a screenshot for the README.
 - [ ] The method, with its equations and references, in the backend README or a page of `docs/`.

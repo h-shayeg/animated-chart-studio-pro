@@ -34,6 +34,8 @@ http://localhost:8000/docs. To run it in Docker together with the frontend, use
 | `POST /api/v1/auth/verify-email/resend` | the cookie | status 202; a new link goes out |
 | `POST /api/v1/auth/password/forgot` | JSON `email` | status 202, whether or not the address has an account |
 | `POST /api/v1/auth/password/reset` | JSON `token` from the email and `new_password` | status 204; every browser is signed out |
+| `GET /api/v1/plans` | nothing | the public plans with their features and prices, and every feature with its names |
+| `GET /api/v1/access` | the cookie, if signed in | the caller's `plan`, `ends_at` (the end of the paid time) and `features` |
 | `POST /api/v1/datasets/parse` | a form with `file` and, if wanted, `header=false` | the table: `filename`, `rows`, `columns`, `data` and `summary` |
 | `POST /api/v1/analysis/summary` | JSON `{"rows": [...]}`, up to 100 000 rows | the summary of those rows |
 | `POST /api/v1/xrd/analyze` | JSON with `two_theta`, `intensity` and settings | the smoothed, baseline and corrected curves, and the peaks |
@@ -43,7 +45,9 @@ http://localhost:8000/docs. To run it in Docker together with the frontend, use
 
 Input that cannot be used gets status 422 with the reason in `detail`. A file over the size limit
 or a table over the row limit gets status 413. Too many attempts at signing in, signing up or
-asking for emails get status 429 with a `Retry-After` header. A request that changes something
+asking for emails get status 429 with a `Retry-After` header. The Raman endpoints, and those of
+every paid tool to come, answer 401 without an account and 403 when the plan does not include
+the tool. A request that changes something
 and comes from another site gets 403.
 
 ### A parsed file
@@ -207,6 +211,43 @@ def read_something(user: CurrentUser) -> ...:  # 401 for anyone not signed in
 | `CHART_STUDIO_SMTP_SECURITY` | `starttls` | `starttls` (usually port 587), `ssl` (usually 465) or `none`. |
 | `CHART_STUDIO_SMTP_USERNAME`, `_PASSWORD` | empty | The SMTP account, if the server needs one. |
 
+## Plans and access
+
+What each plan includes is in the database (`plans`, `features`, `plan_features`); see
+[ADR 0002](../docs/adr/0002-subscriptions-and-feature-access.md). `services/access.py` works it
+out for a user: the free plan's features, plus those of every subscription running now. An admin
+may use everything.
+
+A paid tool protects its whole router:
+
+~~~python
+from fastapi import APIRouter, Depends
+
+from chart_studio_api.api.deps import require_feature
+
+router = APIRouter(
+    prefix="/api/v1/ftir", tags=["ftir"], dependencies=[Depends(require_feature("ftir"))]
+)
+~~~
+
+`tests/test_plans_api.py` calls every endpoint of every tool that is not free without an
+account and fails if one answers anything but 401.
+
+### The admin command
+
+Until payments (step 4) and the admin pages (step 6) exist, plans are given by hand. Every
+change is written to `audit_events`.
+
+~~~bash
+uv run chart-studio-admin show hadi@example.com                 # plan, end of the paid time, features
+uv run chart-studio-admin grant hadi@example.com pro --days 30  # add 30 days of the professional plan
+uv run chart-studio-admin revoke hadi@example.com pro           # take back its periods
+uv run chart-studio-admin role hadi@example.com admin           # an admin may use everything
+~~~
+
+In Docker, run it inside the backend container:
+`docker compose exec backend chart-studio-admin show hadi@example.com`.
+
 ## How files are read
 
 `.xlsx` and plain `.csv` files are read as tables with pandas. Text files from instruments (`.xy`,
@@ -225,6 +266,7 @@ src/chart_studio_api/
   schemas.py     the shapes of requests and responses
   api/           one module per group of endpoints
   security.py    refuses requests that other sites send in a signed-in user's name
+  cli.py         the chart-studio-admin command
   services/      the work itself: reading files, statistics, XRD and Raman analysis and identification,
                  accounts, passwords, emails and rate limits
   data/          the XRD and Raman reference libraries

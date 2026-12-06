@@ -91,16 +91,20 @@ jobs:
           curl -fsS -o parsed.json -F file=@samples/xrd-silicon-synthetic.csv \
             http://localhost:8080/api/v1/datasets/parse
           grep -q '"rows":3000' parsed.json
-          # The Raman analysis through the frontend: one band at 520 cm-1 must be found.
-          python3 -c 'import json, math; s = [400 + i for i in range(300)]; print(json.dumps({"shift": s, "intensity": [100 + 1000 / (1 + ((x - 520) / 3) ** 2) for x in s]}))' > raman.json
-          curl -fsS -H 'Content-Type: application/json' -d @raman.json -o raman-result.json \
-            http://localhost:8080/api/v1/raman/analyze
-          python3 -c 'import json; peaks = json.load(open("raman-result.json"))["peaks"]; assert len(peaks) == 1 and abs(peaks[0]["position"] - 520) < 1, peaks'
           # An account through the frontend: sign up, and the session cookie signs in the next request.
           curl -fsS -c cookies.txt -H 'Content-Type: application/json' \
             -d '{"email":"smoke@example.com","password":"a long smoke test password"}' \
             http://localhost:8080/api/v1/auth/register
           curl -fsS -b cookies.txt http://localhost:8080/api/v1/auth/me | grep -q '"email":"smoke@example.com"'
+          curl -fsS http://localhost:8080/api/v1/plans | grep -q '"code":"pro"'
+          # Raman is paid: refused without a plan, and one band at 520 cm-1 found once the account
+          # has the professional plan, given with the admin command inside the container.
+          python3 -c 'import json, math; s = [400 + i for i in range(300)]; print(json.dumps({"shift": s, "intensity": [100 + 1000 / (1 + ((x - 520) / 3) ** 2) for x in s]}))' > raman.json
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b cookies.txt -H 'Content-Type: application/json' -d @raman.json http://localhost:8080/api/v1/raman/analyze)" = 403
+          docker compose exec -T backend chart-studio-admin grant smoke@example.com pro --days 1
+          curl -fsS -b cookies.txt -H 'Content-Type: application/json' -d @raman.json -o raman-result.json \
+            http://localhost:8080/api/v1/raman/analyze
+          python3 -c 'import json; peaks = json.load(open("raman-result.json"))["peaks"]; assert len(peaks) == 1 and abs(peaks[0]["position"] - 520) < 1, peaks'
 
       - name: Show the logs if something failed
         if: failure()

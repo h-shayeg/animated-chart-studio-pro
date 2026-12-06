@@ -1,7 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
 
+import { localName } from '../access/api'
+import { formatDate } from '../access/format'
+import { useAccessStore } from '../access/store'
 import { PASSWORD_MAX, PASSWORD_MIN, authApi, type Locale, type User } from '../auth/api'
 import { authErrorKey } from '../auth/errors'
 import { useAuthStore } from '../auth/store'
@@ -23,7 +26,7 @@ function EmailPanel({ user }: { user: User }) {
   const { t, i18n } = useTranslation()
   const [message, setMessage] = useState<Message>(null)
   const [busy, setBusy] = useState(false)
-  const since = new Date(user.created_at).toLocaleDateString(i18n.language === 'fa' ? 'fa-IR' : 'en-GB')
+  const since = formatDate(user.created_at, i18n.language)
 
   const resend = async () => {
     setBusy(true)
@@ -65,6 +68,27 @@ function EmailPanel({ user }: { user: User }) {
         </button>
       ) : null}
       {message ? <Notice kind={message.kind}>{t(message.key)}</Notice> : null}
+    </Panel>
+  )
+}
+
+function PlanPanel() {
+  const { t, i18n } = useTranslation()
+  const access = useAccessStore((state) => state.access)
+  const plan = access?.plan
+  if (!plan) return null
+
+  return (
+    <Panel title={t('access.account.title')}>
+      <p className="font-medium">{localName(plan, i18n.language)}</p>
+      <p className="text-sm text-slate-600 dark:text-slate-400">
+        {access.ends_at
+          ? t('access.account.paidUntil', { date: formatDate(access.ends_at, i18n.language) })
+          : t('access.account.free')}
+      </p>
+      <Link to="/pricing" className="text-sm font-medium text-indigo-600 underline dark:text-indigo-300">
+        {t('access.account.seePlans')}
+      </Link>
     </Panel>
   )
 }
@@ -197,6 +221,7 @@ export function AccountPage() {
       <h1 className="text-2xl font-bold">{t('auth.account.title')}</h1>
       {params.get('welcome') ? <Notice kind="info">{t('auth.account.welcome')}</Notice> : null}
       <EmailPanel user={user} />
+      <PlanPanel />
       <ProfilePanel key={user.id} user={user} />
       <PasswordPanel />
     </div>

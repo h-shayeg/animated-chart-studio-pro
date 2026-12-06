@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from chart_studio_api.api import analysis, auth, datasets, health, raman, xrd
+from chart_studio_api.api import analysis, auth, datasets, health, plans, raman, xrd
 from chart_studio_api.config import get_settings
 from chart_studio_api.security import check_origin
 
@@ -11,6 +11,7 @@ def create_app() -> FastAPI:
     app.middleware("http")(check_origin)
     app.include_router(health.router)
     app.include_router(auth.router)
+    app.include_router(plans.router)
     app.include_router(datasets.router)
     app.include_router(analysis.router)
     app.include_router(xrd.router)

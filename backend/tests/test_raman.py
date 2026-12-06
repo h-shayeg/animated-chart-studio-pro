@@ -6,11 +6,8 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from chart_studio_api.main import app
 from chart_studio_api.schemas import RamanRequest
 from chart_studio_api.services.raman import CANCADO, MAX_FIT_PEAKS, analyze
-
-client = TestClient(app)
 
 URL = "/api/v1/raman/analyze"
 # Bands of a disordered carbon: position, height, full width at half maximum.
@@ -166,9 +163,10 @@ def test_unsorted_points_are_sorted():
     assert result.peaks[0].position == pytest.approx(520.7, abs=0.3)
 
 
-def test_endpoint_returns_the_analysis():
+@pytest.mark.db
+def test_endpoint_returns_the_analysis(pro_client: TestClient) -> None:
     shift, counts = carbon_spectrum()
-    response = client.post(URL, json={"shift": shift.tolist(), "intensity": counts.tolist()})
+    response = pro_client.post(URL, json={"shift": shift.tolist(), "intensity": counts.tolist()})
 
     assert response.status_code == 200
     body = response.json()
@@ -196,16 +194,20 @@ def test_endpoint_returns_the_analysis():
         (list(range(9990, 10020)), [1.0] * 30, "between"),
     ],
 )
-def test_endpoint_refuses_spectra_it_cannot_analyse(shift, intensity, message):
-    response = client.post(URL, json={"shift": shift, "intensity": intensity})
+@pytest.mark.db
+def test_endpoint_refuses_spectra_it_cannot_analyse(
+    pro_client: TestClient, shift, intensity, message
+):
+    response = pro_client.post(URL, json={"shift": shift, "intensity": intensity})
 
     assert response.status_code == 422
     assert message in response.json()["detail"]
 
 
-def test_endpoint_checks_the_settings():
+@pytest.mark.db
+def test_endpoint_checks_the_settings(pro_client: TestClient) -> None:
     shift, counts = silicon_spectrum()
-    response = client.post(
+    response = pro_client.post(
         URL,
         json={"shift": shift.tolist(), "intensity": counts.tolist(), "laser_wavelength": 50},
     )

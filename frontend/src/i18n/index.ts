@@ -1,6 +1,7 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
+import { accessEn, accessFa } from './access'
 import { authEn, authFa } from './auth'
 import { en } from './en'
 import { fa } from './fa'
@@ -39,10 +40,24 @@ applyLanguage(initialLanguage)
 void i18n.use(initReactI18next).init({
   resources: {
     fa: {
-      translation: { ...fa, xrd: xrdFa, raman: ramanFa, spectra: spectraFa, auth: authFa },
+      translation: {
+        ...fa,
+        xrd: xrdFa,
+        raman: ramanFa,
+        spectra: spectraFa,
+        auth: authFa,
+        access: accessFa,
+      },
     },
     en: {
-      translation: { ...en, xrd: xrdEn, raman: ramanEn, spectra: spectraEn, auth: authEn },
+      translation: {
+        ...en,
+        xrd: xrdEn,
+        raman: ramanEn,
+        spectra: spectraEn,
+        auth: authEn,
+        access: accessEn,
+      },
     },
   },
   lng: initialLanguage,

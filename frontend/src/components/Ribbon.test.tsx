@@ -28,3 +28,10 @@ it('moves to the next tab with the arrow key', () => {
 
   expect(onChange).toHaveBeenCalledWith('xrd')
 })
+
+it('marks the tabs of tools the plan does not include', () => {
+  render(<RibbonTabs active="chart" onChange={() => {}} locked={new Set(['raman'])} />)
+
+  expect(screen.getByRole('tab', { name: /Raman/ })).toHaveTextContent('Raman (needs a paid plan)')
+  expect(screen.getByRole('tab', { name: 'XRD' })).toHaveTextContent(/^XRD$/)
+})

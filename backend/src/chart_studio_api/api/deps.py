@@ -1,5 +1,6 @@
 """What endpoints ask FastAPI for: the database session, the settings and the signed-in user."""
 
+from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, Response
@@ -8,7 +9,7 @@ from sqlalchemy.orm import Session
 from chart_studio_api.config import Settings, get_settings
 from chart_studio_api.db.engine import get_session
 from chart_studio_api.db.models import AuthSession, User
-from chart_studio_api.services import accounts
+from chart_studio_api.services import access, accounts
 
 DbSession = Annotated[Session, Depends(get_session)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
@@ -70,3 +71,22 @@ def clear_session_cookie(response: Response, settings: Settings) -> None:
 
 def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
+
+
+def require_feature(code: str) -> Callable[..., None]:
+    """A dependency that lets a request through only if the caller's plan has the feature.
+
+    401 tells the page to ask the person to sign in; 403 tells it to offer a better plan. Add it
+    to the router of every paid tool: APIRouter(..., dependencies=[Depends(require_feature("x"))]).
+    """
+
+    def check(db: DbSession, session: OptionalAuthSession) -> None:
+        user = None if session is None else session.user
+        if code in access.access_for(db, user).features:
+            return
+        if user is None:
+            raise HTTPException(status_code=401, detail="Sign in to use this tool.")
+        raise HTTPException(status_code=403, detail="Your plan does not include this tool.")
+
+    check.__name__ = f"require_{code}"
+    return check

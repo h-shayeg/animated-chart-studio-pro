@@ -34,8 +34,9 @@ src/
   api.ts         the calls to the backend and the shapes of its answers
   store.ts       the loaded table (Zustand)
   auth/          accounts: the calls (api.ts), the signed-in user (store.ts), error texts, safe redirects
+  access/        plans: the calls (api.ts), what the user may use (store.ts), prices and periods (format.ts)
   pages/         one component per address: the studio, sign in, sign up, forgotten and new
-                 password, email confirmation and the account page
+                 password, email confirmation, the account page and the pricing page
   chart/         functions that turn data and settings into a chart: options, colour ranges,
                  magnifier, XRD and Raman charts, export
   components/    the parts of the page: chart studio, summary panel, data table, upload panel,
@@ -63,6 +64,11 @@ src/
   `/signup`, `/forgot-password` and `/account` are the account pages; `/verify-email` and
   `/reset-password` are opened from links in emails. nginx (and the dev server) send every
   address to `index.html`, so a link straight to a page works.
+- **Paid tools**: `access/store.ts` asks `/api/v1/access` what the user may use, again whenever
+  someone signs in or out. A built tool that is not included gets a lock on its tab and the
+  `LockedTool` panel instead of its workspace. This is only for the page: the server checks every
+  paid request itself. Prices are shown in tomans; tools not built yet are marked "coming soon"
+  on the pricing page.
 - **Errors from the API** are shown with the page's own texts (`auth/errors.ts`), since the
   server's messages are in English only.
 
@@ -83,7 +89,8 @@ src/
 Each spectrum type has a tab in the ribbon. A tab that is not built yet shows a "coming soon"
 panel with a link to its roadmap issue.
 
-1. In `src/spectra/tabs.ts`, set the `issue` of the tab to `null`.
+1. In `src/spectra/tabs.ts`, set the `issue` of the tab to `null`. A paid tool then shows a lock
+   for users whose plan does not include it, by itself.
 2. Build its workspace as a component, like `components/RamanWorkspace.tsx`, and show it in
    `App.tsx` when its tab is chosen.
 3. Put its chart logic in `src/chart/` and its texts in `src/i18n/`, in both languages.
