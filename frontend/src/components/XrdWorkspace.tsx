@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -18,14 +18,16 @@ import {
   type XrdProblem,
 } from '../chart/xrdData'
 import {
-  INITIAL_VALUES,
   readOptions,
   readTolerance,
   type BaselineMethod,
   type FieldId,
 } from '../chart/xrdOptions'
 import { FILE_ACCEPT } from '../fileTypes'
+import { restoreXrdResult, restoreXrdSettings, xrdSettings } from '../projects/restore'
+import type { OpenedWork, SavedRef } from '../projects/saved'
 import { RibbonField, RibbonGroup, RibbonPanel } from './Ribbon'
+import { SaveWork } from './SaveWork'
 import { XrdResults } from './XrdResults'
 
 interface FieldSpec {
@@ -85,21 +87,36 @@ function FieldInputs({ fields, values, onChange }: FieldInputsProps) {
   )
 }
 
-export function XrdWorkspace() {
+interface XrdWorkspaceProps {
+  // Saved work to open: its file is read again and its settings and result restored.
+  opened?: OpenedWork | null
+}
+
+export function XrdWorkspace({ opened = null }: XrdWorkspaceProps) {
   const { t } = useTranslation()
   const fileInput = useRef<HTMLInputElement>(null)
+  const started = useRef(false)
+  const [saved, setSaved] = useState<SavedRef | null>(opened?.saved ?? null)
+  // Saved work whose file was deleted opens with its saved result only.
+  const [fileMissing, setFileMissing] = useState(opened !== null && opened.file === null)
+  const [start] = useState(() => ({
+    state: restoreXrdSettings(opened?.settings ?? null, null),
+    kept: opened && !opened.file ? restoreXrdResult(opened.result) : null,
+  }))
   const [file, setFile] = useState<File | null>(null)
-  const [header, setHeader] = useState(true)
+  const [header, setHeader] = useState(opened?.header ?? true)
   const [dataset, setDataset] = useState<Dataset | null>(null)
   const [columns, setColumns] = useState<XrdColumns | null>(null)
-  const [reading, setReading] = useState(false)
+  const [reading, setReading] = useState(Boolean(opened?.file))
   const [importError, setImportError] = useState<string | null>(null)
-  const [baseline, setBaseline] = useState<BaselineMethod>('snip')
-  const [values, setValues] = useState(INITIAL_VALUES)
+  const [baseline, setBaseline] = useState<BaselineMethod>(start.state.baseline)
+  const [values, setValues] = useState(start.state.values)
   const [working, setWorking] = useState(false)
   const [analysisError, setAnalysisError] = useState<string | null>(null)
-  const [outcome, setOutcome] = useState<XrdOutcome | null>(null)
-  const [identification, setIdentification] = useState<XrdIdentifyResult | null>(null)
+  const [outcome, setOutcome] = useState<XrdOutcome | null>(start.kept?.outcome ?? null)
+  const [identification, setIdentification] = useState<XrdIdentifyResult | null>(
+    start.kept?.identification ?? null,
+  )
   const [identifying, setIdentifying] = useState(false)
   const [identifyError, setIdentifyError] = useState<string | null>(null)
 
@@ -113,9 +130,9 @@ export function XrdWorkspace() {
     ? dataset.columns.filter((column) => column.kind === 'numeric').map((column) => column.name)
     : []
 
-  const identify = async (result: XrdResult, wavelength: number) => {
+  const identify = async (result: XrdResult, wavelength: number, typed = values) => {
     if (result.peaks.length === 0) return
-    const tolerance = readTolerance(values)
+    const tolerance = readTolerance(typed)
     if (tolerance === null) {
       setIdentifyError(t('xrd.invalidNumber'))
       return
@@ -132,8 +149,13 @@ export function XrdWorkspace() {
     }
   }
 
-  const analyze = async (source: Dataset, chosen: XrdColumns) => {
-    const options = readOptions(values, baseline)
+  // The settings come from the ribbon, or from saved work that is being opened.
+  const analyze = async (
+    source: Dataset,
+    chosen: XrdColumns,
+    current: { values: typeof values; baseline: BaselineMethod } = { values, baseline },
+  ) => {
+    const options = readOptions(current.values, current.baseline)
     if (!options) {
       setOutcome(null)
       setAnalysisError(t('xrd.invalidNumber'))
@@ -147,7 +169,7 @@ export function XrdWorkspace() {
     try {
       const result = await analyzeXrd(pattern.twoTheta, pattern.intensity, options)
       setOutcome({ result, raw: pattern.intensity })
-      await identify(result, options.wavelength)
+      await identify(result, options.wavelength, current.values)
     } catch (caught) {
       setOutcome(null)
       setAnalysisError(caught instanceof Error ? caught.message : t('xrd.failed'))
@@ -156,7 +178,7 @@ export function XrdWorkspace() {
     }
   }
 
-  const importFile = async (chosen: File, firstRowHeader: boolean) => {
+  const importFile = async (chosen: File, firstRowHeader: boolean, restore?: OpenedWork) => {
     setReading(true)
     setImportError(null)
     setAnalysisError(null)
@@ -164,8 +186,23 @@ export function XrdWorkspace() {
     setFile(chosen)
     try {
       const parsed = await parseDataset(chosen, firstRowHeader)
-      const guessed = guessColumns(parsed)
       setDataset(parsed)
+      if (restore) {
+        const state = restoreXrdSettings(restore.settings, parsed)
+        const chosenColumns = state.columns ?? guessColumns(parsed)
+        setColumns(chosenColumns)
+        setBaseline(state.baseline)
+        setValues(state.values)
+        const kept = restoreXrdResult(restore.result)
+        if (kept) {
+          setOutcome(kept.outcome)
+          setIdentification(kept.identification)
+        } else if (chosenColumns && checkXrdData(parsed, chosenColumns).length === 0) {
+          await analyze(parsed, chosenColumns, state)
+        }
+        return
+      }
+      const guessed = guessColumns(parsed)
       setColumns(guessed)
       // Data that passes the checks is analysed at once.
       if (guessed && checkXrdData(parsed, guessed).length === 0) await analyze(parsed, guessed)
@@ -178,10 +215,24 @@ export function XrdWorkspace() {
     }
   }
 
+  // The file of saved work is read once, when the workspace first appears.
+  const readSavedFile = useEffectEvent(() => {
+    if (opened?.file) void importFile(opened.file, opened.header, opened)
+  })
+  useEffect(() => {
+    if (started.current) return
+    started.current = true
+    readSavedFile()
+  }, [])
+
   const onPick = (event: ChangeEvent<HTMLInputElement>) => {
     const chosen = event.target.files?.[0]
     event.target.value = ''
-    if (chosen) void importFile(chosen, header)
+    if (!chosen) return
+    // A new file from the computer is not saved anywhere yet.
+    setSaved(null)
+    setFileMissing(false)
+    void importFile(chosen, header)
   }
 
   const onHeaderChange = (checked: boolean) => {
@@ -323,7 +374,29 @@ export function XrdWorkspace() {
             {working ? t('xrd.analyzing') : t('xrd.analyze')}
           </button>
         </RibbonGroup>
+
+        <RibbonGroup label={t('spectra.groups.save')}>
+          <SaveWork
+            tool="xrd"
+            file={file}
+            header={header}
+            defaultName={`${stem} (XRD)`}
+            saved={saved}
+            disabled={dataset === null && outcome === null}
+            collect={() => ({
+              settings: xrdSettings({ columns, baseline, values }, header),
+              result: outcome ? { outcome, identification } : null,
+            })}
+            onSaved={setSaved}
+          />
+        </RibbonGroup>
       </RibbonPanel>
+
+      {fileMissing ? (
+        <p role="status" className={ALERT_CLASS}>
+          {t('projects.open.noFile')}
+        </p>
+      ) : null}
 
       {importError ? (
         <p role="alert" className={ALERT_CLASS}>
@@ -359,7 +432,7 @@ export function XrdWorkspace() {
         />
       ) : null}
 
-      {!dataset && !importError ? (
+      {!dataset && !importError && !fileMissing ? (
         <p className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-600 dark:border-slate-700 dark:text-slate-400">
           {t('spectra.empty')}
         </p>

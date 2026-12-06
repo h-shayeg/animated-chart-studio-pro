@@ -59,10 +59,15 @@ def read_table(filename: str, content: bytes, *, header: bool = True) -> pd.Data
     return table
 
 
+def describe_columns(table: pd.DataFrame) -> list[ColumnInfo]:
+    return [_describe_column(str(name), table[name]) for name in table.columns]
+
+
 def describe_table(filename: str, table: pd.DataFrame) -> DatasetTable:
-    columns = [_describe_column(str(name), table[name]) for name in table.columns]
     data = json.loads(table.to_json(orient="records", date_format="iso"))
-    return DatasetTable(filename=filename, rows=len(table), columns=columns, data=data)
+    return DatasetTable(
+        filename=filename, rows=len(table), columns=describe_columns(table), data=data
+    )
 
 
 def _decode(content: bytes) -> str:

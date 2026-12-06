@@ -51,29 +51,52 @@ export interface Dataset {
 
 export class ApiError extends Error {
   readonly status: number
+  // What kind of refusal it was, for the endpoints that say so: "storage_full" and the like.
+  readonly code: string | null
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code: string | null = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.code = code
   }
 }
 
-async function readDetail(response: Response): Promise<string | undefined> {
+interface Detail {
+  message: string
+  code: string | null
+}
+
+// The server's explanation of a refusal: a plain text, or {"code": ..., "message": ...}.
+async function readError(response: Response): Promise<Detail | undefined> {
   try {
     const body: unknown = await response.json()
+    if (typeof body !== 'object' || body === null || !('detail' in body)) return undefined
+    const { detail } = body
+    if (typeof detail === 'string') return { message: detail, code: null }
     if (
-      typeof body === 'object' &&
-      body !== null &&
-      'detail' in body &&
-      typeof body.detail === 'string'
+      typeof detail === 'object' &&
+      detail !== null &&
+      'message' in detail &&
+      typeof detail.message === 'string'
     ) {
-      return body.detail
+      const code = 'code' in detail && typeof detail.code === 'string' ? detail.code : null
+      return { message: detail.message, code }
     }
   } catch {
     // The body was not JSON, so the caller falls back to the status code.
   }
   return undefined
+}
+
+// The error to throw for an answer that is not OK.
+export async function apiError(response: Response): Promise<ApiError> {
+  const detail = await readError(response)
+  return new ApiError(
+    detail?.message ?? `Request failed with status ${response.status}`,
+    response.status,
+    detail?.code ?? null,
+  )
 }
 
 export async function parseDataset(file: File, header = true): Promise<Dataset> {
@@ -82,10 +105,7 @@ export async function parseDataset(file: File, header = true): Promise<Dataset> 
   body.append('header', String(header))
 
   const response = await fetch('/api/v1/datasets/parse', { method: 'POST', body })
-  if (!response.ok) {
-    const detail = await readDetail(response)
-    throw new ApiError(detail ?? `Request failed with status ${response.status}`, response.status)
-  }
+  if (!response.ok) throw await apiError(response)
   return (await response.json()) as Dataset
 }
 
@@ -127,10 +147,7 @@ export async function analyzeXrd(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ two_theta: twoTheta, intensity, ...options }),
   })
-  if (!response.ok) {
-    const detail = await readDetail(response)
-    throw new ApiError(detail ?? `Request failed with status ${response.status}`, response.status)
-  }
+  if (!response.ok) throw await apiError(response)
   return (await response.json()) as XrdResult
 }
 
@@ -182,10 +199,7 @@ export async function identifyXrd(
       tolerance,
     }),
   })
-  if (!response.ok) {
-    const detail = await readDetail(response)
-    throw new ApiError(detail ?? `Request failed with status ${response.status}`, response.status)
-  }
+  if (!response.ok) throw await apiError(response)
   return (await response.json()) as XrdIdentifyResult
 }
 
@@ -247,10 +261,7 @@ export async function sendJson<T>(method: Method, url: string, body?: unknown): 
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  if (!response.ok) {
-    const detail = await readDetail(response)
-    throw new ApiError(detail ?? `Request failed with status ${response.status}`, response.status)
-  }
+  if (!response.ok) throw await apiError(response)
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }

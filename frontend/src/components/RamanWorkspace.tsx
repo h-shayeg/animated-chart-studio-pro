@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -18,8 +18,6 @@ import {
   type RamanProblem,
 } from '../chart/ramanData'
 import {
-  RAMAN_INITIAL_CHOICES,
-  RAMAN_INITIAL_VALUES,
   readRamanOptions,
   readRamanTolerance,
   type RamanBaseline,
@@ -29,8 +27,11 @@ import {
 } from '../chart/ramanOptions'
 import { extractPattern } from '../chart/xrd'
 import { FILE_ACCEPT } from '../fileTypes'
+import { ramanSettings, restoreRamanResult, restoreRamanSettings } from '../projects/restore'
+import type { OpenedWork, SavedRef } from '../projects/saved'
 import { RibbonField, RibbonGroup, RibbonPanel } from './Ribbon'
 import { RamanResults } from './RamanResults'
+import { SaveWork } from './SaveWork'
 
 interface FieldSpec {
   id: RamanFieldId
@@ -117,21 +118,36 @@ function ChoiceButtons<T extends string>({
   )
 }
 
-export function RamanWorkspace() {
+interface RamanWorkspaceProps {
+  // Saved work to open: its file is read again and its settings and result restored.
+  opened?: OpenedWork | null
+}
+
+export function RamanWorkspace({ opened = null }: RamanWorkspaceProps) {
   const { t } = useTranslation()
   const fileInput = useRef<HTMLInputElement>(null)
+  const started = useRef(false)
+  const [saved, setSaved] = useState<SavedRef | null>(opened?.saved ?? null)
+  // Saved work whose file was deleted opens with its saved result only.
+  const [fileMissing, setFileMissing] = useState(opened !== null && opened.file === null)
+  const [start] = useState(() => ({
+    state: restoreRamanSettings(opened?.settings ?? null, null),
+    kept: opened && !opened.file ? restoreRamanResult(opened.result) : null,
+  }))
   const [file, setFile] = useState<File | null>(null)
-  const [header, setHeader] = useState(true)
+  const [header, setHeader] = useState(opened?.header ?? true)
   const [dataset, setDataset] = useState<Dataset | null>(null)
   const [columns, setColumns] = useState<RamanColumns | null>(null)
-  const [reading, setReading] = useState(false)
+  const [reading, setReading] = useState(Boolean(opened?.file))
   const [importError, setImportError] = useState<string | null>(null)
-  const [choices, setChoices] = useState<RamanChoices>(RAMAN_INITIAL_CHOICES)
-  const [values, setValues] = useState(RAMAN_INITIAL_VALUES)
+  const [choices, setChoices] = useState<RamanChoices>(start.state.choices)
+  const [values, setValues] = useState(start.state.values)
   const [working, setWorking] = useState(false)
   const [analysisError, setAnalysisError] = useState<string | null>(null)
-  const [outcome, setOutcome] = useState<RamanOutcome | null>(null)
-  const [identification, setIdentification] = useState<RamanIdentifyResult | null>(null)
+  const [outcome, setOutcome] = useState<RamanOutcome | null>(start.kept?.outcome ?? null)
+  const [identification, setIdentification] = useState<RamanIdentifyResult | null>(
+    start.kept?.identification ?? null,
+  )
   const [identifying, setIdentifying] = useState(false)
   const [identifyError, setIdentifyError] = useState<string | null>(null)
 
@@ -147,9 +163,9 @@ export function RamanWorkspace() {
   const setField = (id: RamanFieldId, value: string) =>
     setValues((current) => ({ ...current, [id]: value }))
 
-  const identify = async (result: RamanResult) => {
+  const identify = async (result: RamanResult, typed = values) => {
     if (result.peaks.length === 0) return
-    const tolerance = readRamanTolerance(values)
+    const tolerance = readRamanTolerance(typed)
     if (tolerance === null) {
       setIdentifyError(t('raman.invalidNumber'))
       return
@@ -166,8 +182,13 @@ export function RamanWorkspace() {
     }
   }
 
-  const analyze = async (source: Dataset, chosen: RamanColumns) => {
-    const options = readRamanOptions(values, choices)
+  // The settings come from the ribbon, or from saved work that is being opened.
+  const analyze = async (
+    source: Dataset,
+    chosen: RamanColumns,
+    current: { values: typeof values; choices: RamanChoices } = { values, choices },
+  ) => {
+    const options = readRamanOptions(current.values, current.choices)
     if (!options) {
       setOutcome(null)
       setAnalysisError(t('raman.invalidNumber'))
@@ -181,7 +202,7 @@ export function RamanWorkspace() {
     try {
       const result = await analyzeRaman(pattern.twoTheta, pattern.intensity, options)
       setOutcome({ result, raw: pattern.intensity })
-      await identify(result)
+      await identify(result, current.values)
     } catch (caught) {
       setOutcome(null)
       setAnalysisError(caught instanceof Error ? caught.message : t('raman.failed'))
@@ -190,7 +211,7 @@ export function RamanWorkspace() {
     }
   }
 
-  const importFile = async (chosen: File, firstRowHeader: boolean) => {
+  const importFile = async (chosen: File, firstRowHeader: boolean, restore?: OpenedWork) => {
     setReading(true)
     setImportError(null)
     setAnalysisError(null)
@@ -198,8 +219,23 @@ export function RamanWorkspace() {
     setFile(chosen)
     try {
       const parsed = await parseDataset(chosen, firstRowHeader)
-      const guessed = guessRamanColumns(parsed)
       setDataset(parsed)
+      if (restore) {
+        const state = restoreRamanSettings(restore.settings, parsed)
+        const chosenColumns = state.columns ?? guessRamanColumns(parsed)
+        setColumns(chosenColumns)
+        setChoices(state.choices)
+        setValues(state.values)
+        const kept = restoreRamanResult(restore.result)
+        if (kept) {
+          setOutcome(kept.outcome)
+          setIdentification(kept.identification)
+        } else if (chosenColumns && checkRamanData(parsed, chosenColumns).length === 0) {
+          await analyze(parsed, chosenColumns, state)
+        }
+        return
+      }
+      const guessed = guessRamanColumns(parsed)
       setColumns(guessed)
       // Data that passes the checks is analysed at once.
       if (guessed && checkRamanData(parsed, guessed).length === 0) await analyze(parsed, guessed)
@@ -212,10 +248,24 @@ export function RamanWorkspace() {
     }
   }
 
+  // The file of saved work is read once, when the workspace first appears.
+  const readSavedFile = useEffectEvent(() => {
+    if (opened?.file) void importFile(opened.file, opened.header, opened)
+  })
+  useEffect(() => {
+    if (started.current) return
+    started.current = true
+    readSavedFile()
+  }, [])
+
   const onPick = (event: ChangeEvent<HTMLInputElement>) => {
     const chosen = event.target.files?.[0]
     event.target.value = ''
-    if (chosen) void importFile(chosen, header)
+    if (!chosen) return
+    // A new file from the computer is not saved anywhere yet.
+    setSaved(null)
+    setFileMissing(false)
+    void importFile(chosen, header)
   }
 
   const onHeaderChange = (checked: boolean) => {
@@ -353,7 +403,29 @@ export function RamanWorkspace() {
             {working ? t('raman.analyzing') : t('raman.analyze')}
           </button>
         </RibbonGroup>
+
+        <RibbonGroup label={t('spectra.groups.save')}>
+          <SaveWork
+            tool="raman"
+            file={file}
+            header={header}
+            defaultName={`${stem} (Raman)`}
+            saved={saved}
+            disabled={dataset === null && outcome === null}
+            collect={() => ({
+              settings: ramanSettings({ columns, choices, values }, header),
+              result: outcome ? { outcome, identification } : null,
+            })}
+            onSaved={setSaved}
+          />
+        </RibbonGroup>
       </RibbonPanel>
+
+      {fileMissing ? (
+        <p role="status" className={ALERT_CLASS}>
+          {t('projects.open.noFile')}
+        </p>
+      ) : null}
 
       {importError ? (
         <p role="alert" className={ALERT_CLASS}>
@@ -389,7 +461,7 @@ export function RamanWorkspace() {
         />
       ) : null}
 
-      {!dataset && !importError ? (
+      {!dataset && !importError && !fileMissing ? (
         <p className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-600 dark:border-slate-700 dark:text-slate-400">
           {t('raman.empty')}
         </p>

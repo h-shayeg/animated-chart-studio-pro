@@ -9,6 +9,7 @@ from chart_studio_api.api import (
     payments,
     plans,
     raman,
+    workspace,
     xrd,
 )
 from chart_studio_api.config import get_settings
@@ -24,6 +25,7 @@ def create_app() -> FastAPI:
     app.include_router(plans.router)
     app.include_router(payments.router)
     app.include_router(admin.router)
+    app.include_router(workspace.router)
     app.include_router(datasets.router)
     app.include_router(analysis.router)
     app.include_router(xrd.router)

@@ -26,6 +26,7 @@ node_modules/
 .DS_Store
 Thumbs.db
 
-# Local data
+# Local data: the SQLite database and the saved files of a backend run on this computer
 *.sqlite3
 /data/
+backend/data/

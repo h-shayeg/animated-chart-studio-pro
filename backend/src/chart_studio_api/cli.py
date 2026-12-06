@@ -12,30 +12,41 @@
     chart-studio-admin payments                       the card transfers waiting for a look
     chart-studio-admin confirm RIALS [--reference X]  the transfer of RIALS rials has arrived
 
+    chart-studio-admin storage                        the saved files, and any left over
+    chart-studio-admin storage --clean                remove files that no saved work uses
+
 In Docker: docker compose exec backend chart-studio-admin payments
-Every change is written to the audit log.
+Every change to accounts, plans and payments is written to the audit log.
 """
 
 import argparse
 import sys
 from collections.abc import Sequence
+from datetime import timedelta
 from typing import TextIO
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from chart_studio_api.config import get_settings
+from chart_studio_api.db.base import utc_now
 from chart_studio_api.db.engine import get_engine
 from chart_studio_api.db.models import (
+    Analysis,
     AuditEvent,
+    Dataset,
     Plan,
     PlanPrice,
     SubscriptionSource,
     User,
     UserRole,
 )
-from chart_studio_api.services import access, accounts, payments
+from chart_studio_api.services import access, accounts, payments, workspace
+from chart_studio_api.services.storage import FileStore, get_file_store
 
 RIALS_PER_TOMAN = payments.RIALS_PER_TOMAN
+# A file without a row is left alone this long: it may be an upload whose row is not committed yet.
+ORPHAN_GRACE = timedelta(hours=1)
 
 
 class CommandError(Exception):
@@ -81,6 +92,11 @@ def _parser() -> argparse.ArgumentParser:
     confirm = commands.add_parser("confirm", help="a card transfer has arrived")
     confirm.add_argument("rials", help="the amount as the bank shows it, in rials; commas are fine")
     confirm.add_argument("--reference", help="the bank's tracking number of the deposit")
+
+    storage = commands.add_parser("storage", help="the saved files, and any left over")
+    storage.add_argument(
+        "--clean", action="store_true", help="remove stored files that no saved work uses"
+    )
     return parser
 
 
@@ -113,6 +129,10 @@ def _money(rials: int) -> str:
     return f"{rials:,} rials ({rials // RIALS_PER_TOMAN:,} toman)"
 
 
+def _megabytes(size_bytes: int) -> str:
+    return f"{size_bytes / workspace.BYTES_PER_MB:.1f} MB"
+
+
 def _show_access(db: Session, user: User, out: TextIO) -> None:
     result = access.access_for(db, user)
     plan_code = result.plan.code if result.plan else "none"
@@ -120,6 +140,15 @@ def _show_access(db: Session, user: User, out: TextIO) -> None:
     out.write(
         f"{user.email} ({user.role.value}): plan {plan_code}{until}; "
         f"may use {', '.join(sorted(result.features)) or 'nothing'}\n"
+    )
+    usage = workspace.usage(db, user)
+    projects = "" if usage.max_projects is None else f" of {usage.max_projects}"
+    storage = (
+        "" if usage.max_storage_bytes is None else f" of {_megabytes(usage.max_storage_bytes)}"
+    )
+    out.write(
+        f"  saved work: {usage.projects}{projects} project(s), "
+        f"{_megabytes(usage.storage_bytes)}{storage}\n"
     )
 
 
@@ -224,9 +253,38 @@ def _confirm_command(args: argparse.Namespace, db: Session, out: TextIO) -> None
     _show_access(db, payment.user, out)
 
 
-def run(argv: Sequence[str], db: Session, out: TextIO) -> None:
+def _storage_command(args: argparse.Namespace, db: Session, store: FileStore, out: TextIO) -> None:
+    rows: dict[str, int] = dict(db.execute(select(Dataset.storage_key, Dataset.size_bytes)).all())
+    stored = {item.key: item for item in store.files()}
+    analyses, analysis_bytes = db.execute(
+        select(func.count(), func.coalesce(func.sum(Analysis.size_bytes), 0))
+    ).one()
+    orphans = [item for key, item in stored.items() if key not in rows]
+    missing = sorted(key for key in rows if key not in stored)
+
+    out.write(f"Saved files: {len(rows)} ({_megabytes(sum(rows.values()))})\n")
+    out.write(f"Saved analyses: {analyses} ({_megabytes(int(analysis_bytes))}), in the database\n")
+    out.write(
+        f"Files no saved work uses: {len(orphans)} "
+        f"({_megabytes(sum(item.size_bytes for item in orphans))})\n"
+    )
+    out.write(f"Saved files missing from the store: {len(missing)}\n")
+    for key in missing:
+        out.write(f"  missing: {key}\n")
+
+    if args.clean:
+        cutoff = utc_now() - ORPHAN_GRACE
+        old = [item for item in orphans if item.modified_at < cutoff]
+        for item in old:
+            store.delete(item.key)
+        out.write(f"Removed {len(old)} file(s); {len(orphans) - len(old)} newer one(s) kept.\n")
+
+
+def run(argv: Sequence[str], db: Session, out: TextIO, store: FileStore | None = None) -> None:
     args = _parser().parse_args(argv)
-    if args.command == "price":
+    if args.command == "storage":
+        _storage_command(args, db, store or get_file_store(get_settings()), out)
+    elif args.command == "price":
         _price_command(args, db, out)
     elif args.command == "payments":
         _payments_command(db, out)

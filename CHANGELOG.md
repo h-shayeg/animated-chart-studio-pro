@@ -23,6 +23,12 @@ The changes of each release are written down here. The format follows
 - The `chart-studio-admin` command: show what an account may use, give or take back a plan, and make an account an admin. Every change goes to the audit log.
 - Buying the professional plan by card-to-card transfer: each purchase asks for a unique amount (the price plus a few tomans) held for 24 hours, the buyer transfers it and presses "I have paid", and an admin confirms it on `/admin/payments` or with `chart-studio-admin confirm`. The plan starts at once, the buyer and the owner get emails, and the account page lists the payments.
 - Prices are set with `chart-studio-admin price set PLAN DAYS TOMAN`; the card buyers transfer to is set in the server's settings.
+- Saved work: a **Save** button in the chart, XRD and Raman tools keeps the file with the settings and results in a project; saving again writes over the same analysis, and "Save as new" makes a copy. An identical file is kept once per project.
+- **My projects** (`/projects`): the projects, the recent work, and a meter of how much of the plan's room is used. A project page lists its files (open in any tool, download, delete) and its analyses (open, rename, delete).
+- Saved analyses open again exactly as they were saved, without running again, and still open after their file is deleted.
+- The limits of each plan on saved work: the free plan keeps 3 projects and 50 MB, the professional plan any number of projects and 2 GB. Nothing is deleted when a plan ends. The account page shows the room used.
+- A file store for saved files, in a folder on the server (the Docker volume `files`), and `chart-studio-admin storage` to see what is stored and remove files left behind; `chart-studio-admin show` now prints an account's saved work too.
+- The saved-work endpoints say what kind of refusal it was (`{"detail": {"code": ..., "message": ...}}`), so the page explains it in its own language.
 
 ### Fixed
 
@@ -30,6 +36,7 @@ The changes of each release are written down here. The format follows
 
 ### Changed
 
+- The `analyses` table keeps the size of each saved analysis (migration `0004`).
 - The backend container brings the database up to date before it starts the API. Docker Compose starts a PostgreSQL service, and keeps its data in the volume `db-data`.
 - CI runs the database tests a second time against PostgreSQL.
 - Raman analysis needs the professional plan. Charts and XRD stay free, with or without an account.

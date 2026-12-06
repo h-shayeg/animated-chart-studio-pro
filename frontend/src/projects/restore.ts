@@ -1,0 +1,196 @@
+// Turning saved settings and results back into the state of each tool. What comes back from the
+// server is checked field by field: a field that is missing, of the wrong kind, or names a column
+// the file does not have falls back to the tool's own default, so an old or damaged save still
+// opens.
+import type { Dataset, RamanIdentifyResult, XrdIdentifyResult } from '../api'
+import type { RamanOutcome } from '../chart/raman'
+import type { RamanColumns } from '../chart/ramanData'
+import {
+  RAMAN_INITIAL_CHOICES,
+  RAMAN_INITIAL_VALUES,
+  type RamanBaseline,
+  type RamanChoices,
+  type RamanFieldId,
+  type RamanShape,
+} from '../chart/ramanOptions'
+import { defaultConfig, type ChartConfig } from '../chart/types'
+import type { XrdOutcome } from '../chart/xrd'
+import type { XrdColumns } from '../chart/xrdData'
+import { INITIAL_VALUES, type BaselineMethod, type FieldId } from '../chart/xrdOptions'
+import type { Json } from './api'
+
+// The version of the saved settings; raised when their shape changes.
+export const SETTINGS_VERSION = 1
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isNumberArray(value: unknown): value is number[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'number')
+}
+
+// Typed values, with the defaults for every key that is missing or not text.
+export function restoreValues<K extends string>(
+  saved: unknown,
+  defaults: Record<K, string>,
+): Record<K, string> {
+  const values = { ...defaults }
+  if (!isRecord(saved)) return values
+  for (const key of Object.keys(defaults) as K[]) {
+    const value = saved[key]
+    if (typeof value === 'string') values[key] = value
+  }
+  return values
+}
+
+export function restoreChoice<T extends string>(
+  value: unknown,
+  options: readonly T[],
+  fallback: T,
+): T {
+  return options.includes(value as T) ? (value as T) : fallback
+}
+
+// The chosen columns, when each of them is a number column of the file.
+export function restoreColumns<K extends string>(
+  saved: unknown,
+  dataset: Dataset,
+  keys: readonly K[],
+): Record<K, string> | null {
+  if (!isRecord(saved)) return null
+  const numeric = new Set(
+    dataset.columns.filter((column) => column.kind === 'numeric').map((column) => column.name),
+  )
+  const columns = {} as Record<K, string>
+  for (const key of keys) {
+    const name = saved[key]
+    if (typeof name !== 'string' || !numeric.has(name)) return null
+    columns[key] = name
+  }
+  return columns
+}
+
+// The chart as it was saved, on top of the default chart of the file.
+export function restoreChartConfig(saved: unknown, dataset: Dataset): ChartConfig {
+  const base = defaultConfig(dataset)
+  if (!isRecord(saved)) return base
+  const merged: Record<string, unknown> = { ...base }
+  for (const [key, fallback] of Object.entries(base)) {
+    const value = saved[key]
+    const sameKind =
+      fallback === null || value === null
+        ? key === 'restColor' && (value === null || typeof value === 'string')
+        : Array.isArray(fallback)
+          ? Array.isArray(value)
+          : typeof value === typeof fallback
+    if (value !== undefined && sameKind) merged[key] = value
+  }
+  if (isRecord(saved.magnifier)) merged.magnifier = { ...base.magnifier, ...saved.magnifier }
+  const config = merged as unknown as ChartConfig
+  const names = new Set(dataset.columns.map((column) => column.name))
+  const numeric = new Set(
+    dataset.columns.filter((column) => column.kind === 'numeric').map((column) => column.name),
+  )
+  if (!names.has(config.xColumn)) config.xColumn = base.xColumn
+  config.yColumns = config.yColumns.filter((name) => typeof name === 'string' && numeric.has(name))
+  config.ranges = config.ranges.filter(isRecord) as ChartConfig['ranges']
+  return config
+}
+
+export function chartSettings(config: ChartConfig, header: boolean): Json {
+  return { version: SETTINGS_VERSION, header, config }
+}
+
+// XRD.
+
+export interface XrdState {
+  columns: XrdColumns | null
+  baseline: BaselineMethod
+  values: Record<FieldId, string>
+}
+
+export interface XrdSavedResult {
+  outcome: XrdOutcome
+  identification: XrdIdentifyResult | null
+}
+
+const XRD_BASELINES: readonly BaselineMethod[] = ['snip', 'none']
+const XRD_COLUMN_KEYS = ['angle', 'intensity'] as const
+
+export function xrdSettings(state: XrdState, header: boolean): Json {
+  return { version: SETTINGS_VERSION, header, ...state }
+}
+
+export function restoreXrdSettings(saved: Json | null, dataset: Dataset | null): XrdState {
+  return {
+    columns: dataset ? restoreColumns(saved?.columns, dataset, XRD_COLUMN_KEYS) : null,
+    baseline: restoreChoice(saved?.baseline, XRD_BASELINES, 'snip'),
+    values: restoreValues(saved?.values, INITIAL_VALUES),
+  }
+}
+
+export function restoreXrdResult(saved: Json | null): XrdSavedResult | null {
+  const outcome = saved?.outcome
+  if (!isRecord(outcome) || !isRecord(outcome.result) || !isNumberArray(outcome.raw)) return null
+  const result = outcome.result
+  if (!isNumberArray(result.two_theta) || !Array.isArray(result.peaks)) return null
+  const identification = saved?.identification
+  return {
+    outcome: outcome as unknown as XrdOutcome,
+    identification:
+      isRecord(identification) && Array.isArray(identification.phases)
+        ? (identification as unknown as XrdIdentifyResult)
+        : null,
+  }
+}
+
+// Raman.
+
+export interface RamanState {
+  columns: RamanColumns | null
+  choices: RamanChoices
+  values: Record<RamanFieldId, string>
+}
+
+export interface RamanSavedResult {
+  outcome: RamanOutcome
+  identification: RamanIdentifyResult | null
+}
+
+const RAMAN_BASELINES: readonly RamanBaseline[] = ['arpls', 'snip', 'none']
+const RAMAN_SHAPES: readonly RamanShape[] = ['lorentzian', 'none']
+const RAMAN_COLUMN_KEYS = ['shift', 'intensity'] as const
+
+export function ramanSettings(state: RamanState, header: boolean): Json {
+  return { version: SETTINGS_VERSION, header, ...state }
+}
+
+export function restoreRamanSettings(saved: Json | null, dataset: Dataset | null): RamanState {
+  const choices = isRecord(saved?.choices) ? saved.choices : {}
+  return {
+    columns: dataset ? restoreColumns(saved?.columns, dataset, RAMAN_COLUMN_KEYS) : null,
+    choices: {
+      baseline: restoreChoice(choices.baseline, RAMAN_BASELINES, RAMAN_INITIAL_CHOICES.baseline),
+      despike:
+        typeof choices.despike === 'boolean' ? choices.despike : RAMAN_INITIAL_CHOICES.despike,
+      shape: restoreChoice(choices.shape, RAMAN_SHAPES, RAMAN_INITIAL_CHOICES.shape),
+    },
+    values: restoreValues(saved?.values, RAMAN_INITIAL_VALUES),
+  }
+}
+
+export function restoreRamanResult(saved: Json | null): RamanSavedResult | null {
+  const outcome = saved?.outcome
+  if (!isRecord(outcome) || !isRecord(outcome.result) || !isNumberArray(outcome.raw)) return null
+  const result = outcome.result
+  if (!isNumberArray(result.shift) || !Array.isArray(result.peaks)) return null
+  const identification = saved?.identification
+  return {
+    outcome: outcome as unknown as RamanOutcome,
+    identification:
+      isRecord(identification) && Array.isArray(identification.materials)
+        ? (identification as unknown as RamanIdentifyResult)
+        : null,
+  }
+}

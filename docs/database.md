@@ -169,6 +169,7 @@ erDiagram
         string name
         json settings
         json result
+        bigint size_bytes "counts against the plan's storage"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -211,9 +212,14 @@ The tables fall into four groups. Each group has a module of its own in `db/mode
 
 | Table | What a row is |
 | --- | --- |
-| `projects` | A folder of a user's work. |
-| `datasets` | An uploaded file. The file itself is kept in the file store under `storage_key`; the row keeps its name, size, SHA-256 checksum and the columns the parser found. |
-| `analyses` | A saved run of a tool: the tool, its settings and its result, so it can be opened again without running it. |
+| `projects` | A folder of a user's work. Its `updated_at` moves whenever a file or analysis in it is saved, changed or deleted, so the newest work comes first. |
+| `datasets` | An uploaded file. The file itself is kept in the file store under `storage_key` (`datasets/<2 hex>/<id>`); the row keeps its name, size, SHA-256 checksum, header setting and the columns the parser found. The same file (checksum, name and header setting) is kept once per project. |
+| `analyses` | A saved run of a tool: the tool, its settings and its result, so it can be opened again without running it, even after its file is deleted. `size_bytes` is the size of the settings and result as compact JSON. |
+
+How much a user stores is the sum of `datasets.size_bytes` and `analyses.size_bytes` over their
+projects; the limits come from their plans (`max_projects`, `max_storage_mb`). See
+[ADR 0005](adr/0005-saved-work-and-file-store.md) for the file store and how the limits are
+checked.
 
 ### Audit (`audit.py`)
 
@@ -236,6 +242,7 @@ The tables fall into four groups. Each group has a module of its own in `db/mode
   not PostgreSQL enum types. A new value only needs the constraint replaced, and SQLite works
   the same way.
 - **JSON** columns are `JSONB` on PostgreSQL and `JSON` on SQLite.
+- **Sizes** are whole numbers of bytes (`BIGINT`), with a `CHECK` that they are not negative.
 - **One partial unique index** keeps the amounts of open card transfers unique:
   `ix_payments_open_transfer_amount` on `amount` where `status = 'pending'` and `provider =
   'card_transfer'`. Both databases support it.
@@ -250,13 +257,15 @@ The tables fall into four groups. Each group has a module of its own in `db/mode
 | --- | --- | --- |
 | A user | their sessions, email tokens, subscriptions, projects (and the projects' files and analyses) | their payments: an account that has paid is switched off instead |
 | A plan | its prices and its feature list | subscriptions of it, and payments for its prices |
-| A project | its files and analyses | — |
-| A file | — (its analyses stay, without the link to the file) | — |
+| A project | its files and analyses (the app then removes the files from the store) | — |
+| A file | — (its analyses stay, with their results, without the link to the file) | — |
 | A feature | its place in plans | saved analyses of that tool |
 
 The database enforces all of this itself, so it holds even for a change made outside the app.
 
 ## Data the database starts with
+
+Migration `0004` adds `analyses.size_bytes` (0 for rows saved before it) with its check.
 
 Migration `0003` adds the status `expired`, the columns `expires_at`, `claimed_at` and
 `sender_card_last4` to `payments`, and the index above.
@@ -285,7 +294,7 @@ uv run alembic current
 uv run alembic history
 
 # After changing a model: write a migration from the difference, then read it through
-uv run alembic revision --autogenerate --rev-id 0003 -m "add the invoice number to payments"
+uv run alembic revision --autogenerate --rev-id 0005 -m "add the invoice number to payments"
 
 # Go back one migration
 uv run alembic downgrade -1
@@ -323,7 +332,7 @@ step by step, as listed in the [roadmap](roadmap.md):
 | 2. Accounts (done) | `users`, `sessions`, `account_tokens` |
 | 3. Plans and access (done) | `features`, `plans`, `plan_features`, and `subscriptions` and `audit_events` through the admin command |
 | 4. Payments (done) | `plan_prices`, `payments`, `subscriptions` |
-| 5. Saved work | `projects`, `datasets`, `analyses` |
+| 5. Saved work (done) | `projects`, `datasets`, `analyses` (with the new `analyses.size_bytes`) |
 | 6. Admin and operations | `audit_events` |
 
 A step that finds the design does not fit changes it with a new migration, and this page with it.

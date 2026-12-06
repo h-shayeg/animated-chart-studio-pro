@@ -110,6 +110,21 @@ jobs:
           curl -fsS http://localhost:8080/api/v1/plans | grep -q '"amount":5000000'
           curl -fsS http://localhost:8080/api/v1/plans | grep -q '"payments_open":false'
           test "$(curl -s -o /dev/null -w '%{http_code}' -b cookies.txt http://localhost:8080/api/v1/payments)" = 200
+          # Saved work: a project, a file saved in it on the files volume and back unchanged, an
+          # analysis of it, and the admin command that checks the store.
+          curl -fsS -b cookies.txt -H 'Content-Type: application/json' -d '{"name":"Smoke"}' \
+            -o project.json http://localhost:8080/api/v1/projects
+          project=$(python3 -c 'import json; print(json.load(open("project.json"))["id"])')
+          curl -fsS -b cookies.txt -F file=@samples/xrd-silicon-synthetic.csv -o dataset.json \
+            "http://localhost:8080/api/v1/projects/$project/datasets"
+          dataset=$(python3 -c 'import json; print(json.load(open("dataset.json"))["id"])')
+          curl -fsS -b cookies.txt -o back.csv "http://localhost:8080/api/v1/datasets/$dataset/file"
+          cmp back.csv samples/xrd-silicon-synthetic.csv
+          curl -fsS -b cookies.txt -H 'Content-Type: application/json' \
+            -d "{\"tool\":\"xrd\",\"name\":\"Smoke\",\"dataset_id\":\"$dataset\",\"settings\":{\"version\":1}}" \
+            "http://localhost:8080/api/v1/projects/$project/analyses" | grep -q '"tool":"xrd"'
+          curl -fsS -b cookies.txt http://localhost:8080/api/v1/usage | grep -q '"projects":1'
+          docker compose exec -T backend chart-studio-admin storage | grep -q 'Saved files: 1 '
 
       - name: Show the logs if something failed
         if: failure()

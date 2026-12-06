@@ -10,7 +10,9 @@ import { authErrorKey } from '../auth/errors'
 import { useAuthStore } from '../auth/store'
 import { Field, Notice, SubmitButton } from '../components/AuthForm'
 import { PaymentStatusBadge } from '../components/PaymentStatusBadge'
+import { UsageMeter } from '../components/UsageMeter'
 import { paymentsApi, type Payment } from '../payments/api'
+import { projectsApi, type Usage } from '../projects/api'
 
 // The key of the text, not the text: it is translated when drawn, so it follows the language.
 type Message = { kind: 'error' | 'success'; key: string } | null
@@ -77,7 +79,23 @@ function EmailPanel({ user }: { user: User }) {
 function PlanPanel() {
   const { t, i18n } = useTranslation()
   const access = useAccessStore((state) => state.access)
+  const [usage, setUsage] = useState<Usage | null>(null)
   const plan = access?.plan
+
+  // The room the saved work takes depends on the plan, so it is asked again when that changes.
+  useEffect(() => {
+    let current = true
+    projectsApi
+      .usage()
+      .then((found) => {
+        if (current) setUsage(found)
+      })
+      .catch(() => undefined)
+    return () => {
+      current = false
+    }
+  }, [plan?.code])
+
   if (!plan) return null
 
   return (
@@ -88,9 +106,15 @@ function PlanPanel() {
           ? t('access.account.paidUntil', { date: formatDate(access.ends_at, i18n.language) })
           : t('access.account.free')}
       </p>
-      <Link to="/pricing" className="text-sm font-medium text-indigo-600 underline dark:text-indigo-300">
-        {t('access.account.seePlans')}
-      </Link>
+      {usage ? <UsageMeter usage={usage} /> : null}
+      <div className="flex flex-wrap gap-4">
+        <Link to="/pricing" className="text-sm font-medium text-indigo-600 underline dark:text-indigo-300">
+          {t('access.account.seePlans')}
+        </Link>
+        <Link to="/projects" className="text-sm font-medium text-indigo-600 underline dark:text-indigo-300">
+          {t('projects.nav.projects')}
+        </Link>
+      </div>
     </Panel>
   )
 }

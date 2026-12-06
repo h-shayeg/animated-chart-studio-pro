@@ -23,9 +23,12 @@ import {
   type Magnifier,
   type RangeAxis,
 } from '../chart/types'
+import { chartSettings, restoreChartConfig } from '../projects/restore'
+import { useDatasetStore } from '../store'
 import { useIsDark } from '../useIsDark'
 import { ChartBoundary } from './ChartBoundary'
 import { ChartView } from './ChartView'
+import { SaveWork } from './SaveWork'
 
 const MIN_DURATION_MS = 300
 const MAX_DURATION_MS = 30_000
@@ -117,10 +120,23 @@ function Toggle({ label, checked, onChange }: ToggleProps) {
   )
 }
 
-export function ChartStudio({ dataset }: { dataset: Dataset }) {
+interface ChartStudioProps {
+  dataset: Dataset
+  // A saved chart to start from instead of the default one.
+  initialConfig?: ChartConfig | null
+}
+
+export function ChartStudio({ dataset, initialConfig = null }: ChartStudioProps) {
   const { t, i18n } = useTranslation()
   const dark = useIsDark()
-  const [config, setConfig] = useState(() => defaultConfig(dataset))
+  // A saved chart is checked against the file as it is read now: the header row may have changed.
+  const [config, setConfig] = useState(() =>
+    initialConfig ? restoreChartConfig(initialConfig, dataset) : defaultConfig(dataset),
+  )
+  const file = useDatasetStore((state) => state.file)
+  const header = useDatasetStore((state) => state.header)
+  const saved = useDatasetStore((state) => state.opened?.saved ?? null)
+  const setSaved = useDatasetStore((state) => state.setSaved)
   const [replayToken, setReplayToken] = useState(0)
   const [chart, setChart] = useState<ECharts | null>(null)
   const [format, setFormat] = useState<ExportFormat>('png')
@@ -657,6 +673,16 @@ export function ChartStudio({ dataset }: { dataset: Dataset }) {
             </p>
           )}
         </div>
+
+        <SaveWork
+          tool="chart"
+          file={file}
+          header={header}
+          defaultName={config.title.trim() || dataset.filename.replace(/\.[^.]+$/, '')}
+          saved={saved}
+          collect={() => ({ settings: chartSettings(config, header), result: null })}
+          onSaved={setSaved}
+        />
       </aside>
 
       <div className={`${CARD} flex min-w-0 self-start p-4 lg:sticky lg:top-20`}>

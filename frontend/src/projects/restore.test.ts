@@ -1,0 +1,169 @@
+import { describe, expect, it } from 'vitest'
+
+import type { Dataset } from '../api'
+import { RAMAN_INITIAL_CHOICES, RAMAN_INITIAL_VALUES } from '../chart/ramanOptions'
+import { defaultConfig } from '../chart/types'
+import { INITIAL_VALUES } from '../chart/xrdOptions'
+import {
+  SETTINGS_VERSION,
+  chartSettings,
+  ramanSettings,
+  restoreChartConfig,
+  restoreColumns,
+  restoreRamanResult,
+  restoreRamanSettings,
+  restoreValues,
+  restoreXrdResult,
+  restoreXrdSettings,
+  xrdSettings,
+} from './restore'
+
+const dataset: Dataset = {
+  filename: 'si.csv',
+  rows: 2,
+  columns: [
+    { name: 'month', kind: 'text', missing: 0 },
+    { name: 'two_theta', kind: 'numeric', missing: 0 },
+    { name: 'intensity', kind: 'numeric', missing: 0 },
+  ],
+  data: [
+    { month: 'a', two_theta: 20, intensity: 5 },
+    { month: 'b', two_theta: 21, intensity: 6 },
+  ],
+}
+
+describe('typed values and choices', () => {
+  it('keeps saved text for known fields and defaults for the rest', () => {
+    const values = restoreValues({ tolerance: '0.2', smoothing: 7, unknown: 'x' }, INITIAL_VALUES)
+
+    expect(values).toEqual({ ...INITIAL_VALUES, tolerance: '0.2' })
+  })
+
+  it('uses the defaults for something that is not an object', () => {
+    expect(restoreValues('nonsense', INITIAL_VALUES)).toEqual(INITIAL_VALUES)
+  })
+
+  it('keeps columns only when each is a number column of the file', () => {
+    const keys = ['angle', 'intensity'] as const
+    const good = { angle: 'two_theta', intensity: 'intensity' }
+
+    expect(restoreColumns(good, dataset, keys)).toEqual(good)
+    expect(restoreColumns({ angle: 'month', intensity: 'intensity' }, dataset, keys)).toBeNull()
+    expect(restoreColumns({ angle: 'two_theta' }, dataset, keys)).toBeNull()
+    expect(restoreColumns(null, dataset, keys)).toBeNull()
+  })
+})
+
+describe('charts', () => {
+  it('restores a saved chart on top of the default one', () => {
+    const saved = {
+      ...defaultConfig(dataset),
+      type: 'bar' as const,
+      title: 'Batch 3',
+      durationMs: 4000,
+    }
+
+    const config = restoreChartConfig(chartSettings(saved, true).config, dataset)
+
+    expect(config).toMatchObject({ type: 'bar', title: 'Batch 3', durationMs: 4000 })
+    expect(chartSettings(saved, false)).toMatchObject({ version: SETTINGS_VERSION, header: false })
+  })
+
+  it('drops fields of the wrong kind and columns the file does not have', () => {
+    const config = restoreChartConfig(
+      {
+        title: 42,
+        xColumn: 'gone',
+        yColumns: ['intensity', 'gone', 'month', 7],
+        restColor: '#ff0000',
+        ranges: [{ id: 'r1', from: 1, to: 2, color: '#000' }, 'bad'],
+        magnifier: { enabled: true },
+      },
+      dataset,
+    )
+    const base = defaultConfig(dataset)
+
+    expect(config.title).toBe(base.title)
+    expect(config.xColumn).toBe(base.xColumn)
+    expect(config.yColumns).toEqual(['intensity'])
+    expect(config.restColor).toBe('#ff0000')
+    expect(config.ranges).toHaveLength(1)
+    expect(config.magnifier).toEqual({ ...base.magnifier, enabled: true })
+  })
+
+  it('opens with the default chart when nothing usable was saved', () => {
+    expect(restoreChartConfig(undefined, dataset)).toEqual(defaultConfig(dataset))
+  })
+})
+
+describe('XRD', () => {
+  const outcome = {
+    result: { two_theta: [20, 21], smoothed: [], baseline: [], corrected: [], peaks: [] },
+    raw: [5, 6],
+  }
+
+  it('saves and restores the columns, the baseline and the typed values', () => {
+    const state = {
+      columns: { angle: 'two_theta', intensity: 'intensity' },
+      baseline: 'none' as const,
+      values: { ...INITIAL_VALUES, wavelength: '1.7890' },
+    }
+
+    expect(restoreXrdSettings(xrdSettings(state, true), dataset)).toEqual(state)
+  })
+
+  it('opens an old or damaged save with the defaults', () => {
+    expect(restoreXrdSettings({ baseline: 'magic' }, dataset)).toEqual({
+      columns: null,
+      baseline: 'snip',
+      values: INITIAL_VALUES,
+    })
+    expect(restoreXrdSettings(null, null).columns).toBeNull()
+  })
+
+  it('restores a saved result and its identification', () => {
+    const identification = { phases: [], assignments: [] }
+
+    expect(restoreXrdResult({ outcome, identification })).toEqual({ outcome, identification })
+    expect(restoreXrdResult({ outcome, identification: 'x' })?.identification).toBeNull()
+  })
+
+  it('ignores a result that is not one', () => {
+    expect(restoreXrdResult(null)).toBeNull()
+    expect(restoreXrdResult({ outcome: { result: {}, raw: [1] } })).toBeNull()
+    expect(restoreXrdResult({ outcome: { result: outcome.result, raw: ['a'] } })).toBeNull()
+  })
+})
+
+describe('Raman', () => {
+  const outcome = {
+    result: { shift: [100, 101], peaks: [], carbon: null },
+    raw: [5, 6],
+  }
+
+  it('saves and restores the columns, the choices and the typed values', () => {
+    const state = {
+      columns: { shift: 'two_theta', intensity: 'intensity' },
+      choices: { baseline: 'snip' as const, despike: true, shape: 'none' as const },
+      values: { ...RAMAN_INITIAL_VALUES, laser: '785' },
+    }
+
+    expect(restoreRamanSettings(ramanSettings(state, false), dataset)).toEqual(state)
+  })
+
+  it('opens an old or damaged save with the defaults', () => {
+    expect(restoreRamanSettings({ choices: { despike: 'yes', shape: 1 } }, dataset)).toEqual({
+      columns: null,
+      choices: RAMAN_INITIAL_CHOICES,
+      values: RAMAN_INITIAL_VALUES,
+    })
+  })
+
+  it('restores a saved result and ignores one that is not', () => {
+    const identification = { materials: [], assignments: [] }
+
+    expect(restoreRamanResult({ outcome, identification })).toEqual({ outcome, identification })
+    expect(restoreRamanResult({ outcome })?.identification).toBeNull()
+    expect(restoreRamanResult({ outcome: { result: { shift: 'x' }, raw: [] } })).toBeNull()
+  })
+})
