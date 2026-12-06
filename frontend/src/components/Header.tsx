@@ -116,6 +116,11 @@ function AccountMenu() {
   }
   return (
     <>
+      {user.role === 'admin' ? (
+        <Link to="/admin/payments" className={BUTTON_CLASS}>
+          {t('payments.nav.admin')}
+        </Link>
+      ) : null}
       <Link to="/account" className={BUTTON_CLASS} title={t('auth.menu.account')}>
         {user.display_name ?? user.email}
       </Link>

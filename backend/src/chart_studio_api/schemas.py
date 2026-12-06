@@ -322,6 +322,8 @@ class PlansOut(BaseModel):
     plans: list[PlanOut]
     # Every feature with its names, in the order of the tabs.
     features: list[FeatureOut]
+    # Whether buying is open: the card for transfers is set on the server.
+    payments_open: bool
 
 
 class PlanSummary(BaseModel):
@@ -334,3 +336,48 @@ class AccessOut(BaseModel):
     plan: PlanSummary | None
     ends_at: datetime | None
     features: list[str]
+
+
+# Payments.
+
+
+class PaymentCreate(BaseModel):
+    price_id: uuid.UUID
+
+
+class PaymentClaim(BaseModel):
+    # The last four digits of the card the money came from, to help match the deposit.
+    sender_card_last4: Annotated[str | None, Field(pattern=r"^[0-9]{4}$")] = None
+
+
+class CardOut(BaseModel):
+    number: str
+    holder: str
+    bank: str | None
+
+
+class PaymentOut(BaseModel):
+    id: uuid.UUID
+    status: Literal["pending", "paid", "failed", "canceled", "expired", "refunded"]
+    # In rials. A card transfer must send exactly this.
+    amount: int
+    currency: str
+    plan: PlanSummary
+    period_days: int
+    created_at: datetime
+    expires_at: datetime | None
+    claimed_at: datetime | None
+    paid_at: datetime | None
+    # Where to send the money; only while the payment is waiting.
+    card: CardOut | None
+
+
+class AdminPaymentOut(PaymentOut):
+    user_email: str
+    sender_card_last4: str | None
+    reference_id: str | None
+
+
+class PaymentConfirm(BaseModel):
+    # The bank's tracking number of the deposit, if there is one.
+    reference: Annotated[str | None, Field(max_length=64)] = None

@@ -14,15 +14,14 @@ flowchart LR
         db[("db<br/>PostgreSQL")]
         files[("file store<br/>uploaded files")]
     end
-    gateway["Payment gateway"]
+    bank["Bank: card-to-card transfer"]
     mail["Email service"]
 
     browser -- HTTPS --> nginx
     nginx -- "/api, /health" --> api
     api --> db
     api --> files
-    api -- "start and verify a payment" --> gateway
-    browser -- "pays on the gateway's page" --> gateway
+    browser -- "the buyer transfers the amount in their bank's app" --> bank
     api -- "confirmation and password links" --> mail
 ```
 
@@ -33,10 +32,10 @@ flowchart LR
 | API | Reads files, runs the analyses and, from step 2 on, handles accounts, plans, payments and saved work | `backend/` |
 | Database | Accounts, plans, payments and saved work | `db` service, [database.md](database.md) |
 | File store | The uploaded files that people save in projects (step 5) | to be chosen in step 5 |
-| Payment gateway | Takes the money; the API never sees card numbers | step 4 |
+| Payment | Card-to-card transfers with a unique amount, confirmed by an admin; a gateway can be added later | [ADR 0004](adr/0004-card-transfer-payments.md) |
 | Email service | Sends confirmation and password links | any SMTP server, set in the settings |
 
-The file store and the gateway are planned; the rest runs today. Without an SMTP server, emails
+The file store is planned; the rest runs today. Without an SMTP server, emails
 are printed in the backend's log.
 
 ## Inside the backend
@@ -102,6 +101,30 @@ sequenceDiagram
 On the page, `src/auth/store.ts` asks `/api/v1/auth/me` once when the page opens and keeps the
 user; the header shows "Sign in" or the user's name from it.
 
+## Buying a plan
+
+```mermaid
+sequenceDiagram
+    participant B as Buyer
+    participant A as API
+    participant K as Bank
+    participant O as Admin
+    B->>A: POST /api/v1/payments (a price)
+    A-->>B: a unique amount (500,347 toman), the card, held for 24 hours
+    B->>K: card-to-card transfer of exactly that amount
+    B->>A: POST .../claim ("I have paid", last 4 digits)
+    A->>O: email: a payment is waiting
+    K-->>O: bank message: 5,003,470 rials arrived
+    O->>A: /admin/payments: find by amount, confirm
+    A->>A: payment paid, period added, audit log
+    A-->>B: email: confirmed, plan active until ...
+```
+
+`services/payments.py` holds both the shared steps (open, cancel, confirm, which adds the period)
+and what belongs to card transfers (the unique amount and its time limit). A gateway, added once
+the site has an eNamad, will call the same `confirm`. Why it is built this way is in
+[ADR 0004](adr/0004-card-transfer-payments.md).
+
 ## Free and paid parts
 
 Charts and XRD are free and work without an account. Every other analysis needs a plan that
@@ -117,7 +140,7 @@ unlocks it ([ADR 0002](adr/0002-subscriptions-and-feature-access.md)). How it is
   tabs and shows an offer to sign up or see the plans instead of the tool.
 - `GET /api/v1/plans` lists the public plans, their features and their prices for the pricing
   page (`/pricing`).
-- Until payments exist, `chart-studio-admin grant EMAIL pro --days 30` gives a plan by hand, and
+- `chart-studio-admin grant EMAIL pro --days 30` gives a plan by hand, without a payment, and
   writes it to the audit log.
 
 The rules behind it:

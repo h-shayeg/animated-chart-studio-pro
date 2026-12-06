@@ -4,7 +4,7 @@ from fastapi import APIRouter
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from chart_studio_api.api.deps import DbSession, OptionalAuthSession
+from chart_studio_api.api.deps import AppSettings, DbSession, OptionalAuthSession
 from chart_studio_api.db.models import Feature, Plan
 from chart_studio_api.schemas import (
     AccessOut,
@@ -14,13 +14,13 @@ from chart_studio_api.schemas import (
     PlanSummary,
     PriceOut,
 )
-from chart_studio_api.services import access
+from chart_studio_api.services import access, payments
 
 router = APIRouter(prefix="/api/v1", tags=["plans"])
 
 
 @router.get("/plans")
-def list_plans(db: DbSession) -> PlansOut:
+def list_plans(db: DbSession, settings: AppSettings) -> PlansOut:
     """The public plans that are on offer, with their features and current prices."""
     plans = db.scalars(
         select(Plan)
@@ -56,6 +56,7 @@ def list_plans(db: DbSession) -> PlansOut:
             FeatureOut(code=feature.code, name_en=feature.name_en, name_fa=feature.name_fa)
             for feature in features
         ],
+        payments_open=payments.card_details(settings) is not None,
     )
 
 

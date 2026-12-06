@@ -1,6 +1,8 @@
 """The messages the site sends, in the language of the account."""
 
-from chart_studio_api.db.models import Locale, User
+from datetime import datetime
+
+from chart_studio_api.db.models import Locale, Payment, Plan, User
 from chart_studio_api.services.mail import Email
 
 SITE_NAME = {Locale.EN: "Animated Chart Studio", Locale.FA: "استودیوی نمودار متحرک"}
@@ -56,3 +58,60 @@ def reset_password_email(user: User, link: str, minutes: int) -> Email:
             "message; your password stays as it is."
         )
     return Email(to=user.email, subject=subject, text=body)
+
+
+def _toman(rials: int) -> str:
+    return f"{rials // 10:,}"
+
+
+def payment_confirmed_email(user: User, plan: Plan, ends_at: datetime, link: str) -> Email:
+    site = SITE_NAME[user.locale]
+    until = ends_at.strftime("%Y-%m-%d")
+    if user.locale is Locale.FA:
+        subject = f"پرداخت شما در {site} تأیید شد"
+        lines = [
+            _greeting(user),
+            "",
+            "پرداخت شما دریافت و تأیید شد.",
+            f"پلن «{plan.name_fa}» تا {until} (تاریخ میلادی) فعال است.",
+            "",
+            f"حساب و پرداخت‌های شما: {link}",
+            "",
+            "سپاس از همراهی شما.",
+        ]
+    else:
+        subject = f"Your payment for {site} is confirmed"
+        lines = [
+            _greeting(user),
+            "",
+            "Your payment has arrived and is confirmed.",
+            f"The {plan.name_en} plan is active until {until}.",
+            "",
+            f"Your account and payments: {link}",
+            "",
+            "Thank you.",
+        ]
+    return Email(to=user.email, subject=subject, text="\n".join(lines))
+
+
+def payment_claimed_email(to: str, payment: Payment, link: str) -> Email:
+    """To the admin: a buyer says a card transfer is sent. In both languages."""
+    toman = _toman(payment.amount)
+    card = payment.sender_card_last4 or "-"
+    plan = payment.price.plan
+    lines = [
+        f"{payment.user.email} says a card transfer is sent.",
+        f"Amount: {payment.amount:,} rials ({toman} toman)",
+        f"Plan: {plan.name_en}, {payment.price.period_days} days",
+        f"Last four digits of the sender's card: {card}",
+        "",
+        f"{payment.user.email} می‌گوید مبلغ {toman} تومان را کارت‌به‌کارت کرده است.",
+        f"چهار رقم آخر کارت واریزکننده: {card}",
+        "",
+        f"Confirm or turn it down / تأیید یا رد: {link}",
+    ]
+    return Email(
+        to=to,
+        subject=f"Payment waiting: {toman} toman / پرداخت در انتظار تأیید",
+        text="\n".join(lines),
+    )

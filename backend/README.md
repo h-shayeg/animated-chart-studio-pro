@@ -36,6 +36,14 @@ http://localhost:8000/docs. To run it in Docker together with the frontend, use
 | `POST /api/v1/auth/password/reset` | JSON `token` from the email and `new_password` | status 204; every browser is signed out |
 | `GET /api/v1/plans` | nothing | the public plans with their features and prices, and every feature with its names |
 | `GET /api/v1/access` | the cookie, if signed in | the caller's `plan`, `ends_at` (the end of the paid time) and `features` |
+| `POST /api/v1/payments` | JSON `price_id`; a confirmed email address | status 201 and a card transfer: the unique `amount` in rials, the `card`, `expires_at` |
+| `GET /api/v1/payments` | the cookie | the user's payments, newest first |
+| `GET /api/v1/payments/{id}` | the cookie | one of the user's payments |
+| `POST /api/v1/payments/{id}/claim` | JSON `sender_card_last4`, if wanted | the payment; the buyer says the money is sent, and the admin is emailed |
+| `POST /api/v1/payments/{id}/cancel` | the cookie | the payment, cancelled |
+| `GET /api/v1/admin/payments` | an admin's cookie; `?amount=` in rials, if wanted | the transfers waiting, or those that asked for that amount in the last 7 days |
+| `POST /api/v1/admin/payments/{id}/confirm` | JSON `reference`, if wanted | the payment, paid; the period is added and the buyer is emailed |
+| `POST /api/v1/admin/payments/{id}/reject` | an admin's cookie | the payment, turned down |
 | `POST /api/v1/datasets/parse` | a form with `file` and, if wanted, `header=false` | the table: `filename`, `rows`, `columns`, `data` and `summary` |
 | `POST /api/v1/analysis/summary` | JSON `{"rows": [...]}`, up to 100 000 rows | the summary of those rows |
 | `POST /api/v1/xrd/analyze` | JSON with `two_theta`, `intensity` and settings | the smoothed, baseline and corrected curves, and the peaks |
@@ -235,18 +243,53 @@ account and fails if one answers anything but 401.
 
 ### The admin command
 
-Until payments (step 4) and the admin pages (step 6) exist, plans are given by hand. Every
-change is written to `audit_events`.
+Accounts, plans, prices and payments from the terminal. Every change is written to
+`audit_events`.
 
 ~~~bash
 uv run chart-studio-admin show hadi@example.com                 # plan, end of the paid time, features
 uv run chart-studio-admin grant hadi@example.com pro --days 30  # add 30 days of the professional plan
 uv run chart-studio-admin revoke hadi@example.com pro           # take back its periods
 uv run chart-studio-admin role hadi@example.com admin           # an admin may use everything
+
+uv run chart-studio-admin price list                            # every plan's prices
+uv run chart-studio-admin price set pro 30 500000               # 30 days of pro for 500,000 toman
+uv run chart-studio-admin price off pro 30                      # stop selling that price
+
+uv run chart-studio-admin payments                              # the transfers waiting
+uv run chart-studio-admin confirm 5,003,470 --reference 123456  # that amount, in rials, arrived
 ~~~
 
 In Docker, run it inside the backend container:
 `docker compose exec backend chart-studio-admin show hadi@example.com`.
+
+## Payments
+
+Plans are bought by card-to-card transfer, confirmed by an admin; why, and the limits of the
+method, are in [ADR 0004](../docs/adr/0004-card-transfer-payments.md).
+
+1. `POST /api/v1/payments` opens a transfer for a price. Its amount is the price plus 1 to 999
+   tomans, unique among the open transfers and those of the last 7 days, and is held for
+   `CHART_STUDIO_PAYMENT_HOURS` hours. The buyer needs a confirmed email address and may have at
+   most three transfers open; asking again for the same price gives back the open one.
+2. The buyer transfers exactly that amount and says so (`.../claim`). The address in
+   `CHART_STUDIO_ADMIN_EMAIL` gets a note.
+3. An admin finds the payment by its amount (`/admin/payments` on the page, or
+   `chart-studio-admin payments`) and confirms it. The plan's period is added after any paid time
+   left, the buyer gets an email, and the audit log records who confirmed it.
+
+The code is in `services/payments.py`. `confirm` is shared by every way of paying, so a gateway
+added later only has to call it once the gateway has verified a payment.
+
+### Payment settings
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `CHART_STUDIO_CARD_NUMBER` | empty | The card buyers transfer to. Buying is closed until it and the name are set. |
+| `CHART_STUDIO_CARD_HOLDER` | empty | The name on the card, shown to buyers. |
+| `CHART_STUDIO_CARD_BANK` | empty | The bank, shown to buyers. |
+| `CHART_STUDIO_PAYMENT_HOURS` | `24` | How long the unique amount is held for a payment. |
+| `CHART_STUDIO_ADMIN_EMAIL` | empty | Where to send a note when a buyer says the money is sent. |
 
 ## How files are read
 

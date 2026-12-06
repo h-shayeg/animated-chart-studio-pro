@@ -39,6 +39,16 @@ class Settings(BaseSettings):
     smtp_username: str | None = None
     smtp_password: SecretStr | None = None
 
+    # Card-to-card payments (docs/adr/0004-card-transfer-payments.md). Buying is open only once
+    # the card number and the name on the card are set.
+    card_number: str | None = None
+    card_holder: str | None = None
+    card_bank: str | None = None
+    # How long the unique amount of a card transfer is held for its payment.
+    payment_hours: int = 24
+    # Where to send a note when a buyer says the money is sent; empty for no note.
+    admin_email: str | None = None
+
     model_config = SettingsConfigDict(env_prefix="CHART_STUDIO_", env_file=".env", extra="ignore")
 
 

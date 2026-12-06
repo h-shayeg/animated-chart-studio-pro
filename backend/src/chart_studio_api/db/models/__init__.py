@@ -10,6 +10,7 @@ from chart_studio_api.db.models.accounts import (
 )
 from chart_studio_api.db.models.audit import AuditEvent
 from chart_studio_api.db.models.billing import (
+    CARD_TRANSFER,
     DEFAULT_CURRENCY,
     Feature,
     Payment,
@@ -24,6 +25,7 @@ from chart_studio_api.db.models.billing import (
 from chart_studio_api.db.models.workspace import Analysis, Dataset, Project
 
 __all__ = [
+    "CARD_TRANSFER",
     "DEFAULT_CURRENCY",
     "AccountToken",
     "Analysis",

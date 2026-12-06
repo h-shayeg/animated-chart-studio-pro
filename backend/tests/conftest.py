@@ -1,6 +1,7 @@
 import os
 import re
 from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
 from io import StringIO
 from pathlib import Path
 
@@ -129,12 +130,15 @@ def sign_in(
     email: str,
     plan: str | None = None,
     role: UserRole = UserRole.USER,
+    verified: bool = False,
 ) -> User:
     """Makes an account, gives it `plan` for 30 days if asked, and signs `client` in to it."""
     user = accounts.register(
         db, email=email, password="correct horse battery", display_name=None, locale=Locale.EN
     )
     user.role = role
+    if verified:
+        user.email_verified_at = datetime.now(UTC)
     if plan is not None:
         found = access.find_plan(db, plan)
         assert found is not None

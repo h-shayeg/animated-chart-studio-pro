@@ -157,3 +157,29 @@ it('shows until when a paid plan is paid for', () => {
   expect(screen.getByText('Professional')).toBeInTheDocument()
   expect(screen.getByText('Paid until 05/01/2027')).toBeInTheDocument()
 })
+
+it('lists the payments, with a link to each', async () => {
+  stubApi({
+    'GET /api/v1/payments': () =>
+      jsonResponse([
+        {
+          id: 'pay-1',
+          status: 'paid',
+          amount: 5_003_470,
+          currency: 'IRR',
+          plan: { code: 'pro', name_en: 'Professional', name_fa: 'حرفه‌ای' },
+          period_days: 30,
+          created_at: '2026-12-06T08:00:00Z',
+          expires_at: null,
+          claimed_at: null,
+          paid_at: '2026-12-06T09:00:00Z',
+          card: null,
+        },
+      ]),
+  })
+  renderPage(<AccountPage />, '/account')
+
+  expect(await screen.findByText(/Professional · 500,347 toman/)).toBeInTheDocument()
+  expect(screen.getByText('Paid')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/payments/pay-1')
+})

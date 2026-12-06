@@ -1,14 +1,16 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useSearchParams } from 'react-router'
 
 import { localName } from '../access/api'
-import { formatDate } from '../access/format'
+import { formatDate, formatPrice } from '../access/format'
 import { useAccessStore } from '../access/store'
 import { PASSWORD_MAX, PASSWORD_MIN, authApi, type Locale, type User } from '../auth/api'
 import { authErrorKey } from '../auth/errors'
 import { useAuthStore } from '../auth/store'
 import { Field, Notice, SubmitButton } from '../components/AuthForm'
+import { PaymentStatusBadge } from '../components/PaymentStatusBadge'
+import { paymentsApi, type Payment } from '../payments/api'
 
 // The key of the text, not the text: it is translated when drawn, so it follows the language.
 type Message = { kind: 'error' | 'success'; key: string } | null
@@ -89,6 +91,44 @@ function PlanPanel() {
       <Link to="/pricing" className="text-sm font-medium text-indigo-600 underline dark:text-indigo-300">
         {t('access.account.seePlans')}
       </Link>
+    </Panel>
+  )
+}
+
+function PaymentsPanel() {
+  const { t, i18n } = useTranslation()
+  const [payments, setPayments] = useState<Payment[] | null>(null)
+
+  useEffect(() => {
+    paymentsApi
+      .list()
+      .then(setPayments)
+      .catch(() => setPayments([]))
+  }, [])
+
+  if (payments === null) return null
+  return (
+    <Panel title={t('payments.account.title')}>
+      {payments.length === 0 ? (
+        <p className="text-sm text-slate-600 dark:text-slate-400">{t('payments.account.none')}</p>
+      ) : (
+        <ul className="divide-y divide-slate-200 text-sm dark:divide-slate-800">
+          {payments.map((payment) => (
+            <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span>
+                {formatDate(payment.created_at, i18n.language)} · {localName(payment.plan, i18n.language)} ·{' '}
+                {formatPrice(payment.amount, i18n.language, t)}
+              </span>
+              <span className="flex items-center gap-3">
+                <PaymentStatusBadge payment={payment} />
+                <Link to={`/payments/${payment.id}`} className="text-indigo-600 underline dark:text-indigo-300">
+                  {t('payments.account.open')}
+                </Link>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </Panel>
   )
 }
@@ -222,6 +262,7 @@ export function AccountPage() {
       {params.get('welcome') ? <Notice kind="info">{t('auth.account.welcome')}</Notice> : null}
       <EmailPanel user={user} />
       <PlanPanel />
+      <PaymentsPanel />
       <ProfilePanel key={user.id} user={user} />
       <PasswordPanel />
     </div>

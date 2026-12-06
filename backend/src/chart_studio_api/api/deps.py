@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from chart_studio_api.config import Settings, get_settings
 from chart_studio_api.db.engine import get_session
-from chart_studio_api.db.models import AuthSession, User
+from chart_studio_api.db.models import AuthSession, User, UserRole
 from chart_studio_api.services import access, accounts
 
 DbSession = Annotated[Session, Depends(get_session)]
@@ -43,6 +43,15 @@ def get_current_user(session: CurrentSession) -> User:
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def require_admin(user: CurrentUser) -> User:
+    if user.role is not UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="This page is for admins.")
+    return user
+
+
+AdminUser = Annotated[User, Depends(require_admin)]
 
 
 def set_session_cookie(response: Response, token: str, settings: Settings) -> None:

@@ -14,6 +14,10 @@ export function formatCount(value: number, language: string): string {
   return numberFormat(language).format(value)
 }
 
+export function formatRials(rials: number, language: string, t: TFunction): string {
+  return `${numberFormat(language).format(rials)} ${t('access.currency.rial')}`
+}
+
 export function formatPeriod(days: number, language: string, t: TFunction): string {
   if (days === 365) return t('access.period.year')
   if (days % 30 === 0) {
@@ -34,4 +38,11 @@ export function formatStorage(megabytes: number, language: string, t: TFunction)
 
 export function formatDate(iso: string, language: string): string {
   return new Date(iso).toLocaleDateString(language === 'fa' ? 'fa-IR' : 'en-GB')
+}
+
+export function formatDateTime(iso: string, language: string): string {
+  return new Date(iso).toLocaleString(language === 'fa' ? 'fa-IR' : 'en-GB', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
 }

@@ -94,3 +94,16 @@ it('changes only the page language when nobody is signed in', () => {
   expect(document.documentElement.dir).toBe('rtl')
   expect(fetchMock.mock.calls.every(([url]) => url === '/health')).toBe(true)
 })
+
+it('shows the admin page to admins only', () => {
+  stubApi({ 'GET /health': () => jsonResponse({ status: 'ok' }) })
+  useAuthStore.setState({ user: { ...USER, role: 'admin' }, status: 'signed-in' })
+  const { unmount } = renderHeader()
+
+  expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin/payments')
+
+  unmount()
+  useAuthStore.setState({ user: USER, status: 'signed-in' })
+  renderHeader()
+  expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
+})

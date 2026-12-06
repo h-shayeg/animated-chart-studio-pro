@@ -1,10 +1,11 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import type { PlanCatalog } from '../access/api'
 import { useAccessStore } from '../access/store'
+import { useAuthStore } from '../auth/store'
 import i18n, { applyLanguage } from '../i18n'
-import { jsonResponse, renderPage, stubApi } from '../test-utils'
+import { USER, jsonResponse, renderPage, sentBody, stubApi } from '../test-utils'
 import { PricingPage } from './PricingPage'
 
 const CATALOG: PlanCatalog = {
@@ -34,10 +35,12 @@ const CATALOG: PlanCatalog = {
     { code: 'raman', name_en: 'Raman spectroscopy', name_fa: 'طیف‌سنجی رامان' },
     { code: 'ftir', name_en: 'Infrared spectroscopy (FTIR)', name_fa: 'طیف‌سنجی فروسرخ (FTIR)' },
   ],
+  payments_open: false,
 }
 
 beforeEach(() => {
   useAccessStore.setState({ access: null, status: 'unknown' })
+  useAuthStore.setState({ user: null, status: 'anonymous' })
 })
 
 afterEach(async () => {
@@ -68,7 +71,8 @@ it('says that prices come soon, and that buying is not open yet', async () => {
   const pro = await screen.findByRole('article', { name: 'Professional' })
 
   expect(within(pro).getByText('Prices will be announced soon.')).toBeInTheDocument()
-  expect(within(pro).getByRole('button', { name: 'Buy' })).toBeDisabled()
+  expect(within(pro).getByText('Online payment opens soon.')).toBeInTheDocument()
+  expect(within(pro).queryByRole('button', { name: 'Buy' })).not.toBeInTheDocument()
 })
 
 it('shows the prices in tomans and Persian, and marks the plan the user has', async () => {
@@ -110,4 +114,62 @@ it('marks the tools that are not built yet as coming soon', async () => {
     'Infrared spectroscopy (FTIR)coming soon',
   )
   expect(within(pro).getByText('Raman spectroscopy')).not.toHaveTextContent('coming soon')
+})
+
+function onSale(): PlanCatalog {
+  const catalog = structuredClone(CATALOG)
+  catalog.payments_open = true
+  catalog.plans[1]!.prices = [{ id: 'p30', period_days: 30, amount: 5_000_000, currency: 'IRR' }]
+  return catalog
+}
+
+it('asks someone without an account to sign in to buy', async () => {
+  stubApi({ 'GET /api/v1/plans': () => jsonResponse(onSale()) })
+  renderPage(<PricingPage />, '/pricing')
+
+  const pro = await screen.findByRole('article', { name: 'Professional' })
+
+  expect(within(pro).getByRole('link', { name: 'Sign in to buy' })).toHaveAttribute(
+    'href',
+    '/signin?next=/pricing',
+  )
+})
+
+it('asks for a confirmed email address before buying', async () => {
+  useAuthStore.setState({ user: USER, status: 'signed-in' })
+  const fetchMock = stubApi({ 'GET /api/v1/plans': () => jsonResponse(onSale()) })
+  renderPage(<PricingPage />, '/pricing')
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Buy' }))
+
+  expect(screen.getByRole('alert')).toHaveTextContent('Confirm your email address before buying.')
+  expect(screen.getByRole('link', { name: 'Go to your account' })).toHaveAttribute('href', '/account')
+  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/v1/plans'])
+})
+
+it('opens a card transfer and goes to its page', async () => {
+  useAuthStore.setState({ user: { ...USER, email_verified: true }, status: 'signed-in' })
+  const fetchMock = stubApi({
+    'GET /api/v1/plans': () => jsonResponse(onSale()),
+    'POST /api/v1/payments': () => jsonResponse({ id: 'pay-1' }, 201),
+  })
+  renderPage(<PricingPage />, '/pricing')
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Buy' }))
+
+  expect(await screen.findByTestId('location')).toHaveTextContent('/payments/pay-1')
+  expect(sentBody(fetchMock, 'POST /api/v1/payments')).toEqual({ price_id: 'p30' })
+})
+
+it('says when three payments are already waiting', async () => {
+  useAuthStore.setState({ user: { ...USER, email_verified: true }, status: 'signed-in' })
+  stubApi({
+    'GET /api/v1/plans': () => jsonResponse(onSale()),
+    'POST /api/v1/payments': () => jsonResponse({ detail: 'You already have 3' }, 409),
+  })
+  renderPage(<PricingPage />, '/pricing')
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Buy' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('You already have three payments waiting.')
 })

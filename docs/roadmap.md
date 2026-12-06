@@ -15,8 +15,8 @@ Raman paid. After that, each new tool is released as a minor version (2.1, 2.2 .
 | 1 | **Database layer and data model.** PostgreSQL in Docker, SQLAlchemy models of every table, Alembic migrations, the plans and features to start with, the readiness check, and these documents. | Done |
 | 2 | **Accounts.** Sign up, sign in and out with a secure cookie session, email confirmation, a forgotten password, the account menu and pages in English and Persian. | Done |
 | 3 | **Plans and access.** The service that says what a user may use, the check on every paid endpoint (Raman becomes paid), locked tabs with an upgrade prompt, the pricing page, and the `chart-studio-admin` command to give plans by hand. | Done |
-| 4 | **Payments.** The gateway interface and the first gateway (sandbox first), checkout and verification without double counting, subscription periods, the billing page and receipts. | Next |
-| 5 | **Saved work.** Projects, saving files and analyses, opening them again, history, the limits of each plan, and the file store. | Planned |
+| 4 | **Payments.** Card-to-card transfers with a unique amount ([ADR 0004](adr/0004-card-transfer-payments.md)), "I have paid", confirmation by an admin on `/admin/payments` or the command line, subscription periods, emails to buyer and owner, prices set by command, and the payments on the account page. | Done |
+| 5 | **Saved work.** Projects, saving files and analyses, opening them again, history, the limits of each plan, and the file store. | Next |
 | 6 | **Admin and operations.** Admin pages for users, plans and prices, subscriptions and payments (with refunds), the audit log, reminders before a period ends, rate limits, security headers and structured logs. | Planned |
 | 7 | **Production and launch.** The server, HTTPS, secrets, database backups, automatic deployment, the terms, privacy and refund pages, and the 2.0.0 release. | Planned |
 
@@ -38,7 +38,11 @@ Raman paid. After that, each new tool is released as a minor version (2.1, 2.2 .
 
 The order of steps 9 to 18 can change if one tool is needed sooner.
 
-**Optional, when needed:** reading the vendor formats `.xrdml`, `.brml` and `.raw`.
+**Optional, when needed:**
+
+- A payment gateway (ZarinPal, Zibal or another) as a second way to pay, once the site has an
+  eNamad. It reuses `payments.confirm`, so the rest does not change.
+- Reading the vendor formats `.xrdml`, `.brml` and `.raw`.
 
 ## What every step includes
 

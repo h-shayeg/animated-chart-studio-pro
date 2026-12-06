@@ -20,6 +20,7 @@ from sqlalchemy import (
     Table,
     UniqueConstraint,
     Uuid,
+    text,
     true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -49,9 +50,18 @@ class SubscriptionSource(StrEnum):
 class PaymentStatus(StrEnum):
     PENDING = "pending"
     PAID = "paid"
+    # The money did not arrive (an admin said so), or the gateway refused the payment.
     FAILED = "failed"
+    # The buyer gave up before paying.
     CANCELED = "canceled"
+    # A card transfer that was not confirmed in time; its amount can be given out again.
+    EXPIRED = "expired"
     REFUNDED = "refunded"
+
+
+# A payment by card-to-card transfer, confirmed by an admin; see
+# docs/adr/0004-card-transfer-payments.md.
+CARD_TRANSFER = "card_transfer"
 
 
 plan_features = Table(
@@ -146,16 +156,27 @@ class Subscription(UUIDPrimaryKey, Timestamps, Base):
 
 
 class Payment(UUIDPrimaryKey, Timestamps, Base):
-    """One attempt to pay through a gateway, kept for good as a financial record.
+    """One attempt to pay, kept for good as a financial record.
 
-    The amount is copied from the price when the payment starts, so a later change of price does
-    not change what was paid. A user with payments cannot be deleted; the account is switched off.
+    For a card transfer, the amount is the price plus a few tomans that make it unique among the
+    open transfers, so the deposit on the bank statement shows which payment it is. The amount is
+    fixed when the payment starts, so a later change of price does not change what was paid. A
+    user with payments cannot be deleted; the account is switched off.
     """
 
     __tablename__ = "payments"
     __table_args__ = (
         UniqueConstraint("provider", "authority"),
         CheckConstraint("amount > 0", name="amount_positive"),
+        # No two open card transfers may ask for the same amount, even when two buyers start at
+        # the same moment.
+        Index(
+            "ix_payments_open_transfer_amount",
+            "amount",
+            unique=True,
+            postgresql_where=text(f"status = 'pending' AND provider = '{CARD_TRANSFER}'"),
+            sqlite_where=text(f"status = 'pending' AND provider = '{CARD_TRANSFER}'"),
+        ),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -182,6 +203,12 @@ class Payment(UUIDPrimaryKey, Timestamps, Base):
     # What the gateway answered, kept to settle disputes.
     provider_payload: Mapped[dict[str, Any] | None]
     paid_at: Mapped[datetime | None]
+    # Until when a card transfer's amount is held for this payment.
+    expires_at: Mapped[datetime | None]
+    # When the buyer said the money was sent, and the last four digits of the card it came from,
+    # to help match the deposit.
+    claimed_at: Mapped[datetime | None]
+    sender_card_last4: Mapped[str | None] = mapped_column(String(4))
 
     user: Mapped[User] = relationship()
     price: Mapped[PlanPrice] = relationship()

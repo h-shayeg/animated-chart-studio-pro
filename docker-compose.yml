@@ -35,6 +35,12 @@ services:
       # (docker compose logs backend) until an SMTP server is set; see the README.
       CHART_STUDIO_PUBLIC_URL: http://localhost:${FRONTEND_PORT:-8080}
       CHART_STUDIO_MAIL_BACKEND: ${CHART_STUDIO_MAIL_BACKEND:-console}
+      # The card buyers transfer to. Buying stays closed until the number and the name are set,
+      # in a .env file next to this one (never in the code). See the README, "Selling".
+      CHART_STUDIO_CARD_NUMBER: ${CHART_STUDIO_CARD_NUMBER:-}
+      CHART_STUDIO_CARD_HOLDER: ${CHART_STUDIO_CARD_HOLDER:-}
+      CHART_STUDIO_CARD_BANK: ${CHART_STUDIO_CARD_BANK:-}
+      CHART_STUDIO_ADMIN_EMAIL: ${CHART_STUDIO_ADMIN_EMAIL:-}
 
   frontend:
     build:

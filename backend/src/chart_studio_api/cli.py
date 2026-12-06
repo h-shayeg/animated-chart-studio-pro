@@ -1,11 +1,18 @@
-"""chart-studio-admin: account and plan chores from the command line.
+"""chart-studio-admin: account, plan, price and payment chores from the command line.
 
     chart-studio-admin show EMAIL                     what the account may use
     chart-studio-admin grant EMAIL PLAN --days 30     add a period of a plan
     chart-studio-admin revoke EMAIL PLAN              take back the periods of a plan
     chart-studio-admin role EMAIL admin|user          make an account an admin, or not
 
-In Docker: docker compose exec backend chart-studio-admin show hadi@example.com
+    chart-studio-admin price list                     the prices of every plan
+    chart-studio-admin price set PLAN DAYS TOMAN      sell DAYS days of PLAN for TOMAN tomans
+    chart-studio-admin price off PLAN DAYS            stop selling that price
+
+    chart-studio-admin payments                       the card transfers waiting for a look
+    chart-studio-admin confirm RIALS [--reference X]  the transfer of RIALS rials has arrived
+
+In Docker: docker compose exec backend chart-studio-admin payments
 Every change is written to the audit log.
 """
 
@@ -14,11 +21,21 @@ import sys
 from collections.abc import Sequence
 from typing import TextIO
 
-from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
 
 from chart_studio_api.db.engine import get_engine
-from chart_studio_api.db.models import AuditEvent, Plan, SubscriptionSource, User, UserRole
-from chart_studio_api.services import access, accounts
+from chart_studio_api.db.models import (
+    AuditEvent,
+    Plan,
+    PlanPrice,
+    SubscriptionSource,
+    User,
+    UserRole,
+)
+from chart_studio_api.services import access, accounts, payments
+
+RIALS_PER_TOMAN = payments.RIALS_PER_TOMAN
 
 
 class CommandError(Exception):
@@ -27,7 +44,8 @@ class CommandError(Exception):
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="chart-studio-admin", description="Account and plan chores for Animated Chart Studio."
+        prog="chart-studio-admin",
+        description="Account, plan, price and payment chores for Animated Chart Studio.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
 
@@ -46,6 +64,23 @@ def _parser() -> argparse.ArgumentParser:
     role = commands.add_parser("role", help="make an account an admin, or a user again")
     role.add_argument("email")
     role.add_argument("role", choices=[member.value for member in UserRole])
+
+    price = commands.add_parser("price", help="list, set or stop the prices of plans")
+    price_commands = price.add_subparsers(dest="price_command", required=True)
+    price_commands.add_parser("list", help="the prices of every plan")
+    price_set = price_commands.add_parser("set", help="sell a period of a plan for an amount")
+    price_set.add_argument("plan")
+    price_set.add_argument("days", type=int)
+    price_set.add_argument("toman", type=int, help="the price in tomans")
+    price_off = price_commands.add_parser("off", help="stop selling a price")
+    price_off.add_argument("plan")
+    price_off.add_argument("days", type=int)
+
+    commands.add_parser("payments", help="the card transfers waiting for a look")
+
+    confirm = commands.add_parser("confirm", help="a card transfer has arrived")
+    confirm.add_argument("rials", help="the amount as the bank shows it, in rials; commas are fine")
+    confirm.add_argument("--reference", help="the bank's tracking number of the deposit")
     return parser
 
 
@@ -63,28 +98,40 @@ def _plan(db: Session, code: str) -> Plan:
     return plan
 
 
-def _audit(db: Session, action: str, user: User, details: dict[str, object]) -> None:
+def _audit(db: Session, action: str, target_type: str, target_id: str, **details: object) -> None:
     db.add(
         AuditEvent(
             action=action,
-            target_type="user",
-            target_id=str(user.id),
+            target_type=target_type,
+            target_id=target_id,
             details={"source": "command line", **details},
         )
     )
 
 
-def run(argv: Sequence[str], db: Session, out: TextIO) -> None:
-    args = _parser().parse_args(argv)
-    user = _user(db, args.email)
+def _money(rials: int) -> str:
+    return f"{rials:,} rials ({rials // RIALS_PER_TOMAN:,} toman)"
 
+
+def _show_access(db: Session, user: User, out: TextIO) -> None:
+    result = access.access_for(db, user)
+    plan_code = result.plan.code if result.plan else "none"
+    until = f" until {result.ends_at:%Y-%m-%d %H:%M} UTC" if result.ends_at else ""
+    out.write(
+        f"{user.email} ({user.role.value}): plan {plan_code}{until}; "
+        f"may use {', '.join(sorted(result.features)) or 'nothing'}\n"
+    )
+
+
+def _account_command(args: argparse.Namespace, db: Session, out: TextIO) -> None:
+    user = _user(db, args.email)
     if args.command == "grant":
         plan = _plan(db, args.plan)
         try:
             period = access.grant(db, user, plan, days=args.days, source=SubscriptionSource.ADMIN)
         except access.AccessError as exc:
             raise CommandError(str(exc)) from exc
-        _audit(db, "subscription.granted", user, {"plan": plan.code, "days": args.days})
+        _audit(db, "subscription.granted", "user", str(user.id), plan=plan.code, days=args.days)
         db.commit()
         out.write(
             f"{user.email}: {plan.code} from {period.starts_at:%Y-%m-%d %H:%M} "
@@ -93,22 +140,100 @@ def run(argv: Sequence[str], db: Session, out: TextIO) -> None:
     elif args.command == "revoke":
         plan = _plan(db, args.plan)
         taken = access.revoke(db, user, plan)
-        _audit(db, "subscription.revoked", user, {"plan": plan.code, "periods": taken})
+        _audit(db, "subscription.revoked", "user", str(user.id), plan=plan.code, periods=taken)
         db.commit()
         out.write(f"{user.email}: {taken} period(s) of {plan.code} taken back\n")
     elif args.command == "role":
         user.role = UserRole(args.role)
-        _audit(db, "user.role_changed", user, {"role": args.role})
+        _audit(db, "user.role_changed", "user", str(user.id), role=args.role)
         db.commit()
         out.write(f"{user.email}: role is now {args.role}\n")
+    _show_access(db, user, out)
 
-    result = access.access_for(db, user)
-    plan_code = result.plan.code if result.plan else "none"
-    until = f" until {result.ends_at:%Y-%m-%d %H:%M} UTC" if result.ends_at else ""
-    out.write(
-        f"{user.email} ({user.role.value}): plan {plan_code}{until}; "
-        f"may use {', '.join(sorted(result.features)) or 'nothing'}\n"
-    )
+
+def _price_command(args: argparse.Namespace, db: Session, out: TextIO) -> None:
+    if args.price_command in ("set", "off"):
+        plan = _plan(db, args.plan)
+        if args.days <= 0:
+            raise CommandError("A period must be at least one day long.")
+        price = db.scalars(
+            select(PlanPrice).where(
+                PlanPrice.plan_id == plan.id, PlanPrice.period_days == args.days
+            )
+        ).one_or_none()
+        if args.price_command == "set":
+            if args.toman <= 0:
+                raise CommandError("A price must be more than nothing.")
+            amount = args.toman * RIALS_PER_TOMAN
+            if price is None:
+                price = PlanPrice(plan=plan, period_days=args.days, amount=amount)
+                db.add(price)
+            price.amount = amount
+            price.is_active = True
+            _audit(db, "price.set", "plan", plan.code, days=args.days, amount=amount)
+        else:
+            if price is None:
+                raise CommandError(f"{plan.code} has no price for {args.days} days.")
+            price.is_active = False
+            _audit(db, "price.off", "plan", plan.code, days=args.days)
+        db.commit()
+
+    plans = db.scalars(
+        select(Plan).order_by(Plan.sort_order).options(selectinload(Plan.prices))
+    ).all()
+    for plan in plans:
+        prices = sorted(plan.prices, key=lambda item: item.period_days)
+        out.write(f"{plan.code} ({plan.name_en}):{'' if prices else ' no prices'}\n")
+        for item in prices:
+            state = "on sale" if item.is_active else "off"
+            out.write(f"  {item.period_days} days: {_money(item.amount)}, {state}\n")
+
+
+def _payments_command(db: Session, out: TextIO) -> None:
+    found = payments.waiting(db)
+    db.commit()
+    if not found:
+        out.write("No card transfers are waiting.\n")
+    for payment in found:
+        claimed = (
+            f"says sent {payment.claimed_at:%Y-%m-%d %H:%M} UTC"
+            f" from a card ending {payment.sender_card_last4 or '????'}"
+            if payment.claimed_at
+            else "not sent yet"
+        )
+        out.write(
+            f"{_money(payment.amount)}  {payment.user.email}  {payment.price.plan.code} "
+            f"{payment.price.period_days} days  {claimed}\n"
+        )
+
+
+def _confirm_command(args: argparse.Namespace, db: Session, out: TextIO) -> None:
+    digits = args.rials.replace(",", "").replace("٬", "").strip()
+    if not digits.isdigit():
+        raise CommandError(f"{args.rials} is not an amount in rials.")
+    found = payments.find_by_amount(db, int(digits))
+    if not found:
+        raise CommandError(f"No card transfer asked for {_money(int(digits))} in the last days.")
+    payment = found[0]
+    try:
+        payments.confirm(db, payment, actor=None, reference=args.reference)
+    except payments.PaymentError as exc:
+        raise CommandError(str(exc)) from exc
+    db.commit()
+    out.write(f"Confirmed {_money(payment.amount)} from {payment.user.email}.\n")
+    _show_access(db, payment.user, out)
+
+
+def run(argv: Sequence[str], db: Session, out: TextIO) -> None:
+    args = _parser().parse_args(argv)
+    if args.command == "price":
+        _price_command(args, db, out)
+    elif args.command == "payments":
+        _payments_command(db, out)
+    elif args.command == "confirm":
+        _confirm_command(args, db, out)
+    else:
+        _account_command(args, db, out)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

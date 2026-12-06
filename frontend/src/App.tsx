@@ -5,7 +5,9 @@ import { useAccessStore } from './access/store'
 import { useAuthStore } from './auth/store'
 import { Header } from './components/Header'
 import { AccountPage } from './pages/AccountPage'
+import { AdminPaymentsPage } from './pages/AdminPaymentsPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
+import { PaymentPage } from './pages/PaymentPage'
 import { PricingPage } from './pages/PricingPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { SignInPage } from './pages/SignInPage'
@@ -40,6 +42,8 @@ export default function App() {
         <Route path="verify-email" element={<VerifyEmailPage />} />
         <Route path="account" element={<AccountPage />} />
         <Route path="pricing" element={<PricingPage />} />
+        <Route path="payments/:id" element={<PaymentPage />} />
+        <Route path="admin/payments" element={<AdminPaymentsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>

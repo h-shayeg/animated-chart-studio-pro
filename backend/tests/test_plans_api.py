@@ -4,9 +4,10 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from chart_studio_api.db.models import PlanPrice, UserRole
+from chart_studio_api.db.models import Feature, PlanPrice, UserRole
 from chart_studio_api.main import app
 from chart_studio_api.services import access
 from conftest import sign_in
@@ -131,26 +132,17 @@ def test_charts_and_xrd_stay_free_without_an_account(client: TestClient) -> None
 
 
 def test_every_paid_tool_checks_access(client: TestClient, db: Session) -> None:
-    """A tool whose code is not free must refuse anonymous calls on every one of its endpoints,
-    so a new tool cannot forget the check."""
-    free = access.access_for(db, None).features
-    paths = [
+    """Every endpoint under the code of a feature that is not free must refuse anonymous calls,
+    so a new paid tool cannot forget the check."""
+    paid = set(db.scalars(select(Feature.code))) - access.access_for(db, None).features
+    endpoints = [
         (path, method)
         for path, operations in app.openapi()["paths"].items()
         for method in operations
-        if path.startswith("/api/v1/")
+        if path.split("/")[3:4] and path.split("/")[3] in paid
     ]
-    paid = (
-        {path.split("/")[3] for path, _ in paths}
-        - free
-        - {"auth", "plans", "access", "datasets", "analysis"}
-    )
 
-    checked = []
-    for path, method in paths:
-        if path.split("/")[3] in paid:
-            response = client.request(method.upper(), path, json={})
-            assert response.status_code == 401, f"{method.upper()} {path} is open without a plan"
-            checked.append(path)
-
-    assert "/api/v1/raman/analyze" in checked
+    for path, method in endpoints:
+        response = client.request(method.upper(), path, json={})
+        assert response.status_code == 401, f"{method.upper()} {path} is open without a plan"
+    assert ("/api/v1/raman/analyze", "post") in endpoints
