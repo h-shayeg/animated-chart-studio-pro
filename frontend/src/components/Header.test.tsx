@@ -29,6 +29,7 @@ it('offers to sign in or up when nobody is signed in', () => {
   stubApi({ 'GET /health': () => jsonResponse({ status: 'ok' }) })
   renderHeader()
 
+  expect(screen.getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/pricing')
   expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/signin')
   expect(screen.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/signup')
 })

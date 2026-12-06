@@ -150,6 +150,9 @@ export function Header() {
         <BackendBadge />
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        <Link to="/pricing" className={BUTTON_CLASS}>
+          {t('access.nav.plans')}
+        </Link>
         <AccountMenu />
         <LanguageToggle />
         <ThemeToggle />

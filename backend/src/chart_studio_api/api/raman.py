@@ -1,7 +1,8 @@
 """Endpoints for Raman spectra."""
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
+from chart_studio_api.api.deps import require_feature
 from chart_studio_api.schemas import (
     RamanIdentifyRequest,
     RamanIdentifyResult,
@@ -11,7 +12,10 @@ from chart_studio_api.schemas import (
 from chart_studio_api.services.raman import RamanError, analyze
 from chart_studio_api.services.raman_identify import IdentifyError, identify
 
-router = APIRouter(prefix="/api/v1/raman", tags=["raman"])
+# A paid tool: every endpoint needs a plan with the "raman" feature.
+router = APIRouter(
+    prefix="/api/v1/raman", tags=["raman"], dependencies=[Depends(require_feature("raman"))]
+)
 
 
 @router.post("/analyze")

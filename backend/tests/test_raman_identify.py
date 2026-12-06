@@ -3,11 +3,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from chart_studio_api.main import app
 from chart_studio_api.schemas import RamanIdentifyPeak, RamanIdentifyRequest
 from chart_studio_api.services.raman_identify import identify, load_library
-
-client = TestClient(app)
 
 URL = "/api/v1/raman/identify"
 
@@ -81,25 +78,27 @@ def test_peaks_outside_the_tolerance_do_not_match():
     assert identify(request(shifted, tolerance=5)).materials == []
 
 
-def test_endpoint_matches_and_checks_the_range():
+@pytest.mark.db
+def test_endpoint_matches_and_checks_the_range(pro_client: TestClient) -> None:
     payload = {
         "peaks": [{"position": p, "relative_intensity": i} for p, i in ANATASE],
         "shift_min": 80,
         "shift_max": 1200,
     }
-    assert client.post(URL, json=payload).json()["materials"][0]["name"] == "Anatase"
+    assert pro_client.post(URL, json=payload).json()["materials"][0]["name"] == "Anatase"
 
-    response = client.post(URL, json={**payload, "shift_min": 1200, "shift_max": 80})
+    response = pro_client.post(URL, json={**payload, "shift_min": 1200, "shift_max": 80})
     assert response.status_code == 422
     assert "smaller" in response.json()["detail"]
 
 
 @pytest.mark.parametrize("tolerance", [0, 60])
-def test_endpoint_checks_the_tolerance(tolerance):
+@pytest.mark.db
+def test_endpoint_checks_the_tolerance(pro_client: TestClient, tolerance):
     payload = {
         "peaks": [{"position": 520, "relative_intensity": 100}],
         "shift_min": 100,
         "shift_max": 1000,
         "tolerance": tolerance,
     }
-    assert client.post(URL, json=payload).status_code == 422
+    assert pro_client.post(URL, json=payload).status_code == 422

@@ -2,14 +2,17 @@ import { useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { TAB_IDS, type TabId } from '../spectra/tabs'
+import { LockIcon } from './LockedTool'
 
 interface RibbonTabsProps {
   active: TabId
   onChange: (id: TabId) => void
+  // Tabs of paid tools that the user's plan does not include; they show a lock.
+  locked?: ReadonlySet<TabId>
 }
 
 // The strip of tabs along the top, like the tabs of Excel's ribbon.
-export function RibbonTabs({ active, onChange }: RibbonTabsProps) {
+export function RibbonTabs({ active, onChange, locked }: RibbonTabsProps) {
   const { t } = useTranslation()
   const buttons = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({})
 
@@ -49,6 +52,12 @@ export function RibbonTabs({ active, onChange }: RibbonTabsProps) {
           className="-mb-px rounded-t-lg border border-transparent px-4 py-2 text-sm font-medium whitespace-nowrap text-slate-600 transition hover:text-slate-900 aria-selected:border-slate-200 aria-selected:border-b-slate-50 aria-selected:bg-slate-50 aria-selected:text-indigo-600 dark:text-slate-400 dark:hover:text-slate-100 dark:aria-selected:border-slate-800 dark:aria-selected:border-b-slate-900 dark:aria-selected:bg-slate-900/60 dark:aria-selected:text-indigo-300"
         >
           {t(`spectra.tabs.${id}`)}
+          {locked?.has(id) ? (
+            <>
+              <LockIcon className="ms-1.5 inline size-3.5 align-[-2px] opacity-70" />
+              <span className="sr-only"> ({t('access.lockedTab')})</span>
+            </>
+          ) : null}
         </button>
       ))}
     </div>

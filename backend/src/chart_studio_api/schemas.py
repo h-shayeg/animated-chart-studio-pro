@@ -289,3 +289,48 @@ class TokenRequest(BaseModel):
 class PasswordReset(BaseModel):
     token: Token
     new_password: Password
+
+
+# Plans and access.
+
+
+class FeatureOut(BaseModel):
+    code: str
+    name_en: str
+    name_fa: str
+
+
+class PriceOut(BaseModel):
+    id: uuid.UUID
+    period_days: int
+    # In the smallest unit of the currency: rials for IRR.
+    amount: int
+    currency: str
+
+
+class PlanOut(BaseModel):
+    code: str
+    name_en: str
+    name_fa: str
+    features: list[str]
+    prices: list[PriceOut]
+    max_projects: int | None
+    max_storage_mb: int | None
+
+
+class PlansOut(BaseModel):
+    plans: list[PlanOut]
+    # Every feature with its names, in the order of the tabs.
+    features: list[FeatureOut]
+
+
+class PlanSummary(BaseModel):
+    code: str
+    name_en: str
+    name_fa: str
+
+
+class AccessOut(BaseModel):
+    plan: PlanSummary | None
+    ends_at: datetime | None
+    features: list[str]

@@ -311,7 +311,7 @@ step by step, as listed in the [roadmap](roadmap.md):
 | Step | Tables it starts to use |
 | --- | --- |
 | 2. Accounts (done) | `users`, `sessions`, `account_tokens` |
-| 3. Plans and access | `features`, `plans`, `plan_features` |
+| 3. Plans and access (done) | `features`, `plans`, `plan_features`, and `subscriptions` and `audit_events` through the admin command |
 | 4. Payments | `plan_prices`, `payments`, `subscriptions` |
 | 5. Saved work | `projects`, `datasets`, `analyses` |
 | 6. Admin and operations | `audit_events` |

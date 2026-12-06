@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 
+import { useAccessStore } from './access/store'
 import { useAuthStore } from './auth/store'
 import { Header } from './components/Header'
 import { AccountPage } from './pages/AccountPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
+import { PricingPage } from './pages/PricingPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { SignInPage } from './pages/SignInPage'
 import { SignUpPage } from './pages/SignUpPage'
@@ -18,6 +20,13 @@ export default function App() {
     void useAuthStore.getState().load()
   }, [])
 
+  // What the user may use depends on who is signed in, so it is asked again whenever that
+  // changes: signing in, signing out, or a page that changes the account.
+  const who = useAuthStore((state) => (state.status === 'unknown' ? null : (state.user?.id ?? '')))
+  useEffect(() => {
+    if (who !== null) void useAccessStore.getState().load()
+  }, [who])
+
   return (
     <div className="min-h-screen bg-linear-to-br from-slate-50 via-white to-indigo-50 text-slate-900 dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950 dark:text-slate-100">
       <Header />
@@ -30,6 +39,7 @@ export default function App() {
         <Route path="reset-password" element={<ResetPasswordPage />} />
         <Route path="verify-email" element={<VerifyEmailPage />} />
         <Route path="account" element={<AccountPage />} />
+        <Route path="pricing" element={<PricingPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>

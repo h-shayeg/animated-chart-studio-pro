@@ -82,6 +82,14 @@ and the other analyses will need a paid plan. How far that work has got is in th
 - Email confirmation and a forgotten-password link, in English or Persian.
 - Charts and XRD need no account.
 
+**Plans**
+
+- Charts and XRD are free for everyone. Raman, and every analysis tool to come, needs the
+  professional plan; its tab shows a lock and an offer to sign up or see the plans.
+- A pricing page (`/pricing`) lists the plans, what each includes and their prices once they are
+  set. Online payment comes in the next step; until then `chart-studio-admin` gives a plan by
+  hand (see [backend/README.md](backend/README.md#the-admin-command)).
+
 **Interface**
 
 - English and Persian, light and dark.
@@ -171,6 +179,10 @@ sample.
 
 ### Raman analysis
 
+Raman needs the professional plan. To try it on your own computer, sign up, then give your
+account the plan: `uv run chart-studio-admin grant you@example.com pro --days 30` in `backend/`
+(in Docker: `docker compose exec backend chart-studio-admin grant you@example.com pro --days 30`).
+
 1. Open the **Raman** tab and press **Import data**. Two synthetic spectra are in `samples/`:
    `raman-anatase-synthetic.csv` (anatase, TiO2) and `raman-carbon-synthetic.txt` (a carbon
    with D, G and 2D bands on a fluorescence background, as an instrument would write it).
@@ -211,6 +223,8 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | `GET` and `PATCH /api/v1/auth/me` | The signed-in user, and changes to the name and the language of emails. |
 | `POST /api/v1/auth/password`, `/password/forgot`, `/password/reset` | Change the password, or choose a new one from an emailed link. |
 | `POST /api/v1/auth/verify-email`, `/verify-email/resend` | Confirm the email address from its link, or send the link again. |
+| `GET /api/v1/plans` | The plans on offer, with their features and prices. |
+| `GET /api/v1/access` | What the caller may use: plan, end of the paid time and features. |
 | `POST /api/v1/datasets/parse` | Reads an uploaded file (form field `file`, optional `header=false`) and returns its columns, rows and statistical summary. |
 | `POST /api/v1/analysis/summary` | Returns the same summary for rows sent as JSON (up to 100 000 rows). |
 | `POST /api/v1/xrd/analyze` | Smooths a pattern, removes its baseline and returns the curves and the peaks. |

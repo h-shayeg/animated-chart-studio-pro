@@ -12,9 +12,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
+from chart_studio_api.config import get_settings
 from chart_studio_api.db.engine import create_db_engine, get_engine, get_session
+from chart_studio_api.db.models import Locale, SubscriptionSource, User, UserRole
 from chart_studio_api.main import app
-from chart_studio_api.services import passwords, rate_limit
+from chart_studio_api.services import access, accounts, passwords, rate_limit
 from chart_studio_api.services.mail import Email, get_mailer
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -118,3 +120,34 @@ def client(engine: Engine, db: Session, mailer: RecordingMailer) -> Iterator[Tes
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+def sign_in(
+    client: TestClient,
+    db: Session,
+    *,
+    email: str,
+    plan: str | None = None,
+    role: UserRole = UserRole.USER,
+) -> User:
+    """Makes an account, gives it `plan` for 30 days if asked, and signs `client` in to it."""
+    user = accounts.register(
+        db, email=email, password="correct horse battery", display_name=None, locale=Locale.EN
+    )
+    user.role = role
+    if plan is not None:
+        found = access.find_plan(db, plan)
+        assert found is not None
+        access.grant(db, user, found, days=30, source=SubscriptionSource.ADMIN)
+    token = accounts.start_session(db, user, days=1, user_agent=None, ip_address=None)
+    db.commit()
+    client.cookies.clear()
+    client.cookies.set(get_settings().session_cookie_name, token)
+    return user
+
+
+@pytest.fixture
+def pro_client(client: TestClient, db: Session) -> TestClient:
+    """A client signed in to an account with the professional plan."""
+    sign_in(client, db, email="pro@example.com", plan="pro")
+    return client

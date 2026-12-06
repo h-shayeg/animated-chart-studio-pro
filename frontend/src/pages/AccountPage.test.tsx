@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import { useAccessStore } from '../access/store'
 import { useAuthStore } from '../auth/store'
 import i18n, { applyLanguage } from '../i18n'
 import { USER, jsonResponse, renderPage, sentBody, stubApi } from '../test-utils'
@@ -8,6 +9,7 @@ import { AccountPage } from './AccountPage'
 
 beforeEach(() => {
   useAuthStore.setState({ user: USER, status: 'signed-in' })
+  useAccessStore.setState({ access: null, status: 'unknown' })
 })
 
 afterEach(async () => {
@@ -126,4 +128,32 @@ it('shows a message in the language the page is in now', async () => {
   await act(() => i18n.changeLanguage('fa'))
 
   expect(screen.getByRole('alert')).toHaveTextContent('رمز فعلی درست نیست.')
+})
+
+it('shows the free plan and links to the plans', () => {
+  useAccessStore.setState({
+    access: { plan: { code: 'free', name_en: 'Free', name_fa: 'رایگان' }, ends_at: null, features: [] },
+    status: 'ready',
+  })
+  renderPage(<AccountPage />, '/account')
+
+  expect(screen.getByRole('heading', { name: 'Plan' })).toBeInTheDocument()
+  expect(screen.getByText('Free')).toBeInTheDocument()
+  expect(screen.getByText(/A paid plan opens every analysis tool/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'See the plans' })).toHaveAttribute('href', '/pricing')
+})
+
+it('shows until when a paid plan is paid for', () => {
+  useAccessStore.setState({
+    access: {
+      plan: { code: 'pro', name_en: 'Professional', name_fa: 'حرفه‌ای' },
+      ends_at: '2027-01-05T08:00:00Z',
+      features: [],
+    },
+    status: 'ready',
+  })
+  renderPage(<AccountPage />, '/account')
+
+  expect(screen.getByText('Professional')).toBeInTheDocument()
+  expect(screen.getByText('Paid until 05/01/2027')).toBeInTheDocument()
 })

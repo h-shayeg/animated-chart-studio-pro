@@ -18,6 +18,9 @@ The changes of each release are written down here. The format follows
 - Accounts: sign up, sign in and out, an account page for the name, the language of emails and the password, email confirmation and a link to choose a new password, all in English and Persian. Sessions are `HttpOnly` cookies kept on the server, passwords are hashed with Argon2id, requests from other sites are refused, and signing in, signing up and asking for emails are limited.
 - Pages have their own addresses (`/signin`, `/signup`, `/account` ...), so links from emails open the right page.
 - Emails are sent through an SMTP server set in the settings, or printed in the backend's log while developing.
+- Plans and access: what each plan includes is kept in the database, `GET /api/v1/access` says what the caller may use, and paid endpoints answer 401 without an account and 403 without the plan. A paid tool's tab shows a lock and an offer to sign up or see the plans.
+- A pricing page (`/pricing`) with each plan, what it includes, its limits and its prices in tomans once they are set; tools still to come are marked "coming soon". The account page shows the plan and until when it is paid.
+- The `chart-studio-admin` command: show what an account may use, give or take back a plan, and make an account an admin. Every change goes to the audit log.
 
 ### Fixed
 
@@ -27,7 +30,7 @@ The changes of each release are written down here. The format follows
 
 - The backend container brings the database up to date before it starts the API. Docker Compose starts a PostgreSQL service, and keeps its data in the volume `db-data`.
 - CI runs the database tests a second time against PostgreSQL.
-- Raman analysis and everything else keep working without an account for now; which parts need a paid plan is decided in the next step.
+- Raman analysis needs the professional plan. Charts and XRD stay free, with or without an account.
 - The development server keeps the page's address in requests it passes to the backend.
 - SQLite connections follow the database API standard for transactions, so savepoints behave as on PostgreSQL.
 - The work goes on in a private repository and its code is proprietary. Version 1.0.0 stays public under the MIT License at https://github.com/h-shayeg/animated-chart-studio.

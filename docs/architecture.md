@@ -105,7 +105,22 @@ user; the header shows "Sign in" or the user's name from it.
 ## Free and paid parts
 
 Charts and XRD are free and work without an account. Every other analysis needs a plan that
-unlocks it ([ADR 0002](adr/0002-subscriptions-and-feature-access.md)). The rule:
+unlocks it ([ADR 0002](adr/0002-subscriptions-and-feature-access.md)). How it is built:
+
+- `services/access.py` works out what a user may use: the features of the free plan, plus those
+  of every subscription running now; an admin may use everything. Without an account it is the
+  free plan.
+- The router of a paid tool carries `Depends(require_feature("raman"))` (`api/deps.py`). It
+  answers **401** to someone without an account and **403** to a plan without the feature. A
+  test calls every endpoint of every paid tool without an account, so a new tool cannot forget it.
+- `GET /api/v1/access` tells the page what the caller may use; the page puts a lock on the other
+  tabs and shows an offer to sign up or see the plans instead of the tool.
+- `GET /api/v1/plans` lists the public plans, their features and their prices for the pricing
+  page (`/pricing`).
+- Until payments exist, `chart-studio-admin grant EMAIL pro --days 30` gives a plan by hand, and
+  writes it to the audit log.
+
+The rules behind it:
 
 - **The server decides.** Every paid endpoint checks the user's plan itself. The page hides or
   locks what a user cannot use, but that is only a convenience: a request sent by hand is
