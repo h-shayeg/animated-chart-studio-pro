@@ -12,6 +12,10 @@ statistics, and analyse X-ray diffraction (XRD) patterns and Raman spectra down 
 the material.
 The interface is in English and Persian (right to left), with a light and a dark theme.
 
+Version 2 is becoming a subscription site: the animated charts and the XRD analysis stay free,
+and the other analyses will need a paid plan. How far that work has got is in the
+[roadmap](docs/roadmap.md).
+
 ![A line chart, a bar chart and an area chart drawing themselves](docs/images/demo.gif)
 
 ## Contents
@@ -25,6 +29,7 @@ The interface is in English and Persian (right to left), with a light and a dark
 - [Settings](#settings)
 - [Project structure](#project-structure)
 - [Development](#development)
+- [Documentation](#documentation)
 - [Roadmap](#roadmap)
 - [License](#license)
 
@@ -94,13 +99,14 @@ The interface is in English and Persian (right to left), with a light and a dark
 
 ### With Docker
 
-One command builds and starts the whole app:
+One command builds and starts the whole app, with its PostgreSQL database:
 
 ~~~bash
 docker compose up --build
 ~~~
 
-Then open http://localhost:8080. The API is also on http://localhost:8000, with interactive docs
+Then open http://localhost:8080. The backend brings the database up to date each time it
+starts, and the data is kept in the Docker volume `db-data` between runs. The API is also on http://localhost:8000, with interactive docs
 at http://localhost:8000/docs. Set `FRONTEND_PORT` or `BACKEND_PORT` to use other ports.
 
 ### Without Docker
@@ -113,8 +119,12 @@ Backend, on http://localhost:8000:
 ~~~bash
 cd backend
 uv sync
+uv run alembic upgrade head
 uv run uvicorn chart_studio_api.main:app --reload
 ~~~
+
+Without Docker the database is the SQLite file `backend/chart_studio.sqlite3`, so nothing else
+has to be installed. To use PostgreSQL instead, set `CHART_STUDIO_DATABASE_URL`.
 
 Frontend, on http://localhost:5173 (it passes `/api` on to the backend):
 
@@ -189,6 +199,7 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | Method and path | What it does |
 | --- | --- |
 | `GET /health` | Says that the service is up, and its version. |
+| `GET /health/ready` | Says that the service can reach its database; 503 when it cannot. |
 | `POST /api/v1/datasets/parse` | Reads an uploaded file (form field `file`, optional `header=false`) and returns its columns, rows and statistical summary. |
 | `POST /api/v1/analysis/summary` | Returns the same summary for rows sent as JSON (up to 100 000 rows). |
 | `POST /api/v1/xrd/analyze` | Smooths a pattern, removes its baseline and returns the curves and the peaks. |
@@ -213,26 +224,29 @@ The backend reads these environment variables (or a `.env` file in `backend/`):
 | `CHART_STUDIO_MAX_UPLOAD_BYTES` | `10485760` | Largest file that is accepted, in bytes. |
 | `CHART_STUDIO_MAX_ROWS` | `50000` | Largest table that is accepted, in rows. |
 | `CHART_STUDIO_DEBUG` | `false` | FastAPI debug mode. |
+| `CHART_STUDIO_DATABASE_URL` | `sqlite:///./chart_studio.sqlite3` | The database, as a SQLAlchemy URL. Docker Compose sets it to its PostgreSQL service. |
 
-Docker Compose reads `FRONTEND_PORT` (default `8080`) and `BACKEND_PORT` (default `8000`). In
+Docker Compose reads `FRONTEND_PORT` (default `8080`), `BACKEND_PORT` (default `8000`) and
+`POSTGRES_PASSWORD` (default `chart_studio`; set a long random one on a server). In
 Docker, nginx stops uploads over 12 MB before they reach the backend; raise `client_max_body_size`
 in `frontend/nginx.conf` together with `CHART_STUDIO_MAX_UPLOAD_BYTES`.
 
 ## Project structure
 
 ~~~text
-backend/    FastAPI service: file reading, summaries, XRD and Raman analysis
+backend/    FastAPI service: file reading, summaries, XRD and Raman analysis, the database
 frontend/   React app: chart studio, summary panel, XRD and Raman workspaces; served by nginx in Docker
 samples/    Example data files
-docs/       Pictures for this page
+docs/       Architecture, database, roadmap and decision records, and the pictures for this page
 .github/    Workflows, issue and pull request templates, Dependabot
 ~~~
 
 | Part | Tools |
 | --- | --- |
 | Backend | Python 3.14, FastAPI, pandas, NumPy, SciPy, pybaselines, uv |
+| Data | PostgreSQL 18 (SQLite for development and tests), SQLAlchemy 2, Alembic |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, Apache ECharts, Zustand, i18next |
-| Quality | pytest, ruff, mypy (strict), Vitest, oxlint, Dependabot |
+| Quality | pytest, ruff, mypy (strict), Vitest, oxlint, Dependabot; the database tests also run on PostgreSQL in CI |
 
 ## Development
 
@@ -252,13 +266,20 @@ the squashed title becomes the commit message on `main`. See [CONTRIBUTING.md](C
 
 What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
+## Documentation
+
+The [docs](docs/README.md) folder describes how the app is built:
+[architecture](docs/architecture.md), [database](docs/database.md) with a diagram of every
+table, the [roadmap](docs/roadmap.md) and the [decision records](docs/adr/README.md).
+
 ## Roadmap
 
-Version 2 adds the planned spectrum tools, one at a time. Raman is done; FTIR, UV-Vis,
-photoluminescence, XPS, EDS, XAS, NMR, mass spectra, TGA and DSC, and TPD and TPR follow. They are
-listed as issues in the
-[Spectra analysis tools](https://github.com/h-shayeg/animated-chart-studio/milestones) milestone
-of the public repository.
+Version 2 comes in two milestones, described step by step in [docs/roadmap.md](docs/roadmap.md):
+
+1. **The subscription platform:** accounts, plans and access, payments, saved work, admin pages
+   and the launch as version 2.0.0, with charts and XRD free and Raman paid.
+2. **The paid analysis tools**, one at a time: FTIR, UV-Vis, photoluminescence, XPS, EDS, XAS,
+   NMR, mass spectra, TGA and DSC, and TPD and TPR.
 
 Security problems are reported to the owner directly, see [SECURITY.md](SECURITY.md).
 

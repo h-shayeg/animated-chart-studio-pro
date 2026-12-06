@@ -15,6 +15,7 @@ Backend, on http://localhost:8000:
 
     cd backend
     uv sync
+    uv run alembic upgrade head
     uv run uvicorn chart_studio_api.main:app --reload
 
 Frontend, on http://localhost:5173, in a second terminal:
@@ -55,4 +56,12 @@ From `frontend/`:
   becomes the commit message.
 - Add or update tests with a change in behaviour.
 - A text shown on the page needs an English and a Persian version.
+- A change to a database model needs a migration, and [docs/database.md](docs/database.md)
+  updated with it. A migration that is on `main` is never edited; write a new one.
+- Update the READMEs, the pages in [docs/](docs/README.md) and `CHANGELOG.md` in the same pull
+  request as the change. A choice that will be hard to undo gets a decision record in
+  [docs/adr/](docs/adr/README.md).
 - CI must pass before a pull request can be merged.
+
+The steps of version 2, and what every step must include, are in
+[docs/roadmap.md](docs/roadmap.md).

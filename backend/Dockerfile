@@ -29,11 +29,16 @@ RUN groupadd --system app && useradd --system --gid app --no-create-home app
 
 WORKDIR /app
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
+# The migrations are inside the package; this file tells Alembic where to find them.
+COPY --chown=app:app alembic.ini ./
 
 USER app
 EXPOSE 8000
 
-HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+# Healthy means the API answers and can reach its database.
+HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
 
-CMD ["uvicorn", "chart_studio_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# The database is brought up to date before the API starts. With one backend container this is
+# safe; when there are several, the migration moves to a step of its own (docs/adr/0001).
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn chart_studio_api.main:app --host 0.0.0.0 --port 8000"]

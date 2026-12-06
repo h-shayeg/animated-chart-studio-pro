@@ -1,14 +1,36 @@
 services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: chart_studio
+      POSTGRES_USER: chart_studio
+      # Good enough on your own computer. On a server, set POSTGRES_PASSWORD to a long random value.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chart_studio}
+    volumes:
+      # PostgreSQL 18 keeps its files in a folder per major version under this path.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chart_studio -d chart_studio"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # Not published on the host: only the backend talks to the database.
+
   backend:
     build:
       context: ./backend
     image: animated-chart-studio-backend
     init: true
     restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     environment:
       CHART_STUDIO_DEBUG: "false"
+      CHART_STUDIO_DATABASE_URL: postgresql+psycopg://chart_studio:${POSTGRES_PASSWORD:-chart_studio}@db:5432/chart_studio
 
   frontend:
     build:
@@ -20,3 +42,6 @@ services:
         condition: service_healthy
     ports:
       - "${FRONTEND_PORT:-8080}:8080"
+
+volumes:
+  db-data:

@@ -1,7 +1,8 @@
 # Chart Studio API
 
 The backend of [Animated Chart Studio](../README.md): a FastAPI service that reads uploaded files,
-works out their statistics and analyses X-ray diffraction (XRD) patterns and Raman spectra.
+works out their statistics and analyses X-ray diffraction (XRD) patterns and Raman spectra. It
+keeps accounts, plans, payments and saved work in a database.
 
 ## Run it
 
@@ -9,6 +10,7 @@ You need [uv](https://docs.astral.sh/uv/). It installs Python 3.14 and the packa
 
 ~~~bash
 uv sync
+uv run alembic upgrade head
 uv run uvicorn chart_studio_api.main:app --reload
 ~~~
 
@@ -21,6 +23,7 @@ http://localhost:8000/docs. To run it in Docker together with the frontend, use
 | Method and path | Input | Output |
 | --- | --- | --- |
 | `GET /health` | nothing | `status` and `version` |
+| `GET /health/ready` | nothing | `status` and `database`, or status 503 when the database cannot be reached |
 | `POST /api/v1/datasets/parse` | a form with `file` and, if wanted, `header=false` | the table: `filename`, `rows`, `columns`, `data` and `summary` |
 | `POST /api/v1/analysis/summary` | JSON `{"rows": [...]}`, up to 100 000 rows | the summary of those rows |
 | `POST /api/v1/xrd/analyze` | JSON with `two_theta`, `intensity` and settings | the smoothed, baseline and corrected curves, and the peaks |
@@ -132,6 +135,21 @@ ZrO2 and corundum, MoS2, sulfur, and minerals such as calcite, gypsum, barite an
 band has its shift in cm⁻¹ and its relative intensity, with the strongest band of a material at
 100. The values are typical ones from the literature, so the file is edited by hand.
 
+## The database
+
+The tables, their rules and a diagram of them are in [docs/database.md](../docs/database.md).
+In short:
+
+- `CHART_STUDIO_DATABASE_URL` says which database to use. Without it the app uses the SQLite file
+  `chart_studio.sqlite3` in this folder; Docker Compose points it at PostgreSQL.
+- `uv run alembic upgrade head` brings the database up to date. The Docker image runs it each
+  time the backend starts.
+- A change to a model in `db/models/` needs a migration:
+  `uv run alembic revision --autogenerate --rev-id 0003 -m "what changed"`. Read the file it
+  writes before you commit it.
+- Endpoints that need the database take a session with `Depends(get_session)` from
+  `db/engine.py`, and commit what they change.
+
 ## How files are read
 
 `.xlsx` and plain `.csv` files are read as tables with pandas. Text files from instruments (`.xy`,
@@ -151,8 +169,14 @@ src/chart_studio_api/
   api/           one module per group of endpoints
   services/      the work itself: reading files, statistics, XRD and Raman analysis and identification
   data/          the XRD and Raman reference libraries
+  db/
+    base.py      naming rules for constraints, UUID keys, UTC times and the JSON type
+    engine.py    the connection, and one session per request for the endpoints
+    models/      the tables: accounts, billing, workspace and audit
+    migrations/  the Alembic environment and the numbered migrations
+alembic.ini      tells Alembic where the migrations are
 scripts/         the builder of the reference library
-tests/           one test module per feature
+tests/           one test module per feature; test_db_* cover the database
 ~~~
 
 ## Checks
@@ -164,4 +188,11 @@ uv run mypy
 uv run pytest
 ~~~
 
-`pytest` also prints how much of the code the tests cover.
+`pytest` also prints how much of the code the tests cover. The tests use a SQLite database file
+of their own and roll back what each test writes. The tests marked `db` can also run against an
+empty PostgreSQL database, as CI does:
+
+~~~bash
+CHART_STUDIO_TEST_DATABASE_URL=postgresql+psycopg://user:password@localhost:5432/chart_studio_test \
+  uv run pytest -m db
+~~~

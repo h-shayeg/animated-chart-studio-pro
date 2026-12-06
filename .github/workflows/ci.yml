@@ -19,6 +19,21 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    services:
+      # The tests marked "db" run a second time against the database used in production.
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: chart_studio_test
+          POSTGRES_USER: chart_studio
+          POSTGRES_PASSWORD: chart_studio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U chart_studio -d chart_studio_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -44,6 +59,11 @@ jobs:
       - name: Test
         run: uv run pytest
 
+      - name: Test the database code against PostgreSQL
+        env:
+          CHART_STUDIO_TEST_DATABASE_URL: postgresql+psycopg://chart_studio:chart_studio@localhost:5432/chart_studio_test
+        run: uv run pytest -m db --no-cov
+
   docker:
     name: Docker build
     runs-on: ubuntu-latest
@@ -59,8 +79,9 @@ jobs:
 
       - name: Smoke test
         run: |
-          # The backend on its own port.
+          # The backend on its own port, and its database.
           curl -fsS http://localhost:8000/health
+          curl -fsS http://localhost:8000/health/ready
           # The page, and the backend reached through the frontend.
           curl -fsS -o page.html http://localhost:8080/
           grep -q '<div id="root">' page.html

@@ -21,7 +21,9 @@ body:
       options:
         - Chart studio
         - XRD analysis
+        - Raman analysis
         - Another spectrum type
+        - Accounts, plans and payments
         - Backend API
         - GitHub and tooling
         - Other
