@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Respon
 
 from chart_studio_api.api.datasets import read_upload
 from chart_studio_api.api.deps import AppSettings, CurrentUser, DbSession
+from chart_studio_api.api.limits import SAVE_PER_USER, per_user
 from chart_studio_api.db.models import Analysis, Dataset, Project
 from chart_studio_api.schemas import (
     AnalysisCreate,
@@ -36,6 +37,9 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1", tags=["saved work"])
 
+# Counted against the plan's limits of how often work may be saved.
+SAVES = [Depends(per_user(SAVE_PER_USER))]
+
 Store = Annotated[FileStore, Depends(get_file_store)]
 
 # The HTTP status of each refusal.
@@ -48,7 +52,7 @@ STATUS: dict[type[workspace.WorkspaceError], int] = {
     workspace.UnknownTool: 422,
     workspace.DatasetElsewhere: 422,
 }
-REFUSALS: dict[int | str, dict[str, Any]] = {status: {} for status in (403, 404, 413, 422)}
+REFUSALS: dict[int | str, dict[str, Any]] = {status: {} for status in (403, 404, 413, 422, 429)}
 
 
 def refuse(error: workspace.WorkspaceError) -> HTTPException:
@@ -144,7 +148,7 @@ def list_projects(user: CurrentUser, db: DbSession) -> list[ProjectOut]:
     return [project_out(row) for row in workspace.projects(db, user)]
 
 
-@router.post("/projects", status_code=201, responses=REFUSALS)
+@router.post("/projects", status_code=201, responses=REFUSALS, dependencies=SAVES)
 def create_project(body: ProjectCreate, user: CurrentUser, db: DbSession) -> ProjectOut:
     try:
         project = workspace.create_project(db, user, name=body.name, description=body.description)
@@ -172,7 +176,7 @@ def get_project(project_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Proj
     )
 
 
-@router.patch("/projects/{project_id}", responses=REFUSALS)
+@router.patch("/projects/{project_id}", responses=REFUSALS, dependencies=SAVES)
 def update_project(
     project_id: uuid.UUID, body: ProjectUpdate, user: CurrentUser, db: DbSession
 ) -> ProjectOut:
@@ -196,7 +200,9 @@ def delete_project(project_id: uuid.UUID, user: CurrentUser, db: DbSession, stor
 # Saved files.
 
 
-@router.post("/projects/{project_id}/datasets", status_code=201, responses=REFUSALS)
+@router.post(
+    "/projects/{project_id}/datasets", status_code=201, responses=REFUSALS, dependencies=SAVES
+)
 def upload_dataset(
     project_id: uuid.UUID,
     file: Annotated[UploadFile, File()],
@@ -293,7 +299,9 @@ def delete_dataset(dataset_id: uuid.UUID, user: CurrentUser, db: DbSession, stor
 # Saved analyses.
 
 
-@router.post("/projects/{project_id}/analyses", status_code=201, responses=REFUSALS)
+@router.post(
+    "/projects/{project_id}/analyses", status_code=201, responses=REFUSALS, dependencies=SAVES
+)
 def save_analysis(
     project_id: uuid.UUID,
     body: AnalysisCreate,
@@ -347,7 +355,7 @@ def get_analysis(analysis_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Sa
     )
 
 
-@router.patch("/analyses/{analysis_id}", responses=REFUSALS)
+@router.patch("/analyses/{analysis_id}", responses=REFUSALS, dependencies=SAVES)
 def update_analysis(
     analysis_id: uuid.UUID,
     body: AnalysisUpdate,

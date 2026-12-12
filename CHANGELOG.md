@@ -29,13 +29,24 @@ The changes of each release are written down here. The format follows
 - The limits of each plan on saved work: the free plan keeps 3 projects and 50 MB, the professional plan any number of projects and 2 GB. Nothing is deleted when a plan ends. The account page shows the room used.
 - A file store for saved files, in a folder on the server (the Docker volume `files`), and `chart-studio-admin storage` to see what is stored and remove files left behind; `chart-studio-admin show` now prints an account's saved work too.
 - The saved-work endpoints say what kind of refusal it was (`{"detail": {"code": ..., "message": ...}}`), so the page explains it in its own language.
+- An admin area at `/admin` with tabs for payments, accounts, plans and prices, and the audit log. Admins find accounts, give or take back a plan, make another admin, switch an account off and on, set and stop prices, and read who changed what, when and from where.
+- Refunds: an admin marks a paid payment refunded with a reason; the rest of its period is taken back, later periods move earlier, and the buyer is emailed.
+- Email reminders a few days before the last paid period of a plan ends, sent by `chart-studio-admin remind` (run once a day).
+- Limits on reading files, running analyses, saving work and opening payments, with 429 and `Retry-After` over a limit.
+- Security headers on every answer of the API, and a Content-Security-Policy and other security headers on the page.
+- A request id on every answer (`X-Request-ID`) and one log line per request; JSON logs in Docker.
+- `/health/ready` and `chart-studio-admin` say when the database needs `alembic upgrade head`.
 
 ### Fixed
 
+- A test of the week an amount stays taken depended on the day it ran; a card transfer now records its creation on the same clock as the rest of the payment.
 - The list of other candidate materials in the XRD results used the Persian comma in English too.
 
 ### Changed
 
+- The `subscriptions` table records when its owner was reminded (migration `0005`).
+- Behind nginx, the backend sees each visitor's own address (`--proxy-headers`), so limits per address count visitors one by one.
+- The admin command's account and price commands use the same code as the admin pages.
 - The `analyses` table keeps the size of each saved analysis (migration `0004`).
 - The backend container brings the database up to date before it starts the API. Docker Compose starts a PostgreSQL service, and keeps its data in the volume `db-data`.
 - CI runs the database tests a second time against PostgreSQL.

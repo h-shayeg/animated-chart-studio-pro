@@ -120,7 +120,7 @@ function AccountMenu() {
         {t('projects.nav.projects')}
       </Link>
       {user.role === 'admin' ? (
-        <Link to="/admin/payments" className={BUTTON_CLASS}>
+        <Link to="/admin" className={BUTTON_CLASS}>
           {t('payments.nav.admin')}
         </Link>
       ) : null}

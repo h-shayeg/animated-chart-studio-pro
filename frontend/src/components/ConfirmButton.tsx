@@ -5,8 +5,10 @@ interface ConfirmButtonProps {
   label: string
   // The question asked before the action, such as "Delete this file?".
   question: string
-  onConfirm: () => void | Promise<void>
+  onConfirm: () => void | Promise<unknown>
   disabled?: boolean
+  // The text of the button that confirms; "Yes, delete" by default.
+  confirmLabel?: string
 }
 
 const BUTTON =
@@ -18,6 +20,7 @@ export function ConfirmButton({
   question,
   onConfirm,
   disabled = false,
+  confirmLabel,
 }: ConfirmButtonProps) {
   const { t } = useTranslation()
   const [asking, setAsking] = useState(false)
@@ -50,7 +53,7 @@ export function ConfirmButton({
         }}
         className={`${BUTTON} border-rose-500 bg-rose-600 text-white`}
       >
-        {t('projects.actions.confirmDelete')}
+        {confirmLabel ?? t('projects.actions.confirmDelete')}
       </button>
       <button type="button" disabled={busy} onClick={() => setAsking(false)} className={BUTTON}>
         {t('projects.actions.cancel')}

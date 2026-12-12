@@ -41,9 +41,19 @@ http://localhost:8000/docs. To run it in Docker together with the frontend, use
 | `GET /api/v1/payments/{id}` | the cookie | one of the user's payments |
 | `POST /api/v1/payments/{id}/claim` | JSON `sender_card_last4`, if wanted | the payment; the buyer says the money is sent, and the admin is emailed |
 | `POST /api/v1/payments/{id}/cancel` | the cookie | the payment, cancelled |
-| `GET /api/v1/admin/payments` | an admin's cookie; `?amount=` in rials, if wanted | the transfers waiting, or those that asked for that amount in the last 7 days |
+| `GET /api/v1/admin/payments` | an admin's cookie; `?amount=` in rials or `?status=`, if wanted | the transfers waiting; those that asked for that amount in the last 7 days; or the latest 50 with that status |
 | `POST /api/v1/admin/payments/{id}/confirm` | JSON `reference`, if wanted | the payment, paid; the period is added and the buyer is emailed |
 | `POST /api/v1/admin/payments/{id}/reject` | an admin's cookie | the payment, turned down |
+| `POST /api/v1/admin/payments/{id}/refund` | JSON `reason`, if wanted | the payment, refunded; its period is taken back, later ones move earlier, and the buyer is emailed; 409 if it is not paid |
+| `GET /api/v1/admin/users` | `?q=` part of an address or name, `?offset=`, `?limit=` (25) | `items` (address, name, role, on/off, email confirmed, plan, paid until, joined, last sign-in) and `total` |
+| `GET /api/v1/admin/users/{id}` | an admin's cookie | the account with its features, saved work, periods, payments and latest audit events |
+| `PATCH /api/v1/admin/users/{id}` | JSON `role` and/or `is_active` | the account; switching off ends its sessions; 409 `own_account` for the admin's own role or account |
+| `POST /api/v1/admin/users/{id}/grant` | JSON `plan` and `days` (1 to 3660) | the account, with the days added after any paid time left |
+| `POST /api/v1/admin/users/{id}/revoke` | JSON `plan` | the account, with every period of the plan that has not ended taken back |
+| `GET /api/v1/admin/plans` | an admin's cookie | every plan with its limits, features and all its prices |
+| `PUT /api/v1/admin/plans/{code}/prices/{days}` | JSON `toman` | the plan, with that price set and on sale |
+| `DELETE /api/v1/admin/plans/{code}/prices/{days}` | an admin's cookie | the plan, with that price off sale |
+| `GET /api/v1/admin/audit` | `?action=` (the start, such as `payment.`), `?target=`, `?offset=`, `?limit=` (50) | `items` (time, action, admin, target, details, address) and `total`, newest first |
 | `GET /api/v1/usage` | the cookie | `projects` and `storage_bytes`, with the plan's `max_projects` and `max_storage_bytes` (null for no limit) |
 | `GET /api/v1/projects` | the cookie | the user's projects, the most recently changed first, each with `dataset_count`, `analysis_count` and `size_bytes` |
 | `POST /api/v1/projects` | JSON `name` and, if wanted, `description` | status 201 and the project; 403 `project_limit` when the plan keeps no more |
@@ -68,7 +78,8 @@ http://localhost:8000/docs. To run it in Docker together with the frontend, use
 
 Input that cannot be used gets status 422 with the reason in `detail`. A file over the size limit
 or a table over the row limit gets status 413. Too many attempts at signing in, signing up or
-asking for emails get status 429 with a `Retry-After` header. The Raman endpoints, and those of
+asking for emails, and too many files read, analyses run, saves or payments opened, get status 429
+with a `Retry-After` header (the limits are in `api/auth.py` and `api/limits.py`). The Raman endpoints, and those of
 every paid tool to come, answer 401 without an account and 403 when the plan does not include
 the tool. A request that changes something
 and comes from another site gets 403.
@@ -190,7 +201,7 @@ In short:
 - `uv run alembic upgrade head` brings the database up to date. The Docker image runs it each
   time the backend starts.
 - A change to a model in `db/models/` needs a migration:
-  `uv run alembic revision --autogenerate --rev-id 0005 -m "what changed"`. Read the file it
+  `uv run alembic revision --autogenerate --rev-id 0006 -m "what changed"`. Read the file it
   writes before you commit it.
 - Endpoints that need the database take a session with `Depends(get_session)` from
   `db/engine.py`, and commit what they change.
@@ -283,7 +294,13 @@ uv run chart-studio-admin confirm 5,003,470 --reference 123456  # that amount, i
 
 uv run chart-studio-admin storage                               # saved files, and any left over
 uv run chart-studio-admin storage --clean                       # remove files no saved work uses
+
+uv run chart-studio-admin remind --dry-run                      # who would be reminded today
+uv run chart-studio-admin remind                                # email them (run once a day)
 ~~~
+
+Before running a command, it checks that the database has every migration, and says
+`uv run alembic upgrade head` if it does not.
 
 In Docker, run it inside the backend container:
 `docker compose exec backend chart-studio-admin show hadi@example.com`.
@@ -346,6 +363,39 @@ crash between writing a file and committing its row) and saved files missing fro
 | `CHART_STUDIO_STORAGE_DIR` | `./data/files` | The folder of the saved files. Docker Compose puts it on the volume `files` at `/data/files`. Back it up together with the database. |
 | `CHART_STUDIO_MAX_ANALYSIS_BYTES` | `5242880` (5 MB) | The largest saved analysis: its settings and result together. |
 
+## Running the site
+
+Why it works this way is in [ADR 0006](../docs/adr/0006-admin-and-operations.md).
+
+- **Admin work** (`services/admin.py`): accounts, plans and prices, used by the admin pages
+  (`api/admin.py`) and `chart-studio-admin` alike. `services/audit.py` writes and lists the audit
+  log. An admin cannot take away their own role or switch off their own account.
+- **Refunds** (`payments.refund`, `access.take_back`): the payment becomes `refunded` and its
+  period is taken back; periods of the same plan bought after it move earlier by the time removed.
+- **Reminders** (`services/reminders.py`): the last period of a paid plan that ends within
+  `CHART_STUDIO_REMIND_DAYS` days, of an account that is on, gets one email;
+  `subscriptions.reminded_at` records it.
+- **Request ids and logs** (`observability.py`): every answer has `X-Request-ID`; one log line per
+  request, as text or as JSON (`CHART_STUDIO_LOG_FORMAT`), never with query strings, bodies or
+  cookies.
+- **Security headers** (`security.py`): `nosniff`, `X-Frame-Options: DENY`, a referrer and a
+  permissions policy, `Content-Security-Policy: default-src 'none'` (not on `/docs`),
+  `Cache-Control: no-store` on `/api/`, and HSTS when `CHART_STUDIO_COOKIE_SECURE=true`.
+- **Behind nginx**, uvicorn runs with `--proxy-headers`, so `request.client` is the visitor and
+  the limits per IP address count each one on their own. `FORWARDED_ALLOW_IPS` says whose
+  `X-Forwarded-For` to believe.
+- **`/health/ready`** answers 503 when the database is not at the newest migration
+  (`db/schema.py`).
+
+### Operation settings
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `CHART_STUDIO_LOG_FORMAT` | `text` | `text` for a terminal, `json` for one object per line. |
+| `CHART_STUDIO_LOG_LEVEL` | `INFO` | `DEBUG` also logs the health checks. |
+| `CHART_STUDIO_REMIND_DAYS` | `3` | Days before the end of a paid period that its owner is reminded. |
+| `FORWARDED_ALLOW_IPS` | `127.0.0.1` (uvicorn's) | Addresses whose `X-Forwarded-For` uvicorn believes; Docker Compose sets `*`, as only nginx reaches the backend on a server. |
+
 ## How files are read
 
 `.xlsx` and plain `.csv` files are read as tables with pandas. Text files from instruments (`.xy`,
@@ -363,10 +413,13 @@ src/chart_studio_api/
   config.py      settings, read from CHART_STUDIO_* environment variables
   schemas.py     the shapes of requests and responses
   api/           one module per group of endpoints
-  security.py    refuses requests that other sites send in a signed-in user's name
+  security.py    refuses requests that other sites send in a signed-in user's name, and adds
+                 the security headers
+  observability.py  request ids and log lines
   cli.py         the chart-studio-admin command
   services/      the work itself: reading files, statistics, XRD and Raman analysis and identification,
-                 accounts, passwords, emails, rate limits, payments, saved work and the file store
+                 accounts, passwords, emails, rate limits, payments, saved work, the file store,
+                 admin work, the audit log and reminders
   data/          the XRD and Raman reference libraries
   db/
     base.py      naming rules for constraints, UUID keys, UTC times and the JSON type

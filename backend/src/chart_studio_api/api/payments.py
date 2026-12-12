@@ -7,6 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy.orm import selectinload
 
 from chart_studio_api.api.deps import AppSettings, CurrentUser, DbSession
+from chart_studio_api.api.limits import PAYMENT_PER_USER, per_user
 from chart_studio_api.config import Settings
 from chart_studio_api.db.models import Payment, PaymentStatus, PlanPrice
 from chart_studio_api.schemas import CardOut, PaymentClaim, PaymentCreate, PaymentOut, PlanSummary
@@ -26,6 +27,7 @@ STATUS = {
     payments.TooManyOpen: 409,
     payments.NotWaiting: 409,
     payments.AlreadyPaid: 409,
+    payments.NotPaid: 409,
 }
 
 
@@ -63,7 +65,12 @@ def _own_payment(db: DbSession, user: CurrentUser, payment_id: uuid.UUID) -> Pay
     return payment
 
 
-@router.post("", status_code=201, responses={403: {}, 404: {}, 409: {}, 503: {}})
+@router.post(
+    "",
+    status_code=201,
+    dependencies=[Depends(per_user(PAYMENT_PER_USER))],
+    responses={403: {}, 404: {}, 409: {}, 429: {}, 503: {}},
+)
 def open_payment(
     body: PaymentCreate, user: CurrentUser, db: DbSession, settings: AppSettings
 ) -> PaymentOut:

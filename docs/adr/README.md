@@ -11,6 +11,7 @@ a new record replaces it and the old one is marked "Replaced by".
 | [0003](0003-accounts-and-sessions.md) | Accounts: cookie sessions, Argon2id and refusing other sites | Accepted |
 | [0004](0004-card-transfer-payments.md) | Card-to-card payments with a unique amount, confirmed by an admin | Accepted |
 | [0005](0005-saved-work-and-file-store.md) | Saved work: projects, a file store on disk and the limits of each plan | Accepted |
+| [0006](0006-admin-and-operations.md) | Admin pages and running the site: refunds, reminders, limits, headers and logs | Accepted |
 
 ## Writing a new one
 

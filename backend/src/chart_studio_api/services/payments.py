@@ -77,6 +77,11 @@ class NotWaiting(PaymentError):
         super().__init__("This payment is no longer waiting.")
 
 
+class NotPaid(PaymentError):
+    def __init__(self) -> None:
+        super().__init__("Only a paid payment can be refunded.")
+
+
 class AlreadyPaid(PaymentError):
     def __init__(self) -> None:
         super().__init__("This payment is already confirmed.")
@@ -187,6 +192,9 @@ def open_card_payment(
             amount=unique_amount(db, price.amount, now, rng),
             currency=price.currency,
             provider=CARD_TRANSFER,
+            # The same clock as the rest of the payment, so the week an amount stays taken
+            # counts from the moment it was given out.
+            created_at=now,
             expires_at=now + timedelta(hours=hours),
         )
         try:
@@ -221,6 +229,7 @@ def confirm(
     actor: User | None,
     reference: str | None = None,
     now: datetime | None = None,
+    ip: str | None = None,
 ) -> Subscription:
     """The money has arrived: marks the payment paid and adds the period of its plan.
 
@@ -249,6 +258,7 @@ def confirm(
         AuditEvent(
             actor_id=None if actor is None else actor.id,
             action="payment.confirmed",
+            ip_address=ip,
             target_type="payment",
             target_id=str(payment.id),
             details={
@@ -264,7 +274,7 @@ def confirm(
     return subscription
 
 
-def reject(db: Session, payment: Payment, *, actor: User | None) -> None:
+def reject(db: Session, payment: Payment, *, actor: User | None, ip: str | None = None) -> None:
     """The money did not arrive."""
     if payment.status not in (PaymentStatus.PENDING, PaymentStatus.EXPIRED):
         raise NotWaiting
@@ -273,9 +283,64 @@ def reject(db: Session, payment: Payment, *, actor: User | None) -> None:
         AuditEvent(
             actor_id=None if actor is None else actor.id,
             action="payment.rejected",
+            ip_address=ip,
             target_type="payment",
             target_id=str(payment.id),
             details={"user": str(payment.user_id), "amount": payment.amount},
+        )
+    )
+
+
+def refund(
+    db: Session,
+    payment: Payment,
+    *,
+    actor: User | None,
+    reason: str | None = None,
+    now: datetime | None = None,
+    ip: str | None = None,
+) -> timedelta:
+    """The money of a paid payment has been given back (by the admin, outside the site). The
+    payment is marked refunded and its period is taken back; see access.take_back. Returns the
+    paid time removed."""
+    now = now or utc_now()
+    if payment.status is not PaymentStatus.PAID:
+        raise NotPaid
+    removed = (
+        timedelta(0)
+        if payment.subscription is None
+        else access.take_back(db, payment.subscription, now)
+    )
+    payment.status = PaymentStatus.REFUNDED
+    db.add(
+        AuditEvent(
+            actor_id=None if actor is None else actor.id,
+            action="payment.refunded",
+            ip_address=ip,
+            target_type="payment",
+            target_id=str(payment.id),
+            details={
+                "user": str(payment.user_id),
+                "amount": payment.amount,
+                "days_removed": round(removed.total_seconds() / 86400, 2),
+                "reason": reason,
+            },
+        )
+    )
+    db.flush()
+    return removed
+
+
+def recent(db: Session, status: PaymentStatus, limit: int = 50) -> list[Payment]:
+    """The latest card transfers and gateway payments with a status, newest first."""
+    return list(
+        db.scalars(
+            _with_details(
+                select(Payment)
+                .where(Payment.status == status)
+                .order_by(Payment.created_at.desc())
+                .limit(limit)
+            )
         )
     )
 

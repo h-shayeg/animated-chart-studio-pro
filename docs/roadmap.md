@@ -17,8 +17,8 @@ Raman paid. After that, each new tool is released as a minor version (2.1, 2.2 .
 | 3 | **Plans and access.** The service that says what a user may use, the check on every paid endpoint (Raman becomes paid), locked tabs with an upgrade prompt, the pricing page, and the `chart-studio-admin` command to give plans by hand. | Done |
 | 4 | **Payments.** Card-to-card transfers with a unique amount ([ADR 0004](adr/0004-card-transfer-payments.md)), "I have paid", confirmation by an admin on `/admin/payments` or the command line, subscription periods, emails to buyer and owner, prices set by command, and the payments on the account page. | Done |
 | 5 | **Saved work.** Projects, saving files and analyses from every tool and opening them again with their settings and results, the recent work, the limits of each plan with a meter, and the file store on disk ([ADR 0005](adr/0005-saved-work-and-file-store.md)), with `chart-studio-admin storage`. | Done |
-| 6 | **Admin and operations.** Admin pages for users, plans and prices, subscriptions and payments (with refunds), the audit log, reminders before a period ends, rate limits, security headers and structured logs. | Next |
-| 7 | **Production and launch.** The server, HTTPS, secrets, backups of the database and the saved files, automatic deployment, the terms, privacy and refund pages, and the 2.0.0 release. | Planned |
+| 6 | **Admin and operations.** Admin pages for accounts, plans and prices, and payments with refunds; the audit log; email reminders before a paid period ends; limits on heavy requests; security headers on the page and the API; one JSON log line per request with a request id ([ADR 0006](adr/0006-admin-and-operations.md)). | Done |
+| 7 | **Production and launch.** The server, HTTPS, secrets, backups of the database and the saved files, the daily `chart-studio-admin remind`, the backend port closed to the outside, automatic deployment, the terms, privacy and refund pages, and the 2.0.0 release. | Next |
 
 ## Milestone B: the paid analysis tools (releases 2.1 and on)
 

@@ -88,6 +88,11 @@ jobs:
           grep -q '<div id="root">' page.html
           curl -fsS http://localhost:8080/signin | grep -q '<div id="root">'
           curl -fsS http://localhost:8080/health
+          # The page carries its security headers, and so does the API.
+          curl -fsS -o /dev/null -D - http://localhost:8080/ \
+            | grep -qi "^content-security-policy: default-src 'self'"
+          curl -fsS -o /dev/null -D - http://localhost:8080/api/v1/plans | grep -qi '^x-frame-options: DENY'
+          curl -fsS -o /dev/null -D - http://localhost:8080/health | grep -qi '^x-request-id: '
           curl -fsS -o parsed.json -F file=@samples/xrd-silicon-synthetic.csv \
             http://localhost:8080/api/v1/datasets/parse
           grep -q '"rows":3000' parsed.json
@@ -125,6 +130,12 @@ jobs:
             "http://localhost:8080/api/v1/projects/$project/analyses" | grep -q '"tool":"xrd"'
           curl -fsS -b cookies.txt http://localhost:8080/api/v1/usage | grep -q '"projects":1'
           docker compose exec -T backend chart-studio-admin storage | grep -q 'Saved files: 1 '
+          # The plan given above ends tomorrow, so its owner is reminded, and only once.
+          docker compose exec -T backend chart-studio-admin remind --dry-run | grep -q 'Would remind smoke@example.com'
+          docker compose exec -T backend chart-studio-admin remind | grep -q 'Reminded smoke@example.com'
+          docker compose exec -T backend chart-studio-admin remind --dry-run | grep -q 'Nobody needs a reminder'
+          # The backend logs one JSON object per request.
+          docker compose logs backend | grep -q '"path": "/api/v1/usage"'
 
       - name: Show the logs if something failed
         if: failure()

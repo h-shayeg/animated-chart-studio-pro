@@ -1,12 +1,15 @@
 """Endpoints for X-ray diffraction (XRD) patterns."""
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
+from chart_studio_api.api.limits import ANALYSE_PER_IP, per_ip
 from chart_studio_api.schemas import XrdIdentifyRequest, XrdIdentifyResult, XrdRequest, XrdResult
 from chart_studio_api.services.xrd import XrdError, analyze
 from chart_studio_api.services.xrd_identify import IdentifyError, identify
 
-router = APIRouter(prefix="/api/v1/xrd", tags=["xrd"])
+router = APIRouter(
+    prefix="/api/v1/xrd", tags=["xrd"], dependencies=[Depends(per_ip(ANALYSE_PER_IP))]
+)
 
 
 @router.post("/analyze")

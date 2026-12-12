@@ -44,7 +44,9 @@ backend/src/chart_studio_api/
   main.py       builds the app and adds the routers
   config.py     settings from CHART_STUDIO_* environment variables
   schemas.py    request and response shapes of the analysis endpoints
-  security.py   refuses requests that other sites send in a signed-in user's name
+  security.py   refuses requests that other sites send in a signed-in user's name, and adds
+                the security headers to every answer
+  observability.py  request ids and logs (text, or one JSON object per line)
   api/          HTTP only: read the request, call a service, shape the answer
     deps.py     what endpoints ask for: the database session, the settings, the signed-in user
   services/     the work: reading files, statistics, XRD and Raman analysis, accounts,
@@ -64,12 +66,16 @@ easy to test.
 
 ## How a request runs
 
-1. The browser calls `/api/v1/...` on the same address as the page; nginx passes it on.
-2. FastAPI checks the request body against its schema and answers 422 with the reason if it
+1. The browser calls `/api/v1/...` on the same address as the page; nginx passes it on, with the
+   visitor's address in `X-Forwarded-For`.
+2. The request gets an id (`X-Request-ID`); a request from another site that would change
+   something is refused; a heavy request over its limit gets 429.
+3. FastAPI checks the request body against its schema and answers 422 with the reason if it
    does not fit.
-3. An endpoint that needs the database gets a session from `get_session`. It commits what it
+4. An endpoint that needs the database gets a session from `get_session`. It commits what it
    changes; anything not committed is rolled back when the request ends.
-4. The service does the work and the endpoint returns the answer as JSON.
+5. The service does the work and the endpoint returns the answer as JSON, with the security
+   headers and the request id; one log line records the method, path, status, time and user.
 
 ## Accounts and sessions
 
@@ -190,12 +196,30 @@ The rules behind it:
 - **Limits are data too.** Each plan's `max_projects` and `max_storage_mb` limit saved work; the
   most generous plan running counts.
 
+## Running the site
+
+How the site is run day to day, and why, is in [ADR 0006](adr/0006-admin-and-operations.md).
+
+- **The admin area** (`/admin`): payments (confirm, turn down, refund), accounts (find, give or
+  take back a plan, make admin, switch off), plans and prices, and the audit log. The pages and
+  `chart-studio-admin` share `services/admin.py`, and every change is written to the audit log
+  with the admin and their address.
+- **Reminders**: `chart-studio-admin remind`, run once a day by the server's scheduler, emails
+  those whose last paid period ends within three days.
+- **Limits** on reading files, analyses, saving work and opening payments, besides those on
+  signing in (`api/limits.py`, `api/auth.py`).
+- **Security headers** on every answer: the API's in `security.py`, the page's in
+  `frontend/security-headers.conf` (a Content-Security-Policy that allows only the site's own
+  scripts).
+- **Logs**: one line per request, as JSON in Docker (`docker compose logs backend`), with a
+  request id that the answer carries too.
+
 ## Health checks
 
 | Path | Answers 200 when | Used by |
 | --- | --- | --- |
 | `/health` | the process is up | the page's status dot |
-| `/health/ready` | the process is up and the database answers | Docker's health check of the backend |
+| `/health/ready` | the process is up, the database answers and has every migration | Docker's health check of the backend |
 
 The frontend container only starts once the backend is healthy, so the page is never served
 before the API can work.

@@ -43,6 +43,11 @@ services:
       CHART_STUDIO_ADMIN_EMAIL: ${CHART_STUDIO_ADMIN_EMAIL:-}
       # The files people save. Back this volume up together with the database (see the README).
       CHART_STUDIO_STORAGE_DIR: /data/files
+      # One JSON object per log line (docker compose logs backend), for a log collector.
+      CHART_STUDIO_LOG_FORMAT: json
+      # Whose X-Forwarded-For header uvicorn believes. nginx is the only one meant to reach the
+      # backend; on a server the backend port is not published (step 7), so "*" is safe there.
+      FORWARDED_ALLOW_IPS: "*"
     volumes:
       - files:/data/files
 

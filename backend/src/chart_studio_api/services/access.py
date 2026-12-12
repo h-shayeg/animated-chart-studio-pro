@@ -143,3 +143,29 @@ def revoke(db: Session, user: User, plan: Plan, now: datetime | None = None) -> 
         item.status = SubscriptionStatus.REVOKED
         item.revoked_at = now
     return len(taken)
+
+
+def take_back(db: Session, subscription: Subscription, now: datetime | None = None) -> timedelta:
+    """Takes back one period, after a refund. The time it still had is removed, and periods of
+    the same plan bought to start after it move earlier by that much, so the user keeps exactly
+    the time they still pay for. Returns the time removed."""
+    now = now or utc_now()
+    if subscription.status is SubscriptionStatus.REVOKED:
+        return timedelta(0)
+    removed = max(timedelta(0), subscription.ends_at - max(now, subscription.starts_at))
+    later = db.scalars(
+        select(Subscription).where(
+            Subscription.user_id == subscription.user_id,
+            Subscription.plan_id == subscription.plan_id,
+            Subscription.status == SubscriptionStatus.ACTIVE,
+            Subscription.id != subscription.id,
+            Subscription.starts_at >= subscription.ends_at,
+        )
+    ).all()
+    subscription.status = SubscriptionStatus.REVOKED
+    subscription.revoked_at = now
+    for item in later:
+        item.starts_at -= removed
+        item.ends_at -= removed
+    db.flush()
+    return removed

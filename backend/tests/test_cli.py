@@ -87,7 +87,7 @@ def test_role_makes_an_admin(db: Session, user: User) -> None:
         ),
         (
             ["grant", "hadi@example.com", "pro", "--days", "0"],
-            "A period must be at least one day long.",
+            "A period must be from 1 to 3660 days long.",
         ),
     ],
 )
@@ -128,7 +128,7 @@ def test_price_set_list_and_off(db: Session) -> None:
     ("argv", "message"),
     [
         (["price", "set", "gold", "30", "1000"], "There is no plan with the code gold."),
-        (["price", "set", "pro", "0", "1000"], "A period must be at least one day long."),
+        (["price", "set", "pro", "0", "1000"], "A period must be from 1 to 3660 days long."),
         (["price", "set", "pro", "30", "0"], "A price must be more than nothing."),
         (["price", "off", "pro", "365"], "pro has no price for 365 days."),
         (["confirm", "abc"], "abc is not an amount in rials."),

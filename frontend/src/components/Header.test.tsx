@@ -112,7 +112,7 @@ it('shows the admin page to admins only', () => {
   useAuthStore.setState({ user: { ...USER, role: 'admin' }, status: 'signed-in' })
   const { unmount } = renderHeader()
 
-  expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin/payments')
+  expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin')
 
   unmount()
   useAuthStore.setState({ user: USER, status: 'signed-in' })

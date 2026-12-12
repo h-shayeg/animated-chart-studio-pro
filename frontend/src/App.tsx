@@ -5,7 +5,12 @@ import { useAccessStore } from './access/store'
 import { useAuthStore } from './auth/store'
 import { Header } from './components/Header'
 import { AccountPage } from './pages/AccountPage'
+import { AdminLayout } from './components/AdminLayout'
+import { AdminAuditPage } from './pages/AdminAuditPage'
 import { AdminPaymentsPage } from './pages/AdminPaymentsPage'
+import { AdminPlansPage } from './pages/AdminPlansPage'
+import { AdminUserPage } from './pages/AdminUserPage'
+import { AdminUsersPage } from './pages/AdminUsersPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { PaymentPage } from './pages/PaymentPage'
 import { PricingPage } from './pages/PricingPage'
@@ -47,7 +52,14 @@ export default function App() {
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:id" element={<ProjectPage />} />
         <Route path="payments/:id" element={<PaymentPage />} />
-        <Route path="admin/payments" element={<AdminPaymentsPage />} />
+        <Route path="admin" element={<AdminLayout />}>
+          <Route index element={<Navigate to="payments" replace />} />
+          <Route path="payments" element={<AdminPaymentsPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
+          <Route path="users/:id" element={<AdminUserPage />} />
+          <Route path="plans" element={<AdminPlansPage />} />
+          <Route path="audit" element={<AdminAuditPage />} />
+        </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>

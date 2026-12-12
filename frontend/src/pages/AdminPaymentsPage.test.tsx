@@ -107,3 +107,70 @@ it('says when a payment was already handled', async () => {
 
   expect(await screen.findByRole('alert')).toHaveTextContent('This payment is no longer waiting.')
 })
+
+const PAID: AdminPayment = {
+  ...WAITING,
+  id: 'pay-2',
+  status: 'paid',
+  paid_at: '2026-12-06T09:00:00Z',
+}
+
+it('shows the payments of another status, and says when there are none', async () => {
+  stubApi({
+    'GET /api/v1/admin/payments': () => jsonResponse([]),
+    'GET /api/v1/admin/payments?status=paid': () => jsonResponse([PAID]),
+    'GET /api/v1/admin/payments?status=failed': () => jsonResponse([]),
+  })
+  renderPage(<AdminPaymentsPage />, '/admin/payments')
+  expect(await screen.findByText('No payments are waiting.')).toBeInTheDocument()
+
+  fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'paid' } })
+  const row = await screen.findByRole('listitem')
+  expect(within(row).getByRole('button', { name: 'Refund' })).toBeInTheDocument()
+  expect(within(row).queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument()
+
+  fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'failed' } })
+  expect(await screen.findByText('No payments with this status.')).toBeInTheDocument()
+})
+
+it('records a refund only after asking, with its reason', async () => {
+  const fetchMock = stubApi({
+    'GET /api/v1/admin/payments': () => jsonResponse([]),
+    'GET /api/v1/admin/payments?status=paid': () => jsonResponse([PAID]),
+    'POST /api/v1/admin/payments/pay-2/refund': () => jsonResponse({ ...PAID, status: 'refunded' }),
+  })
+  renderPage(<AdminPaymentsPage />, '/admin/payments')
+  await screen.findByText('No payments are waiting.')
+  fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'paid' } })
+  const row = await screen.findByRole('listitem')
+
+  fireEvent.change(within(row).getByLabelText('Why (for the log)'), {
+    target: { value: ' Bought twice ' },
+  })
+  fireEvent.click(within(row).getByRole('button', { name: 'Refund' }))
+  expect(within(row).getByText(/Give the money back through the bank first/)).toBeInTheDocument()
+  fireEvent.click(within(row).getAllByRole('button', { name: 'Refund' })[0] as HTMLElement)
+
+  expect(await screen.findByText('The payment is marked refunded.')).toBeInTheDocument()
+  expect(sentBody(fetchMock, 'POST /api/v1/admin/payments/pay-2/refund')).toEqual({
+    reason: 'Bought twice',
+  })
+})
+
+it('explains a refused refund', async () => {
+  stubApi({
+    'GET /api/v1/admin/payments': () => jsonResponse([]),
+    'GET /api/v1/admin/payments?status=paid': () => jsonResponse([PAID]),
+    'POST /api/v1/admin/payments/pay-2/refund': () =>
+      jsonResponse({ detail: 'Only a paid payment can be refunded.' }, 409),
+  })
+  renderPage(<AdminPaymentsPage />, '/admin/payments')
+  await screen.findByText('No payments are waiting.')
+  fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'paid' } })
+  const row = await screen.findByRole('listitem')
+
+  fireEvent.click(within(row).getByRole('button', { name: 'Refund' }))
+  fireEvent.click(within(row).getAllByRole('button', { name: 'Refund' })[0] as HTMLElement)
+
+  expect(await within(row).findByRole('alert')).toHaveTextContent('cannot be done in its current state')
+})
