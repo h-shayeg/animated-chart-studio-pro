@@ -6,6 +6,12 @@ The changes of each release are written down here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The analysis steps XRD and Raman shared are in one module, `services/spectrum.py`: the checks, noise, smoothing, spike removal, the SNIP and arPLS baselines, the peak search, band fits and the matching against a reference library. The analyses give exactly the same results as before. Band fits can also be Gaussian, for the tools to come.
+- The XRD and Raman workspaces are descriptions of their tool around one shared workspace, `components/spectrum/SpectrumWorkspace.tsx`.
+- Saving a CSV of peaks frees the file only after the browser has taken it, as the chart export does.
+
 ## [2.0.0] - 2026-12-12
 
 The subscription site, ready for its server.

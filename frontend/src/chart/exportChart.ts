@@ -3,6 +3,7 @@ import { SVGRenderer } from 'echarts/renderers'
 import type { ChartOption } from './buildOption'
 import { echarts, toEChartsOption, type ECharts } from './echartsSetup'
 import type { ExportFormat } from './formats'
+import { saveFile } from './download'
 
 echarts.use([SVGRenderer])
 
@@ -28,22 +29,13 @@ function fileName(title: string, extension: string): string {
   return `${base}.${extension}`
 }
 
-function save(content: Blob | string, name: string): void {
-  const url = typeof content === 'string' ? content : URL.createObjectURL(content)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  link.click()
-  if (typeof content !== 'string') setTimeout(() => URL.revokeObjectURL(url), 10_000)
-}
-
 function exportImage(context: ExportContext, format: 'png' | 'jpeg'): void {
   const url = context.chart.getDataURL({
     type: format,
     pixelRatio: 2,
     backgroundColor: backgroundOf(context.dark),
   })
-  save(url, fileName(context.title, format === 'jpeg' ? 'jpg' : 'png'))
+  saveFile(url, fileName(context.title, format === 'jpeg' ? 'jpg' : 'png'))
 }
 
 export interface PictureContext {
@@ -73,7 +65,7 @@ function saveSvg(context: PictureContext): void {
   svgChart.setOption(finished(context))
   const svg = svgChart.renderToSVGString()
   svgChart.dispose()
-  save(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), fileName(context.title, 'svg'))
+  saveFile(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), fileName(context.title, 'svg'))
 }
 
 function exportSvg(context: ExportContext): void {
@@ -100,7 +92,7 @@ export function exportPicture(format: 'png' | 'jpeg' | 'svg', context: PictureCo
     backgroundColor: backgroundOf(context.dark),
   })
   chart.dispose()
-  save(url, fileName(context.title, format === 'jpeg' ? 'jpg' : 'png'))
+  saveFile(url, fileName(context.title, format === 'jpeg' ? 'jpg' : 'png'))
 }
 
 async function exportVideo(context: ExportContext): Promise<void> {
@@ -147,7 +139,7 @@ async function exportVideo(context: ExportContext): Promise<void> {
   context.chart.setOption(toEChartsOption({ ...context.option, animation: false }), {
     notMerge: true,
   })
-  save(new Blob(chunks, { type: 'video/webm' }), fileName(context.title, 'webm'))
+  saveFile(new Blob(chunks, { type: 'video/webm' }), fileName(context.title, 'webm'))
 }
 
 export async function exportChart(format: ExportFormat, context: ExportContext): Promise<void> {

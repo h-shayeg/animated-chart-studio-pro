@@ -24,8 +24,8 @@ Raman paid. After that, each new tool is released as a minor version (2.1, 2.2 .
 
 | Step | What it delivers | Status |
 | --- | --- | --- |
-| 8 | **Shared spectrum engine.** The smoothing, baseline, peak and fitting code that XRD and Raman repeat today, moved into one backend module; one workspace component on the page that every tool reuses. | Next |
-| 9 | **FTIR.** Transmittance and absorbance, baseline, peaks, and assignment of the functional groups (O–H, C=O, C–H ...) from a library. | Planned |
+| 8 | **Shared spectrum engine.** The checks, noise, smoothing, spike removal, baselines, peak search, band fits (Lorentzian and Gaussian) and library matching that XRD and Raman repeated, in one backend module (`services/spectrum.py`); one workspace on the page that every tool is a description for ([ADR 0008](adr/0008-shared-spectrum-engine.md)). | Done |
+| 9 | **FTIR.** Transmittance and absorbance, baseline, peaks, and assignment of the functional groups (O–H, C=O, C–H ...) from a library. | Next |
 | 10 | **UV-Vis.** λmax, the Tauc plot and the band gap (direct and indirect), and the Beer–Lambert law. | Planned |
 | 11 | **Photoluminescence.** Emission peaks, Gaussian fits, and widths in nm and eV. | Planned |
 | 12 | **XPS.** Charge correction with C 1s, the Shirley background, Gaussian–Lorentzian fits, elements and oxidation states from a library, and atomic percentages. | Planned |

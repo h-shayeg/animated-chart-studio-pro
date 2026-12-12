@@ -7,7 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from chart_studio_api.schemas import RamanRequest
-from chart_studio_api.services.raman import CANCADO, MAX_FIT_PEAKS, analyze
+from chart_studio_api.services.raman import CANCADO, analyze
+from chart_studio_api.services.spectrum import MAX_FIT_BANDS
 
 URL = "/api/v1/raman/analyze"
 # Bands of a disordered carbon: position, height, full width at half maximum.
@@ -132,11 +133,11 @@ def test_without_fitting_the_measured_values_are_kept():
 def test_too_many_peaks_are_not_fitted():
     shift = np.arange(100.0, 3000.0, 1.0)
     counts = 100 + sum(
-        lorentzian(shift, 150 + 60 * index, 500, 6) for index in range(MAX_FIT_PEAKS + 5)
+        lorentzian(shift, 150 + 60 * index, 500, 6) for index in range(MAX_FIT_BANDS + 5)
     )
     result = run(shift, counts, baseline_method="none")
 
-    assert len(result.peaks) == MAX_FIT_PEAKS + 5
+    assert len(result.peaks) == MAX_FIT_BANDS + 5
     assert result.fit is None
     assert not any(peak.fitted for peak in result.peaks)
 
