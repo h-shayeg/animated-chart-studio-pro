@@ -2,7 +2,16 @@
 // server is checked field by field: a field that is missing, of the wrong kind, or names a column
 // the file does not have falls back to the tool's own default, so an old or damaged save still
 // opens.
-import type { Dataset, RamanIdentifyResult, XrdIdentifyResult } from '../api'
+import type { Dataset, FtirYKind, RamanIdentifyResult, XrdIdentifyResult } from '../api'
+import type { FtirOutcome } from '../chart/ftir'
+import type { FtirColumns } from '../chart/ftirData'
+import {
+  FTIR_INITIAL_CHOICES,
+  FTIR_INITIAL_VALUES,
+  type FtirBaseline,
+  type FtirChoices,
+  type FtirFieldId,
+} from '../chart/ftirOptions'
 import type { RamanOutcome } from '../chart/raman'
 import type { RamanColumns } from '../chart/ramanData'
 import {
@@ -193,4 +202,57 @@ export function restoreRamanResult(saved: Json | null): RamanSavedResult | null 
         ? (identification as unknown as RamanIdentifyResult)
         : null,
   }
+}
+
+// FTIR.
+
+export interface FtirState {
+  columns: FtirColumns | null
+  choices: FtirChoices
+  values: Record<FtirFieldId, string>
+}
+
+// FTIR names its groups in the analysis itself, so it has nothing to identify afterwards.
+export interface FtirSavedResult {
+  outcome: FtirOutcome
+  identification: null
+}
+
+const FTIR_COLUMN_KEYS = ['wavenumber', 'intensity'] as const
+export const FTIR_Y_KINDS: readonly FtirYKind[] = [
+  'transmittance_percent',
+  'transmittance',
+  'absorbance',
+]
+const FTIR_BASELINES: readonly FtirBaseline[] = ['rubberband', 'arpls', 'none']
+
+export function ftirSettings(state: FtirState, header: boolean): Json {
+  return { version: SETTINGS_VERSION, header, ...state }
+}
+
+export function restoreFtirSettings(saved: Json | null, dataset: Dataset | null): FtirState {
+  const choices = isRecord(saved?.choices) ? saved.choices : {}
+  return {
+    columns: dataset ? restoreColumns(saved?.columns, dataset, FTIR_COLUMN_KEYS) : null,
+    choices: {
+      yKind: restoreChoice(choices.yKind, FTIR_Y_KINDS, FTIR_INITIAL_CHOICES.yKind),
+      baseline: restoreChoice(choices.baseline, FTIR_BASELINES, FTIR_INITIAL_CHOICES.baseline),
+    },
+    values: restoreValues(saved?.values, FTIR_INITIAL_VALUES),
+  }
+}
+
+export function restoreFtirResult(saved: Json | null): FtirSavedResult | null {
+  const outcome = saved?.outcome
+  if (!isRecord(outcome) || !isRecord(outcome.result) || !isNumberArray(outcome.raw)) return null
+  const result = outcome.result
+  if (
+    !isNumberArray(result.wavenumber) ||
+    !Array.isArray(result.peaks) ||
+    !Array.isArray(result.groups) ||
+    !FTIR_Y_KINDS.includes(result.y_kind as FtirYKind)
+  ) {
+    return null
+  }
+  return { outcome: outcome as unknown as FtirOutcome, identification: null }
 }

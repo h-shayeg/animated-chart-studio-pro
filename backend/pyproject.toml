@@ -1,6 +1,6 @@
 [project]
 name = "chart-studio-api"
-version = "2.0.0"
+version = "2.1.0"
 description = "REST API for Animated Chart Studio: data upload, analysis and chart-ready output."
 readme = "README.md"
 authors = [

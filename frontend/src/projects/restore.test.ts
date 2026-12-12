@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Dataset } from '../api'
+import { FTIR_INITIAL_CHOICES, FTIR_INITIAL_VALUES } from '../chart/ftirOptions'
 import { RAMAN_INITIAL_CHOICES, RAMAN_INITIAL_VALUES } from '../chart/ramanOptions'
 import { defaultConfig } from '../chart/types'
 import { INITIAL_VALUES } from '../chart/xrdOptions'
 import {
   SETTINGS_VERSION,
   chartSettings,
+  ftirSettings,
   ramanSettings,
   restoreChartConfig,
   restoreColumns,
+  restoreFtirResult,
+  restoreFtirSettings,
   restoreRamanResult,
   restoreRamanSettings,
   restoreValues,
@@ -165,5 +169,47 @@ describe('Raman', () => {
     expect(restoreRamanResult({ outcome, identification })).toEqual({ outcome, identification })
     expect(restoreRamanResult({ outcome })?.identification).toBeNull()
     expect(restoreRamanResult({ outcome: { result: { shift: 'x' }, raw: [] } })).toBeNull()
+  })
+})
+
+describe('FTIR', () => {
+  const outcome = {
+    result: { y_kind: 'absorbance', wavenumber: [1000, 1002], peaks: [], groups: [] },
+    raw: [0.1, 0.2],
+  }
+
+  it('saves and restores the columns, the choices and the typed values', () => {
+    const state = {
+      columns: { wavenumber: 'two_theta', intensity: 'intensity' },
+      choices: { yKind: 'absorbance' as const, baseline: 'arpls' as const },
+      values: { ...FTIR_INITIAL_VALUES, tolerance: '15' },
+    }
+
+    expect(restoreFtirSettings(ftirSettings(state, true), dataset)).toEqual(state)
+  })
+
+  it('opens an old or damaged save with the defaults', () => {
+    expect(
+      restoreFtirSettings({ columns: { wavenumber: 'month' }, choices: { yKind: 'x' } }, dataset),
+    ).toEqual({ columns: null, choices: FTIR_INITIAL_CHOICES, values: FTIR_INITIAL_VALUES })
+  })
+
+  it('restores a saved result, which never has a second identification', () => {
+    expect(restoreFtirResult({ outcome, identification: { materials: [] } })).toEqual({
+      outcome,
+      identification: null,
+    })
+  })
+
+  it('ignores a result that is not one', () => {
+    expect(restoreFtirResult(null)).toBeNull()
+    expect(restoreFtirResult({ outcome: { ...outcome, raw: 'x' } })).toBeNull()
+    for (const broken of [
+      { ...outcome.result, y_kind: 'counts' },
+      { ...outcome.result, groups: undefined },
+      { ...outcome.result, wavenumber: ['a'] },
+    ]) {
+      expect(restoreFtirResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
+    }
   })
 })

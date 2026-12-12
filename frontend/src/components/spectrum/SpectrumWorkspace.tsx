@@ -72,7 +72,7 @@ export interface SpectrumTool<
   I,
 > {
   // The ribbon tab and the tool of saved work; also in file names: si-xrd-peaks.csv.
-  id: 'xrd' | 'raman'
+  id: 'xrd' | 'raman' | 'ftir'
   // In the default name of saved work: "si (XRD)".
   label: string
   accent: Accent
@@ -82,17 +82,21 @@ export interface SpectrumTool<
   text: { xColumn: string; intensityColumn: string; problems: string; empty: string }
   minPoints: number
   guessColumns: (dataset: Dataset) => C | null
+  // The choices that suit a newly read file, such as the kind of its intensity; the choices as
+  // they are when this is left out.
+  guessChoices?: (dataset: Dataset, columns: C, choices: Ch) => Ch
   checkData: (dataset: Dataset, columns: C) => string[]
   restoreSettings: (saved: Json | null, dataset: Dataset | null) => SpectrumState<C, Ch, F>
   settings: (state: SpectrumState<C, Ch, F>, header: boolean) => Json
   restoreResult: (saved: Json | null) => SpectrumSaved<R, I> | null
   // What was typed, as the options of the analysis; null when a field is not a number.
   readOptions: (values: Record<F, string>, choices: Ch) => O | null
-  readTolerance: (values: Record<F, string>) => number | null
+  // A tool that names materials in a second step; left out when the analysis itself does.
+  readTolerance?: (values: Record<F, string>) => number | null
   analyze: (x: number[], y: number[], options: O) => Promise<R>
   // The x values of a result, for the range the identification looks in.
   xValues: (result: R) => number[]
-  identify: (result: R, options: O, range: [number, number], tolerance: number) => Promise<I>
+  identify?: (result: R, options: O, range: [number, number], tolerance: number) => Promise<I>
   // The tool's own ribbon groups, between the data and the analyze button.
   Settings: ComponentType<SettingsProps<Ch, F>>
   Results: ComponentType<ResultsProps<R, I>>
@@ -156,7 +160,7 @@ export function SpectrumWorkspace<
   const setField = (id: F, value: string) => setValues((current) => ({ ...current, [id]: value }))
 
   const identify = async (result: R, options: O, typed = values) => {
-    if (result.peaks.length === 0) return
+    if (!tool.identify || !tool.readTolerance || result.peaks.length === 0) return
     const tolerance = tool.readTolerance(typed)
     if (tolerance === null) {
       setIdentifyError(t(`${tool.id}.invalidNumber`))
@@ -229,8 +233,13 @@ export function SpectrumWorkspace<
       }
       const guessed = tool.guessColumns(parsed)
       setColumns(guessed)
+      const fitting =
+        guessed && tool.guessChoices ? tool.guessChoices(parsed, guessed, choices) : choices
+      setChoices(fitting)
       // Data that passes the checks is analysed at once.
-      if (guessed && tool.checkData(parsed, guessed).length === 0) await analyze(parsed, guessed)
+      if (guessed && tool.checkData(parsed, guessed).length === 0) {
+        await analyze(parsed, guessed, { values, choices: fitting })
+      }
     } catch (caught) {
       setDataset(null)
       setColumns(null)

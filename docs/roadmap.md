@@ -25,8 +25,8 @@ Raman paid. After that, each new tool is released as a minor version (2.1, 2.2 .
 | Step | What it delivers | Status |
 | --- | --- | --- |
 | 8 | **Shared spectrum engine.** The checks, noise, smoothing, spike removal, baselines, peak search, band fits (Lorentzian and Gaussian) and library matching that XRD and Raman repeated, in one backend module (`services/spectrum.py`); one workspace on the page that every tool is a description for ([ADR 0008](adr/0008-shared-spectrum-engine.md)). | Done |
-| 9 | **FTIR.** Transmittance and absorbance, baseline, peaks, and assignment of the functional groups (O–H, C=O, C–H ...) from a library. | Next |
-| 10 | **UV-Vis.** λmax, the Tauc plot and the band gap (direct and indirect), and the Beer–Lambert law. | Planned |
+| 9 | **FTIR.** Transmittance (percent or fraction) or absorbance, with the unit guessed from the file; the rubberband or arPLS baseline; peaks; and the functional groups that could explain each band, ranked by position and width, from a library of 50 groups in English and Persian, with a warning for the CO₂ of the air ([ADR 0009](adr/0009-ftir-functional-groups.md)). Released as 2.1.0. | Done |
+| 10 | **UV-Vis.** λmax, the Tauc plot and the band gap (direct and indirect), and the Beer–Lambert law. | Next |
 | 11 | **Photoluminescence.** Emission peaks, Gaussian fits, and widths in nm and eV. | Planned |
 | 12 | **XPS.** Charge correction with C 1s, the Shirley background, Gaussian–Lorentzian fits, elements and oxidation states from a library, and atomic percentages. | Planned |
 | 13 | **EDS.** Elements from their Kα, Lα and Mα lines, and semi-quantitative weight and atomic percentages. | Planned |
