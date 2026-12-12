@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 
 from chart_studio_api.api.deps import require_feature
+from chart_studio_api.api.limits import ANALYSE_PER_IP, per_ip
 from chart_studio_api.schemas import (
     RamanIdentifyRequest,
     RamanIdentifyResult,
@@ -12,9 +13,12 @@ from chart_studio_api.schemas import (
 from chart_studio_api.services.raman import RamanError, analyze
 from chart_studio_api.services.raman_identify import IdentifyError, identify
 
-# A paid tool: every endpoint needs a plan with the "raman" feature.
+# A paid tool: every endpoint needs a plan with the "raman" feature. The plan is checked first,
+# so a visitor without one gets 401 or 403 before anything is counted.
 router = APIRouter(
-    prefix="/api/v1/raman", tags=["raman"], dependencies=[Depends(require_feature("raman"))]
+    prefix="/api/v1/raman",
+    tags=["raman"],
+    dependencies=[Depends(require_feature("raman")), Depends(per_ip(ANALYSE_PER_IP))],
 )
 
 

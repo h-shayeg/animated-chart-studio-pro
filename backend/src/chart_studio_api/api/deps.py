@@ -20,9 +20,12 @@ def get_auth_session(request: Request, db: DbSession, settings: AppSettings) -> 
     if not raw:
         return None
     session = accounts.resolve_session(db, raw)
-    if session is not None and db.is_modified(session):
-        # resolve_session moved last_seen_at forward.
-        db.commit()
+    if session is not None:
+        # For the request's log line (observability.py).
+        request.state.user_id = session.user_id
+        if db.is_modified(session):
+            # resolve_session moved last_seen_at forward.
+            db.commit()
     return session
 
 
@@ -79,6 +82,8 @@ def clear_session_cookie(response: Response, settings: Settings) -> None:
 
 
 def client_ip(request: Request) -> str:
+    """The address the request came from. Behind nginx, uvicorn takes it from X-Forwarded-For
+    (--proxy-headers in the Dockerfile), so each visitor is counted on their own."""
     return request.client.host if request.client else "unknown"
 
 

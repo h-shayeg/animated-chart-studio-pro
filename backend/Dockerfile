@@ -45,4 +45,6 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
 
 # The database is brought up to date before the API starts. With one backend container this is
 # safe; when there are several, the migration moves to a step of its own (docs/adr/0001).
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn chart_studio_api.main:app --host 0.0.0.0 --port 8000"]
+# --proxy-headers: behind nginx, the visitor's address comes from X-Forwarded-For, so the
+# request limits count each visitor on their own (FORWARDED_ALLOW_IPS says whom to trust).
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn chart_studio_api.main:app --host 0.0.0.0 --port 8000 --proxy-headers"]

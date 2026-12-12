@@ -115,3 +115,74 @@ def payment_claimed_email(to: str, payment: Payment, link: str) -> Email:
         subject=f"Payment waiting: {toman} toman / پرداخت در انتظار تأیید",
         text="\n".join(lines),
     )
+
+
+def plan_ending_email(user: User, plan: Plan, ends_at: datetime, link: str) -> Email:
+    """A few days before the paid time of a plan ends, with no later period bought."""
+    site = SITE_NAME[user.locale]
+    until = ends_at.strftime("%Y-%m-%d")
+    if user.locale is Locale.FA:
+        subject = f"پلن «{plan.name_fa}» شما در {site} به‌زودی تمام می‌شود"
+        lines = [
+            _greeting(user),
+            "",
+            f"زمان پرداخت‌شدهٔ پلن «{plan.name_fa}» شما در {until} (تاریخ میلادی) تمام می‌شود.",
+            "برای ادامه، از این صفحه دورهٔ تازه‌ای بخرید؛ دورهٔ تازه بعد از پایان دورهٔ فعلی شروع"
+            " می‌شود و چیزی از دست نمی‌رود:",
+            link,
+            "",
+            "کارهای ذخیره‌شدهٔ شما پاک نمی‌شوند.",
+        ]
+    else:
+        subject = f"Your {plan.name_en} plan at {site} ends soon"
+        lines = [
+            _greeting(user),
+            "",
+            f"The paid time of your {plan.name_en} plan ends on {until}.",
+            "To go on, buy a new period on this page. It starts when the current one ends, so",
+            "nothing is lost:",
+            link,
+            "",
+            "Your saved work is kept either way.",
+        ]
+    return Email(to=user.email, subject=subject, text="\n".join(lines))
+
+
+def payment_refunded_email(
+    user: User, payment: Payment, ends_at: datetime | None, link: str
+) -> Email:
+    """An admin has given the money of a payment back."""
+    site = SITE_NAME[user.locale]
+    plan = payment.price.plan
+    amount = _toman(payment.amount)
+    if user.locale is Locale.FA:
+        subject = f"پرداخت شما در {site} برگشت داده شد"
+        until = (
+            f"پلن «{plan.name_fa}» شما اکنون تا {ends_at:%Y-%m-%d} (تاریخ میلادی) فعال است."
+            if ends_at
+            else f"دورهٔ این پرداخت از پلن «{plan.name_fa}» برداشته شد."
+        )
+        lines = [
+            _greeting(user),
+            "",
+            f"مبلغ {amount} تومان از پرداخت شما برگشت داده شد.",
+            until,
+            "",
+            f"حساب و پرداخت‌های شما: {link}",
+        ]
+    else:
+        subject = f"Your payment to {site} was refunded"
+        until = (
+            f"Your {plan.name_en} plan is now active until {ends_at:%Y-%m-%d}."
+            if ends_at
+            else f"The period of this payment was taken off your {plan.name_en} plan."
+        )
+        lines = [
+            _greeting(user),
+            "",
+            f"{amount} toman of your payment has been given back.",
+            until,
+            "",
+            f"Your account and payments: {link}",
+        ]
+    return Email(to=user.email, subject=subject, text="\n".join(lines))

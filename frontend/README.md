@@ -36,12 +36,14 @@ src/
   auth/          accounts: the calls (api.ts), the signed-in user (store.ts), error texts, safe redirects
   access/        plans: the calls (api.ts), what the user may use (store.ts), prices and periods (format.ts)
   payments/      buying: the calls for buyers and admins (api.ts) and the error texts (errors.ts)
+  admin/         the admin pages: their calls (api.ts), error texts, and audit log texts
   projects/      saved work: the calls (api.ts), opening saved work (saved.ts), turning saved
                  settings back into each tool's state (restore.ts), error texts and sizes
   pages/         one component per address: the studio, sign in, sign up, forgotten and new
                  password, email confirmation, the account page, the pricing page, the payment
-                 page (/payments/:id), the admin page of payments (/admin/payments), and the
-                 projects (/projects) and a project (/projects/:id)
+                 page (/payments/:id), the projects (/projects) and a project (/projects/:id),
+                 and the admin pages: payments, accounts, an account, plans and prices, and the
+                 audit log (/admin/...)
   chart/         functions that turn data and settings into a chart: options, colour ranges,
                  magnifier, XRD and Raman charts, export
   components/    the parts of the page: chart studio, summary panel, data table, upload panel,
@@ -91,6 +93,13 @@ src/
   upload, opens the tool's tab and restores the settings and the result (without running the
   analysis again), then clears the address. A tool's workspace takes the opened work as its
   `opened` prop and starts again from it.
+- **Admin pages** live under `/admin`, inside `components/AdminLayout.tsx`, which lets only admins
+  in and shows a tab for each part. Each change on them answers with the changed account or plan,
+  so the page shows the server's own state.
+- **Content-Security-Policy**: in Docker, nginx sends the page a policy that allows only the
+  site's own scripts, styles, fonts and server (`security-headers.conf`). So no inline
+  `<script>`, no files from a CDN and no calls to other sites: anything like that needs the policy
+  changed first.
 - **Errors from the API** are shown with the page's own texts (`auth/errors.ts`,
   `payments/errors.ts`, `projects/errors.ts`), since the server's messages are in English only.
   The saved-work endpoints send a `code` with each refusal, which `ApiError.code` carries.
@@ -125,5 +134,6 @@ panel with a link to its roadmap issue.
 ## In Docker
 
 `Dockerfile` builds the page with Node and serves `dist/` with nginx on port 8080. `nginx.conf`
-passes `/api`, `/health`, `/docs` and `/openapi.json` on to the backend service. Start both parts
+passes `/api`, `/health`, `/docs` and `/openapi.json` on to the backend service, and includes
+`security-headers.conf` in each place that serves the page. Start both parts
 with `docker compose up --build` in the folder above.

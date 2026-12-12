@@ -150,6 +150,8 @@ class Subscription(UUIDPrimaryKey, Timestamps, Base):
     starts_at: Mapped[datetime]
     ends_at: Mapped[datetime]
     revoked_at: Mapped[datetime | None]
+    # When its owner was told by email that the paid time ends soon (services/reminders.py).
+    reminded_at: Mapped[datetime | None]
 
     user: Mapped[User] = relationship(back_populates="subscriptions")
     plan: Mapped[Plan] = relationship()

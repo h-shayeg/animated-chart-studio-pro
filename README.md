@@ -26,6 +26,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 - [Using the app](#using-the-app)
 - [Saving work](#saving-work)
 - [Selling](#selling)
+- [Running the site](#running-the-site)
 - [Files it reads](#files-it-reads)
 - [API](#api)
 - [Settings](#settings)
@@ -105,6 +106,14 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
   deleted.
 - The free plan keeps 3 projects and 50 MB, the professional plan any number of projects and
   2 GB. Nothing is deleted when a plan ends. See [Saving work](#saving-work).
+
+**Running the site**
+
+- An admin area (`/admin`): payments (confirm, turn down, refund), accounts (find, give or take
+  back a plan, make admin, switch off), plans and prices, and the audit log of every change.
+- Email reminders a few days before a paid plan ends (`chart-studio-admin remind`, run daily).
+- Limits on heavy requests, security headers on the page and the API, and one log line per
+  request with a request id (JSON in Docker). See [Running the site](#running-the-site).
 
 **Interface**
 
@@ -257,15 +266,41 @@ How buying works, and why it uses card-to-card transfers, is in
    ~~~
 
 3. **Make your account an admin**: `chart-studio-admin role you@example.com admin`. An "Admin"
-   button then appears in the header.
+   button then appears in the header. From then on, prices can also be changed on
+   **Admin → Plans and prices**.
 4. **Every day**: when a bank message says money arrived, open **Admin**, type the amount as the
    message shows it (in rials; Persian digits and commas are fine), check the buyer, and press
    **Confirm**. `chart-studio-admin confirm 5,003,470` does the same from the terminal.
+5. **A refund**: give the money back through the bank, then on **Admin → Payments**, show the
+   paid ones, write why, and press **Refund**. The rest of that period is taken back and the
+   buyer is emailed.
 
 Buyers need a confirmed email address, and the emails (confirmation links, receipts) need an SMTP
 server; without one they are printed in the backend's log (see
 [backend/README.md](backend/README.md#account-settings)). Payments into a personal account are
 income for tax purposes: keep a separate account for the site and ask an accountant.
+
+## Running the site
+
+How it works, and why, is in [ADR 0006](docs/adr/0006-admin-and-operations.md).
+
+- **The admin area** is at `/admin` for accounts with the admin role. Every change made there or
+  with `chart-studio-admin` is in **Admin → Audit log**, with who made it, when and from where.
+- **Reminders**: `chart-studio-admin remind` emails everyone whose last paid period ends within
+  three days (`CHART_STUDIO_REMIND_DAYS`), once per period. Run it once a day; on a server with
+  Docker, a cron line such as
+  `0 9 * * * cd /srv/chart-studio && docker compose exec -T backend chart-studio-admin remind`
+  (step 7 sets this up). `--dry-run` only says who would be emailed.
+- **Logs**: `docker compose logs backend` shows one JSON object per request: request id, method,
+  path, status, time, user and address. Every answer carries its id in `X-Request-ID`, so a
+  problem a user reports can be found. Passwords, tokens and query strings are never logged.
+- **Limits**: reading files, analyses, saving work and opening payments are limited per visitor
+  or per user, on top of the limits on signing in; over a limit the answer is 429.
+- **Security headers**: the page allows only its own scripts and server
+  (`frontend/security-headers.conf`); the API sends its own headers, and HSTS once
+  `CHART_STUDIO_COOKIE_SECURE=true`.
+- **After pulling new code** onto a computer without Docker, run `uv run alembic upgrade head`
+  in `backend/`; until then the readiness check and `chart-studio-admin` say so.
 
 ## Files it reads
 
@@ -294,7 +329,10 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | `GET /api/v1/plans` | The plans on offer, with their features and prices. |
 | `GET /api/v1/access` | What the caller may use: plan, end of the paid time and features. |
 | `POST /api/v1/payments`, `GET /api/v1/payments` | Buy a plan by card transfer, and see one's payments; `.../claim` and `.../cancel` act on one. |
-| `GET /api/v1/admin/payments`, `POST .../confirm`, `.../reject` | For admins: the transfers waiting, and confirming or turning them down. |
+| `GET /api/v1/admin/payments`, `POST .../confirm`, `.../reject`, `.../refund` | For admins: the transfers waiting or payments of a status, confirming, turning down and refunding them. |
+| `GET /api/v1/admin/users`, `GET`, `PATCH .../users/{id}`, `POST .../grant`, `.../revoke` | For admins: accounts, their details, role and on/off, and giving or taking back a plan. |
+| `GET /api/v1/admin/plans`, `PUT`, `DELETE .../plans/{code}/prices/{days}` | For admins: every plan and its prices, setting a price and taking it off sale. |
+| `GET /api/v1/admin/audit` | For admins: the audit log, filtered by kind or target. |
 | `GET /api/v1/usage` | The user's saved work against the limits of the plan. |
 | `GET`, `POST /api/v1/projects`; `GET`, `PATCH`, `DELETE /api/v1/projects/{id}` | The user's projects. |
 | `POST /api/v1/projects/{id}/datasets`; `GET /api/v1/datasets/{id}`, `.../file`; `DELETE /api/v1/datasets/{id}` | Save a file in a project, see it, download it and delete it. |
@@ -331,6 +369,9 @@ The backend reads these environment variables (or a `.env` file in `backend/`):
 | `CHART_STUDIO_ADMIN_EMAIL` | empty | Where to send a note when a buyer says the money is sent. |
 | `CHART_STUDIO_STORAGE_DIR` | `./data/files` | The folder of saved files. Docker Compose puts it on the volume `files` at `/data/files`. |
 | `CHART_STUDIO_MAX_ANALYSIS_BYTES` | `5242880` | Largest saved analysis (settings and result), in bytes. |
+| `CHART_STUDIO_LOG_FORMAT` | `text` | `text` for a terminal, `json` for one JSON object per line. Docker Compose sets `json`. |
+| `CHART_STUDIO_LOG_LEVEL` | `INFO` | `DEBUG` also logs the health checks. |
+| `CHART_STUDIO_REMIND_DAYS` | `3` | How many days before a paid period ends its owner is reminded. |
 
 Docker Compose reads `FRONTEND_PORT` (default `8080`), `BACKEND_PORT` (default `8000`) and
 `POSTGRES_PASSWORD` (default `chart_studio`; set a long random one on a server). In

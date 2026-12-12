@@ -118,6 +118,7 @@ erDiagram
         timestamptz starts_at
         timestamptz ends_at
         timestamptz revoked_at
+        timestamptz reminded_at "told the period ends soon"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -205,7 +206,7 @@ The tables fall into four groups. Each group has a module of its own in `db/mode
 | `plans` | A plan such as Free or Professional, with its names in both languages and its limits on saved work. A plan that people have held is switched off with `is_active`, not deleted. |
 | `plan_features` | Which features each plan unlocks. Changing what a plan includes is a change of rows here, not of code. |
 | `plan_prices` | One way to buy a plan: so many days for so much money. A plan can have several (30, 90, 365 days). |
-| `subscriptions` | A prepaid period of a plan for one user, from `starts_at` to `ends_at`. It counts while `status` is `active` and the current time is inside the period; no job has to mark it as expired. `revoked` takes it back early, for example after a refund. |
+| `subscriptions` | A prepaid period of a plan for one user, from `starts_at` to `ends_at`. It counts while `status` is `active` and the current time is inside the period; no job has to mark it as expired. `revoked` takes it back early, for example after a refund (the periods bought after it then move earlier). `reminded_at` is set when its owner is emailed that the paid time ends soon. |
 | `payments` | One attempt to pay. For a card transfer (`provider` `card_transfer`, [ADR 0004](adr/0004-card-transfer-payments.md)) the amount is the price plus 1 to 999 tomans, unique among open transfers, and is held until `expires_at`. It starts as `pending`; `claimed_at` and `sender_card_last4` record that the buyer says it is sent. An admin's confirmation makes it `paid`, and `subscription_id` points at the period it bought; turning it down makes it `failed`; running out of time makes it `expired`; the buyer can cancel it (`canceled`). The amount is fixed when it starts, so a later change of price does not change the record. Payments are financial records and are never deleted. |
 
 ### Saved work (`workspace.py`)
@@ -265,6 +266,9 @@ The database enforces all of this itself, so it holds even for a change made out
 
 ## Data the database starts with
 
+Migration `0005` adds `subscriptions.reminded_at`, set when the owner of a period is emailed
+that it ends soon (`chart-studio-admin remind`).
+
 Migration `0004` adds `analyses.size_bytes` (0 for rows saved before it) with its check.
 
 Migration `0003` adds the status `expired`, the columns `expires_at`, `claimed_at` and
@@ -294,7 +298,7 @@ uv run alembic current
 uv run alembic history
 
 # After changing a model: write a migration from the difference, then read it through
-uv run alembic revision --autogenerate --rev-id 0005 -m "add the invoice number to payments"
+uv run alembic revision --autogenerate --rev-id 0006 -m "add the invoice number to payments"
 
 # Go back one migration
 uv run alembic downgrade -1

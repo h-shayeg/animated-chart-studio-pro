@@ -250,7 +250,7 @@ export interface RamanResult {
   carbon: CarbonBands | null
 }
 
-type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 // Sends JSON (when there is a body) and reads the JSON answer. An answer without a body
 // (status 204) gives undefined. The session cookie goes along by itself, since the page and the

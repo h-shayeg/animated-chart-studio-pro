@@ -5,6 +5,7 @@ import { accessEn, accessFa } from './access'
 import { authEn, authFa } from './auth'
 import { en } from './en'
 import { fa } from './fa'
+import { adminEn, adminFa } from './admin'
 import { paymentsEn, paymentsFa } from './payments'
 import { projectsEn, projectsFa } from './projects'
 import { ramanEn, ramanFa } from './raman'
@@ -50,6 +51,7 @@ void i18n.use(initReactI18next).init({
         auth: authFa,
         access: accessFa,
         payments: paymentsFa,
+        admin: adminFa,
         projects: projectsFa,
       },
     },
@@ -62,6 +64,7 @@ void i18n.use(initReactI18next).init({
         auth: authEn,
         access: accessEn,
         payments: paymentsEn,
+        admin: adminEn,
         projects: projectsEn,
       },
     },

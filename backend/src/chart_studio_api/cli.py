@@ -15,6 +15,9 @@
     chart-studio-admin storage                        the saved files, and any left over
     chart-studio-admin storage --clean                remove files that no saved work uses
 
+    chart-studio-admin remind [--dry-run]             email those whose paid time ends soon
+                                                      (a scheduler runs it once a day)
+
 In Docker: docker compose exec backend chart-studio-admin payments
 Every change to accounts, plans and payments is written to the audit log.
 """
@@ -26,6 +29,7 @@ from datetime import timedelta
 from typing import TextIO
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
 from chart_studio_api.config import get_settings
@@ -33,15 +37,14 @@ from chart_studio_api.db.base import utc_now
 from chart_studio_api.db.engine import get_engine
 from chart_studio_api.db.models import (
     Analysis,
-    AuditEvent,
     Dataset,
     Plan,
-    PlanPrice,
-    SubscriptionSource,
     User,
     UserRole,
 )
-from chart_studio_api.services import access, accounts, payments, workspace
+from chart_studio_api.db.schema import UPGRADE_HINT, schema_state
+from chart_studio_api.services import access, accounts, admin, payments, reminders, workspace
+from chart_studio_api.services.mail import Mailer, get_mailer
 from chart_studio_api.services.storage import FileStore, get_file_store
 
 RIALS_PER_TOMAN = payments.RIALS_PER_TOMAN
@@ -93,6 +96,9 @@ def _parser() -> argparse.ArgumentParser:
     confirm.add_argument("rials", help="the amount as the bank shows it, in rials; commas are fine")
     confirm.add_argument("--reference", help="the bank's tracking number of the deposit")
 
+    remind = commands.add_parser("remind", help="email those whose paid time ends soon")
+    remind.add_argument("--dry-run", action="store_true", help="only say who would be emailed")
+
     storage = commands.add_parser("storage", help="the saved files, and any left over")
     storage.add_argument(
         "--clean", action="store_true", help="remove stored files that no saved work uses"
@@ -105,24 +111,6 @@ def _user(db: Session, email: str) -> User:
     if user is None:
         raise CommandError(f"There is no account with the address {email}.")
     return user
-
-
-def _plan(db: Session, code: str) -> Plan:
-    plan = access.find_plan(db, code)
-    if plan is None:
-        raise CommandError(f"There is no plan with the code {code}.")
-    return plan
-
-
-def _audit(db: Session, action: str, target_type: str, target_id: str, **details: object) -> None:
-    db.add(
-        AuditEvent(
-            action=action,
-            target_type=target_type,
-            target_id=target_id,
-            details={"source": "command line", **details},
-        )
-    )
 
 
 def _money(rials: int) -> str:
@@ -154,58 +142,37 @@ def _show_access(db: Session, user: User, out: TextIO) -> None:
 
 def _account_command(args: argparse.Namespace, db: Session, out: TextIO) -> None:
     user = _user(db, args.email)
-    if args.command == "grant":
-        plan = _plan(db, args.plan)
-        try:
-            period = access.grant(db, user, plan, days=args.days, source=SubscriptionSource.ADMIN)
-        except access.AccessError as exc:
-            raise CommandError(str(exc)) from exc
-        _audit(db, "subscription.granted", "user", str(user.id), plan=plan.code, days=args.days)
-        db.commit()
-        out.write(
-            f"{user.email}: {plan.code} from {period.starts_at:%Y-%m-%d %H:%M} "
-            f"to {period.ends_at:%Y-%m-%d %H:%M} UTC\n"
-        )
-    elif args.command == "revoke":
-        plan = _plan(db, args.plan)
-        taken = access.revoke(db, user, plan)
-        _audit(db, "subscription.revoked", "user", str(user.id), plan=plan.code, periods=taken)
-        db.commit()
-        out.write(f"{user.email}: {taken} period(s) of {plan.code} taken back\n")
-    elif args.command == "role":
-        user.role = UserRole(args.role)
-        _audit(db, "user.role_changed", "user", str(user.id), role=args.role)
-        db.commit()
-        out.write(f"{user.email}: role is now {args.role}\n")
+    try:
+        if args.command == "grant":
+            period = admin.grant(db, user, args.plan, args.days, actor=None)
+            db.commit()
+            out.write(
+                f"{user.email}: {args.plan} from {period.starts_at:%Y-%m-%d %H:%M} "
+                f"to {period.ends_at:%Y-%m-%d %H:%M} UTC\n"
+            )
+        elif args.command == "revoke":
+            taken = admin.revoke(db, user, args.plan, actor=None)
+            db.commit()
+            out.write(f"{user.email}: {taken} period(s) of {args.plan} taken back\n")
+        elif args.command == "role":
+            admin.set_role(db, user, UserRole(args.role), actor=None)
+            db.commit()
+            out.write(f"{user.email}: role is now {args.role}\n")
+    except admin.AdminError as exc:
+        raise CommandError(str(exc)) from exc
     _show_access(db, user, out)
 
 
 def _price_command(args: argparse.Namespace, db: Session, out: TextIO) -> None:
-    if args.price_command in ("set", "off"):
-        plan = _plan(db, args.plan)
-        if args.days <= 0:
-            raise CommandError("A period must be at least one day long.")
-        price = db.scalars(
-            select(PlanPrice).where(
-                PlanPrice.plan_id == plan.id, PlanPrice.period_days == args.days
-            )
-        ).one_or_none()
+    try:
         if args.price_command == "set":
-            if args.toman <= 0:
-                raise CommandError("A price must be more than nothing.")
-            amount = args.toman * RIALS_PER_TOMAN
-            if price is None:
-                price = PlanPrice(plan=plan, period_days=args.days, amount=amount)
-                db.add(price)
-            price.amount = amount
-            price.is_active = True
-            _audit(db, "price.set", "plan", plan.code, days=args.days, amount=amount)
-        else:
-            if price is None:
-                raise CommandError(f"{plan.code} has no price for {args.days} days.")
-            price.is_active = False
-            _audit(db, "price.off", "plan", plan.code, days=args.days)
-        db.commit()
+            admin.set_price(db, args.plan, args.days, args.toman, actor=None)
+            db.commit()
+        elif args.price_command == "off":
+            admin.price_off(db, args.plan, args.days, actor=None)
+            db.commit()
+    except admin.AdminError as exc:
+        raise CommandError(str(exc)) from exc
 
     plans = db.scalars(
         select(Plan).order_by(Plan.sort_order).options(selectinload(Plan.prices))
@@ -280,9 +247,36 @@ def _storage_command(args: argparse.Namespace, db: Session, store: FileStore, ou
         out.write(f"Removed {len(old)} file(s); {len(orphans) - len(old)} newer one(s) kept.\n")
 
 
-def run(argv: Sequence[str], db: Session, out: TextIO, store: FileStore | None = None) -> None:
+def _remind_command(args: argparse.Namespace, db: Session, mailer: Mailer, out: TextIO) -> None:
+    settings = get_settings()
+    found = reminders.send(
+        db,
+        mailer,
+        days=settings.remind_days,
+        pricing_link=f"{settings.public_url.rstrip('/')}/pricing",
+        dry_run=args.dry_run,
+    )
+    if not found:
+        out.write("Nobody needs a reminder.\n")
+    verb = "Would remind" if args.dry_run else "Reminded"
+    for item in found:
+        out.write(
+            f"{verb} {item.user.email}: {item.period.plan.code} ends "
+            f"{item.period.ends_at:%Y-%m-%d %H:%M} UTC\n"
+        )
+
+
+def run(
+    argv: Sequence[str],
+    db: Session,
+    out: TextIO,
+    store: FileStore | None = None,
+    mailer: Mailer | None = None,
+) -> None:
     args = _parser().parse_args(argv)
-    if args.command == "storage":
+    if args.command == "remind":
+        _remind_command(args, db, mailer or get_mailer(), out)
+    elif args.command == "storage":
         _storage_command(args, db, store or get_file_store(get_settings()), out)
     elif args.command == "price":
         _price_command(args, db, out)
@@ -295,7 +289,17 @@ def run(argv: Sequence[str], db: Session, out: TextIO, store: FileStore | None =
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    with Session(get_engine(), expire_on_commit=False) as db:
+    engine = get_engine()
+    try:
+        state = schema_state(engine)
+    except SQLAlchemyError as exc:
+        sys.stderr.write(f"error: the database cannot be reached: {exc.__class__.__name__}\n")
+        return 1
+    if not state.up_to_date:
+        # A long traceback about a missing column helps nobody; say what to do instead.
+        sys.stderr.write(f"error: {UPGRADE_HINT}\n")
+        return 1
+    with Session(engine, expire_on_commit=False) as db:
         try:
             run(sys.argv[1:] if argv is None else argv, db, sys.stdout)
         except CommandError as exc:

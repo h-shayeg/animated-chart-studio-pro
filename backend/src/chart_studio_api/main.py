@@ -13,13 +13,19 @@ from chart_studio_api.api import (
     xrd,
 )
 from chart_studio_api.config import get_settings
-from chart_studio_api.security import check_origin
+from chart_studio_api.observability import log_requests, setup_logging
+from chart_studio_api.security import add_security_headers, check_origin
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    setup_logging(settings)
     app = FastAPI(title=settings.app_name, version=settings.app_version, debug=settings.debug)
+    # The last one added runs first: the request is logged, its answer gets the security
+    # headers, and requests from other sites are refused before anything else.
     app.middleware("http")(check_origin)
+    app.middleware("http")(add_security_headers)
+    app.middleware("http")(log_requests)
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(plans.router)

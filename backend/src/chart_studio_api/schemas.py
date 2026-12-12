@@ -480,3 +480,109 @@ class AnalysisUpdate(BaseModel):
         if "result" in self.model_fields_set and self.settings is None:
             raise ValueError("Send the settings together with the result.")
         return self
+
+
+# The admin pages.
+
+
+class AdminUserRow(BaseModel):
+    id: uuid.UUID
+    email: str
+    display_name: str | None
+    role: Literal["user", "admin"]
+    is_active: bool
+    email_verified: bool
+    created_at: datetime
+    last_login_at: datetime | None
+    # The plan shown for the account now, and the end of its paid time.
+    plan: str | None
+    ends_at: datetime | None
+
+
+class AdminUserPage(BaseModel):
+    items: list[AdminUserRow]
+    # How many accounts match, for the page numbers.
+    total: int
+
+
+class AdminSubscriptionOut(BaseModel):
+    id: uuid.UUID
+    plan: str
+    source: Literal["payment", "admin", "trial"]
+    status: Literal["active", "revoked"]
+    starts_at: datetime
+    ends_at: datetime
+    revoked_at: datetime | None
+    reminded_at: datetime | None
+
+
+class AuditEventOut(BaseModel):
+    id: uuid.UUID
+    created_at: datetime
+    action: str
+    # Null for the command line or the system.
+    actor_email: str | None
+    target_type: str | None
+    target_id: str | None
+    details: dict[str, Any] | None
+    ip_address: str | None
+
+
+class AuditPage(BaseModel):
+    items: list[AuditEventOut]
+    total: int
+
+
+class AdminUserDetail(AdminUserRow):
+    locale: Literal["fa", "en"]
+    features: list[str]
+    usage: UsageOut
+    subscriptions: list[AdminSubscriptionOut]
+    payments: list[AdminPaymentOut]
+    # The latest events about this account.
+    events: list[AuditEventOut]
+
+
+class AdminUserUpdate(BaseModel):
+    """Only the fields sent are changed."""
+
+    role: Literal["user", "admin"] | None = None
+    is_active: bool | None = None
+
+
+class GrantRequest(BaseModel):
+    plan: Annotated[str, Field(min_length=1, max_length=32)]
+    days: Annotated[int, Field(ge=1, le=3660)]
+
+
+class RevokeRequest(BaseModel):
+    plan: Annotated[str, Field(min_length=1, max_length=32)]
+
+
+class AdminPriceOut(BaseModel):
+    period_days: int
+    # In rials, and in tomans as prices are set.
+    amount: int
+    toman: int
+    is_active: bool
+
+
+class AdminPlanOut(BaseModel):
+    code: str
+    name_en: str
+    name_fa: str
+    is_public: bool
+    is_active: bool
+    max_projects: int | None
+    max_storage_mb: int | None
+    features: list[str]
+    prices: list[AdminPriceOut]
+
+
+class PriceSet(BaseModel):
+    toman: Annotated[int, Field(gt=0, le=10_000_000_000)]
+
+
+class RefundRequest(BaseModel):
+    # Why the money was given back, for the audit log.
+    reason: Annotated[str | None, Field(max_length=500), AfterValidator(_blank_to_none)] = None

@@ -55,6 +55,14 @@ class Settings(BaseSettings):
     # The largest saved analysis (its settings and result together), in bytes.
     max_analysis_bytes: int = 5 * 1024 * 1024
 
+    # Operations (docs/adr/0006-admin-and-operations.md).
+    # "text" for people reading a terminal, "json" for one line per event that a log collector
+    # can read; Docker Compose uses json.
+    log_format: Literal["text", "json"] = "text"
+    log_level: str = "INFO"
+    # How many days before a paid period ends its owner is reminded by email.
+    remind_days: int = 3
+
     model_config = SettingsConfigDict(env_prefix="CHART_STUDIO_", env_file=".env", extra="ignore")
 
 

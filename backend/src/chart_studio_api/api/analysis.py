@@ -1,12 +1,17 @@
 """Endpoints that analyse tables sent as JSON rows."""
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
+from chart_studio_api.api.limits import ANALYSE_PER_IP, per_ip
 from chart_studio_api.schemas import AnalysisSummary, SummaryRequest
 from chart_studio_api.services.analysis import build_table, summarize
 from chart_studio_api.services.datasets import DatasetError
 
-router = APIRouter(prefix="/api/v1/analysis", tags=["analysis"])
+router = APIRouter(
+    prefix="/api/v1/analysis",
+    tags=["analysis"],
+    dependencies=[Depends(per_ip(ANALYSE_PER_IP))],
+)
 
 
 @router.post("/summary")

@@ -5,6 +5,7 @@ from typing import Annotated
 import pandas as pd
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
+from chart_studio_api.api.limits import READ_FILE_PER_IP, per_ip
 from chart_studio_api.config import Settings, get_settings
 from chart_studio_api.schemas import DatasetTable
 from chart_studio_api.services.analysis import summarize
@@ -33,7 +34,7 @@ def read_upload(
     return filename, content, table
 
 
-@router.post("/parse")
+@router.post("/parse", dependencies=[Depends(per_ip(READ_FILE_PER_IP))], responses={429: {}})
 def parse_dataset(
     file: Annotated[UploadFile, File()],
     settings: Annotated[Settings, Depends(get_settings)],

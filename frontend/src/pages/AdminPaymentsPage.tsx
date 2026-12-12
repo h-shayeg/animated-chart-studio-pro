@@ -7,10 +7,56 @@ import { formatDateTime, formatPeriod, formatPrice, formatRials } from '../acces
 import { useAuthStore } from '../auth/store'
 import { Notice } from '../components/AuthForm'
 import { PaymentStatusBadge } from '../components/PaymentStatusBadge'
-import { adminApi, type AdminPayment } from '../payments/api'
+import { consoleApi } from '../admin/api'
+import { adminErrorKey } from '../admin/errors'
+import { ConfirmButton } from '../components/ConfirmButton'
+import { adminApi, type AdminPayment, type PaymentStatus } from '../payments/api'
 import { paymentErrorKey } from '../payments/errors'
 
 type Message = { kind: 'error' | 'success'; key: string } | null
+type Show = 'waiting' | Exclude<PaymentStatus, 'pending'>
+
+const SHOW: Show[] = ['waiting', 'paid', 'refunded', 'failed', 'expired', 'canceled']
+
+// Giving the money of a paid payment back: done at the bank, then recorded here.
+function RefundForm({ payment, onDone }: { payment: AdminPayment; onDone: (key: string) => void }) {
+  const { t } = useTranslation()
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  const refund = async () => {
+    setError(null)
+    try {
+      await consoleApi.refund(payment.id, reason.trim() || null)
+      onDone('admin.payments.refunded')
+    } catch (failure) {
+      setError(adminErrorKey(failure))
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="flex flex-col gap-1 text-xs">
+          {t('admin.payments.reason')}
+          <input
+            maxLength={500}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+          />
+        </label>
+        <ConfirmButton
+          label={t('admin.payments.refund')}
+          question={t('admin.payments.refundConfirm')}
+          confirmLabel={t('admin.payments.refund')}
+          onConfirm={refund}
+        />
+      </div>
+      {error ? <Notice kind="error">{t(error)}</Notice> : null}
+    </div>
+  )
+}
 
 function PaymentRow({ payment, onDone }: { payment: AdminPayment; onDone: (key: string) => void }) {
   const { t, i18n } = useTranslation()
@@ -70,7 +116,8 @@ function PaymentRow({ payment, onDone }: { payment: AdminPayment; onDone: (key: 
           </dd>
         </div>
       </dl>
-      {payment.status === 'paid' ? null : (
+      {payment.status === 'paid' ? <RefundForm payment={payment} onDone={onDone} /> : null}
+      {payment.status === 'paid' || payment.status === 'refunded' ? null : (
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1 text-xs">
             {t('payments.admin.reference')}
@@ -114,17 +161,23 @@ export function AdminPaymentsPage() {
   const [search, setSearch] = useState('')
   const [searched, setSearched] = useState<number | null>(null)
   const [message, setMessage] = useState<Message>(null)
+  const [show, setShow] = useState<Show>('waiting')
   const isAdmin = user?.role === 'admin'
 
-  const load = useCallback((amount: number | null) => {
-    adminApi
-      .payments(amount ?? undefined)
+  const load = useCallback((amount: number | null, which: Show) => {
+    const request =
+      amount !== null
+        ? adminApi.payments(amount)
+        : which === 'waiting'
+          ? adminApi.payments()
+          : consoleApi.paymentsWith(which)
+    request
       .then(setPayments)
       .catch((failure: unknown) => setMessage({ kind: 'error', key: paymentErrorKey(failure, 'admin') }))
   }, [])
 
   useEffect(() => {
-    if (isAdmin) load(null)
+    if (isAdmin) load(null, 'waiting')
   }, [isAdmin, load])
 
   if (status === 'unknown') return <p className="mt-10 text-center text-sm">{t('auth.working')}</p>
@@ -137,12 +190,12 @@ export function AdminPaymentsPage() {
     const amount = digits ? Number(digits) : null
     setSearched(amount)
     setMessage(null)
-    load(amount)
+    load(amount, show)
   }
 
   const done = (key: string) => {
     setMessage({ kind: 'success', key })
-    load(searched)
+    load(searched, show)
   }
 
   return (
@@ -171,7 +224,8 @@ export function AdminPaymentsPage() {
             onClick={() => {
               setSearch('')
               setSearched(null)
-              load(null)
+              setShow('waiting')
+              load(null, 'waiting')
             }}
             className="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700"
           >
@@ -179,9 +233,36 @@ export function AdminPaymentsPage() {
           </button>
         ) : null}
       </form>
+      <label className="flex items-center gap-2 text-sm">
+        {t('admin.payments.show')}
+        <select
+          value={show}
+          onChange={(event) => {
+            const which = event.target.value as Show
+            setShow(which)
+            setSearch('')
+            setSearched(null)
+            setMessage(null)
+            load(null, which)
+          }}
+          className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+        >
+          {SHOW.map((item) => (
+            <option key={item} value={item}>
+              {t(`admin.payments.statuses.${item}`)}
+            </option>
+          ))}
+        </select>
+      </label>
       {message ? <Notice kind={message.kind}>{t(message.key)}</Notice> : null}
       {payments === null ? null : payments.length === 0 ? (
-        <p className="text-sm">{searched === null ? t('payments.admin.none') : t('payments.admin.noMatch')}</p>
+        <p className="text-sm">
+          {searched !== null
+            ? t('payments.admin.noMatch')
+            : show === 'waiting'
+              ? t('payments.admin.none')
+              : t('admin.payments.noneWithStatus')}
+        </p>
       ) : (
         <ul className="space-y-3">
           {payments.map((payment) => (
