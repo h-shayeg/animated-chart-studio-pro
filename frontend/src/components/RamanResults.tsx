@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { CarbonBands, RamanIdentifyResult, RamanMaterialMatch } from '../api'
+import { saveCsv } from '../chart/download'
 import type { ECharts } from '../chart/echartsSetup'
 import {
   buildRamanOption,
@@ -28,15 +29,6 @@ const SELECT_CLASS =
 const CARD_CLASS =
   'space-y-2 rounded-xl border border-teal-200 bg-teal-50/70 p-4 dark:border-teal-900 dark:bg-teal-950/40'
 const COLUMNS = ['position', 'material', 'height', 'relative', 'width', 'area']
-
-function downloadCsv(filename: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  link.click()
-  URL.revokeObjectURL(url)
-}
 
 function describe(material: RamanMaterialMatch): string {
   return `${material.name} (${material.formula})`
@@ -280,7 +272,7 @@ export function RamanResults({
             <button
               type="button"
               onClick={() =>
-                downloadCsv(
+                saveCsv(
                   csvName,
                   ramanPeaksToCsv(
                     peaks,

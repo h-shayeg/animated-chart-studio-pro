@@ -49,7 +49,8 @@ src/
                  /refunds) and the contact page (/contact), in LegalPage.tsx
   chart/         functions that turn data and settings into a chart: options, colour ranges,
                  magnifier, XRD and Raman charts, export
-  components/    the parts of the page: chart studio, summary panel, data table, upload panel,
+  components/    the parts of the page: the workspace every spectrum tool runs in, with its
+                 controls (spectrum/), chart studio, summary panel, data table, upload panel,
                  ribbon, XRD and Raman workspaces and results, the save button (SaveWork), the
                  usage meter, the pieces of the project pages, and the footer
   i18n/          the texts, in English and Persian
@@ -125,14 +126,22 @@ src/
 Each spectrum type has a tab in the ribbon. A tab that is not built yet shows a "coming soon"
 panel with a link to its roadmap issue.
 
+Every tool runs in the same workspace, `components/spectrum/SpectrumWorkspace.tsx`: reading the
+file, choosing its columns, checking the data, analysing, identifying, saving and opening again
+are done there once ([ADR 0008](../docs/adr/0008-shared-spectrum-engine.md)). A tool describes
+only what is its own, as `components/RamanWorkspace.tsx` does:
+
 1. In `src/spectra/tabs.ts`, set the `issue` of the tab to `null`. A paid tool then shows a lock
    for users whose plan does not include it, by itself.
-2. Build its workspace as a component, like `components/RamanWorkspace.tsx`, and show it in
-   `pages/StudioPage.tsx` when its tab is chosen.
-3. Put its chart logic in `src/chart/` and its texts in `src/i18n/`, in both languages.
-4. Let its work be saved: add its code to `SAVABLE_TOOLS` in `projects/api.ts`, its
-   `...Settings` and `restore...` functions to `projects/restore.ts`, a `SaveWork` group to its
-   ribbon, and an `opened` prop to its workspace, as the Raman workspace does.
+2. Write its `SpectrumTool`: its id, colour and texts, its column checks (`src/chart/...Data.ts`),
+   how to read its settings (`src/chart/...Options.ts`), its calls to the API (`api.ts`), its
+   ribbon groups as a `Settings` component built from `FieldInputs` and `ChoiceButtons`, and its
+   `Results` panel. Export a workspace that wraps it, and show it in `pages/StudioPage.tsx` when
+   its tab is chosen.
+3. Put its texts in `src/i18n/`, in both languages.
+4. Let its work be saved: add its code to `SAVABLE_TOOLS` in `projects/api.ts`, and its
+   `...Settings` and `restore...` functions to `projects/restore.ts`; the tool description
+   points to them.
 
 ## In Docker
 

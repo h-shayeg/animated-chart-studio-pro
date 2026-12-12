@@ -1,7 +1,6 @@
 """Names the material of a Raman spectrum by matching its peaks with reference bands."""
 
 import json
-import math
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -10,11 +9,11 @@ from typing import Any
 from chart_studio_api.schemas import (
     RamanAssignment,
     RamanBandMatch,
-    RamanIdentifyPeak,
     RamanIdentifyRequest,
     RamanIdentifyResult,
     RamanMaterialMatch,
 )
+from chart_studio_api.services import spectrum
 
 LIBRARY_PATH = Path(__file__).resolve().parent.parent / "data" / "raman_references.json"
 
@@ -71,92 +70,44 @@ def _bands_in_range(material: Material, request: RamanIdentifyRequest) -> list[B
     ]
 
 
-def _pair_up(peaks: list[RamanIdentifyPeak], bands: list[Band], tolerance: float) -> dict[int, int]:
-    """Pairs peaks with reference bands, closest first, each used at most once."""
-    candidates = [
-        (abs(peak.position - band.shift), peak_index, band_index)
-        for peak_index, peak in enumerate(peaks)
-        for band_index, band in enumerate(bands)
-        if abs(peak.position - band.shift) <= tolerance
-    ]
-    candidates.sort()
-    taken_peaks: set[int] = set()
-    taken_bands: set[int] = set()
-    pairs: dict[int, int] = {}
-    for _, peak_index, band_index in candidates:
-        if peak_index in taken_peaks or band_index in taken_bands:
-            continue
-        taken_peaks.add(peak_index)
-        taken_bands.add(band_index)
-        pairs[peak_index] = band_index
-    return pairs
-
-
 def _match(material: Material, request: RamanIdentifyRequest) -> RamanMaterialMatch | None:
     bands = _bands_in_range(material, request)
-    strong = {
-        index for index, band in enumerate(bands) if band.intensity >= STRONG_REFERENCE_INTENSITY
-    }
-    pairs = _pair_up(request.peaks, bands, request.tolerance)
-    if not strong or len(pairs) < min(2, len(request.peaks), len(strong)):
-        return None
-
-    # A peak counts in proportion to how close it is to its reference band.
-    closeness = {
-        peak_index: max(
-            0.0,
-            1
-            - (
-                abs(request.peaks[peak_index].position - bands[band_index].shift)
-                / request.tolerance
-            )
-            ** 2,
-        )
-        for peak_index, band_index in pairs.items()
-    }
-    strong_total = sum(bands[index].intensity for index in strong)
-    strong_found = sum(
-        bands[band_index].intensity * closeness[peak_index]
-        for peak_index, band_index in pairs.items()
-        if band_index in strong
+    match = spectrum.match_lines(
+        [spectrum.ObservedPeak(peak.position, peak.relative_intensity) for peak in request.peaks],
+        [spectrum.Line(band.shift, band.intensity) for band in bands],
+        request.tolerance,
+        strong=STRONG_REFERENCE_INTENSITY,
+        # Two pairs, or fewer when there are fewer peaks or strong bands.
+        min_pairs=lambda peaks, strong: min(2, peaks, strong),
     )
-    observed_total = sum(peak.relative_intensity for peak in request.peaks)
-    observed_found = sum(
-        request.peaks[peak_index].relative_intensity * closeness[peak_index] for peak_index in pairs
-    )
-    score = math.sqrt(strong_found / strong_total * observed_found / max(observed_total, 1e-9))
-    if score < MIN_SCORE:
+    if match is None or match.score < MIN_SCORE:
         return None
-
-    matched_strong = strong.intersection(pairs.values())
     return RamanMaterialMatch(
         name=material.name,
         formula=material.formula,
-        score=round(score, 3),
+        score=round(match.score, 3),
         matches=[
             RamanBandMatch(
                 peak_index=peak_index,
                 reference_shift=bands[band_index].shift,
                 difference=request.peaks[peak_index].position - bands[band_index].shift,
             )
-            for peak_index, band_index in sorted(pairs.items())
+            for peak_index, band_index in sorted(match.pairs.items())
         ],
-        missing=len(strong) - len(matched_strong),
+        missing=match.missing,
     )
 
 
 def _assign(materials: list[RamanMaterialMatch]) -> list[RamanAssignment]:
     """Gives each peak the first material that explains it."""
-    assigned: dict[int, RamanAssignment] = {}
-    for rank, material in enumerate(materials):
-        fresh = [match for match in material.matches if match.peak_index not in assigned]
-        if rank > 0 and len(fresh) < MIN_NEW_PEAKS:
-            continue
-        for match in fresh:
-            assigned[match.peak_index] = RamanAssignment(
-                peak_index=match.peak_index, material_index=rank
-            )
-    return [assigned[index] for index in sorted(assigned)]
+    ranks = spectrum.assign(
+        [[match.peak_index for match in material.matches] for material in materials],
+        MIN_NEW_PEAKS,
+    )
+    return [
+        RamanAssignment(peak_index=index, material_index=rank)
+        for index, rank in sorted(ranks.items())
+    ]
 
 
 def identify(

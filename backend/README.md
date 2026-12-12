@@ -116,6 +116,11 @@ repeated angle.
 
 ## How the XRD analysis works
 
+The steps every tool shares (checks, smoothing, spikes, baselines, peaks, band fits and the
+matching of a library) are in `services/spectrum.py`, each a plain function tested on spectra
+whose answers are known ([ADR 0008](../docs/adr/0008-shared-spectrum-engine.md)). The XRD and
+Raman modules chain them and add what belongs to their technique.
+
 1. The points are sorted by angle and checked.
 2. The intensity is smoothed with a Savitzky-Golay filter.
 3. The baseline is found with the SNIP method and taken off.
@@ -423,7 +428,8 @@ src/chart_studio_api/
                  the security headers
   observability.py  request ids and log lines
   cli.py         the chart-studio-admin command
-  services/      the work itself: reading files, statistics, XRD and Raman analysis and identification,
+  services/      the work itself: reading files, statistics, the steps every spectrum tool shares
+                 (spectrum.py), XRD and Raman analysis and identification,
                  accounts, passwords, emails, rate limits, payments, saved work, the file store,
                  admin work, the audit log and reminders
   data/          the XRD and Raman reference libraries

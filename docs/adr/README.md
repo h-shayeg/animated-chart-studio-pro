@@ -13,6 +13,7 @@ a new record replaces it and the old one is marked "Replaced by".
 | [0005](0005-saved-work-and-file-store.md) | Saved work: projects, a file store on disk and the limits of each plan | Accepted |
 | [0006](0006-admin-and-operations.md) | Admin pages and running the site: refunds, reminders, limits, headers and logs | Accepted |
 | [0007](0007-production-and-launch.md) | Production and launch: a server in Iran, images sent from CI, Caddy, backups and the legal pages | Accepted |
+| [0008](0008-shared-spectrum-engine.md) | A shared spectrum engine and one workspace for every tool | Accepted |
 
 ## Writing a new one
 

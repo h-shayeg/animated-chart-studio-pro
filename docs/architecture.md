@@ -49,7 +49,8 @@ backend/src/chart_studio_api/
   observability.py  request ids and logs (text, or one JSON object per line)
   api/          HTTP only: read the request, call a service, shape the answer
     deps.py     what endpoints ask for: the database session, the settings, the signed-in user
-  services/     the work: reading files, statistics, XRD and Raman analysis, accounts,
+  services/     the work: reading files, statistics, the shared spectrum steps (spectrum.py),
+                XRD and Raman analysis, accounts,
                 passwords, emails, rate limits, plans, payments, saved work (workspace.py) and
                 the file store (storage.py)
   data/         the XRD and Raman reference libraries (JSON)
@@ -62,7 +63,9 @@ backend/src/chart_studio_api/
 
 The layers only call downwards: `api` uses `services` and `db`, `services` never import
 `api`. The analysis services do not touch the database, so they stay plain functions that are
-easy to test.
+easy to test. Every spectrum tool chains the steps of `services/spectrum.py` and adds its own
+science ([ADR 0008](adr/0008-shared-spectrum-engine.md)); on the page, every tool is a
+description around one `SpectrumWorkspace`.
 
 ## How a request runs
 

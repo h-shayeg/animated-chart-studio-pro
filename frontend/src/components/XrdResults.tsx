@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { XrdIdentifyResult, XrdPhaseMatch } from '../api'
+import { saveCsv } from '../chart/download'
 import type { ECharts } from '../chart/echartsSetup'
 import {
   buildXrdOption,
@@ -26,15 +27,6 @@ const BUTTON_CLASS =
 const SELECT_CLASS =
   'rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900'
 const COLUMNS = ['position', 'hkl', 'spacing', 'height', 'relative', 'width', 'size']
-
-function downloadCsv(filename: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  link.click()
-  URL.revokeObjectURL(url)
-}
 
 interface MaterialCardProps {
   identification: XrdIdentifyResult | null
@@ -231,7 +223,7 @@ export function XrdResults({
           {peaks.length > 0 ? (
             <button
               type="button"
-              onClick={() => downloadCsv(csvName, peaksToCsv(peaks, identification ? hkl : undefined))}
+              onClick={() => saveCsv(csvName, peaksToCsv(peaks, identification ? hkl : undefined))}
               className={BUTTON_CLASS}
             >
               {t('xrd.peaks.download')}
