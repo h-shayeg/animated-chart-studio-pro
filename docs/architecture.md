@@ -214,6 +214,23 @@ How the site is run day to day, and why, is in [ADR 0006](adr/0006-admin-and-ope
 - **Logs**: one line per request, as JSON in Docker (`docker compose logs backend`), with a
   request id that the answer carries too.
 
+## On the server
+
+The site runs on its server from `deploy/`, as the [deployment guide](deployment.md) describes
+([ADR 0007](adr/0007-production-and-launch.md)). It differs from the development stack in a few
+ways:
+
+- **Caddy** stands in front of nginx, gets the HTTPS certificate and renews it, and is the only
+  part reachable from outside. The backend's port is not published.
+- The images are **built by GitHub Actions** and sent to the server over SSH, since Docker Hub
+  refuses servers in Iran. Every merge into `main` goes live, after a backup, and the version
+  before starts again if the new one does not.
+- The settings, the seller's details among them, are in `/opt/chart-studio/.env` on the server.
+- cron backs up the database and the saved files every night and runs the reminders every
+  morning.
+- `GET /api/v1/site` gives the seller's details and the refund period to the terms, privacy,
+  refund and contact pages.
+
 ## Health checks
 
 | Path | Answers 200 when | Used by |

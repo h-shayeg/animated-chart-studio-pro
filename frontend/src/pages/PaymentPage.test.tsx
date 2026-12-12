@@ -64,6 +64,10 @@ it('shows the exact amount, the card and the steps', async () => {
   expect(screen.getByText('Melli')).toBeInTheDocument()
   expect(screen.getByText(/This amount is held for you until/)).toBeInTheDocument()
   expect(screen.getByText('Waiting for payment')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Read the refund policy' })).toHaveAttribute(
+    'href',
+    '/refunds',
+  )
 })
 
 it('shows the amount in Persian digits and tomans', async () => {

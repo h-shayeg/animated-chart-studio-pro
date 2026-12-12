@@ -57,6 +57,7 @@ def list_plans(db: DbSession, settings: AppSettings) -> PlansOut:
             for feature in features
         ],
         payments_open=payments.card_details(settings) is not None,
+        refund_days=settings.refund_days,
     )
 
 

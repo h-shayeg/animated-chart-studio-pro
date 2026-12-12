@@ -114,6 +114,10 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 - Email reminders a few days before a paid plan ends (`chart-studio-admin remind`, run daily).
 - Limits on heavy requests, security headers on the page and the API, and one log line per
   request with a request id (JSON in Docker). See [Running the site](#running-the-site).
+- Ready for a server in Iran: HTTPS with Caddy, deployment from GitHub Actions on every merge
+  with a way back, nightly backups and a restore ([docs/deployment.md](docs/deployment.md)).
+- Terms of use, privacy and refund pages and a contact page, in English and Persian, with the
+  seller's details set on the server.
 
 **Interface**
 
@@ -255,8 +259,9 @@ How buying works, and why it uses card-to-card transfers, is in
    chart-studio-admin price set pro 365 4500000   # a year for 4,500,000 toman
    ~~~
 
-2. **Set the card** buyers transfer to, in a file named `.env` next to `docker-compose.yml`. It
-   is not committed (`.gitignore` leaves it out). Restart with `docker compose up -d` after.
+2. **Set the card** buyers transfer to, in a file named `.env` next to `docker-compose.yml` (on
+   the server, in `/opt/chart-studio/.env`). It is not committed (`.gitignore` leaves it out).
+   Restart with `docker compose up -d` after.
 
    ~~~bash
    CHART_STUDIO_CARD_NUMBER=6037-0000-0000-0000
@@ -282,15 +287,14 @@ income for tax purposes: keep a separate account for the site and ask an account
 
 ## Running the site
 
-How it works, and why, is in [ADR 0006](docs/adr/0006-admin-and-operations.md).
+How it works, and why, is in [ADR 0006](docs/adr/0006-admin-and-operations.md). Putting the site
+on a server, its domain, updates and backups are in [docs/deployment.md](docs/deployment.md).
 
 - **The admin area** is at `/admin` for accounts with the admin role. Every change made there or
   with `chart-studio-admin` is in **Admin → Audit log**, with who made it, when and from where.
 - **Reminders**: `chart-studio-admin remind` emails everyone whose last paid period ends within
-  three days (`CHART_STUDIO_REMIND_DAYS`), once per period. Run it once a day; on a server with
-  Docker, a cron line such as
-  `0 9 * * * cd /srv/chart-studio && docker compose exec -T backend chart-studio-admin remind`
-  (step 7 sets this up). `--dry-run` only says who would be emailed.
+  three days (`CHART_STUDIO_REMIND_DAYS`), once per period. On the server, cron runs it every
+  morning ([docs/deployment.md](docs/deployment.md)); `--dry-run` only says who would be emailed.
 - **Logs**: `docker compose logs backend` shows one JSON object per request: request id, method,
   path, status, time, user and address. Every answer carries its id in `X-Request-ID`, so a
   problem a user reports can be found. Passwords, tokens and query strings are never logged.
@@ -326,7 +330,8 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | `GET` and `PATCH /api/v1/auth/me` | The signed-in user, and changes to the name and the language of emails. |
 | `POST /api/v1/auth/password`, `/password/forgot`, `/password/reset` | Change the password, or choose a new one from an emailed link. |
 | `POST /api/v1/auth/verify-email`, `/verify-email/resend` | Confirm the email address from its link, or send the link again. |
-| `GET /api/v1/plans` | The plans on offer, with their features and prices. |
+| `GET /api/v1/plans` | The plans on offer, with their features and prices, and the refund period. |
+| `GET /api/v1/site` | The seller's details and the refund period, for the terms, privacy, refund and contact pages. |
 | `GET /api/v1/access` | What the caller may use: plan, end of the paid time and features. |
 | `POST /api/v1/payments`, `GET /api/v1/payments` | Buy a plan by card transfer, and see one's payments; `.../claim` and `.../cancel` act on one. |
 | `GET /api/v1/admin/payments`, `POST .../confirm`, `.../reject`, `.../refund` | For admins: the transfers waiting or payments of a status, confirming, turning down and refunding them. |
@@ -372,9 +377,12 @@ The backend reads these environment variables (or a `.env` file in `backend/`):
 | `CHART_STUDIO_LOG_FORMAT` | `text` | `text` for a terminal, `json` for one JSON object per line. Docker Compose sets `json`. |
 | `CHART_STUDIO_LOG_LEVEL` | `INFO` | `DEBUG` also logs the health checks. |
 | `CHART_STUDIO_REMIND_DAYS` | `3` | How many days before a paid period ends its owner is reminded. |
+| `CHART_STUDIO_SELLER_NAME`, `_EMAIL`, `_PHONE`, `_ADDRESS` | empty | The seller, shown on the terms, privacy, refund and contact pages. |
+| `CHART_STUDIO_REFUND_DAYS` | `7` | For how many days after a purchase its whole price is refunded on request. |
 
 Docker Compose reads `FRONTEND_PORT` (default `8080`), `BACKEND_PORT` (default `8000`) and
-`POSTGRES_PASSWORD` (default `chart_studio`; set a long random one on a server). In
+`POSTGRES_PASSWORD` (default `chart_studio`). On a server, the settings are in
+`/opt/chart-studio/.env` instead ([docs/deployment.md](docs/deployment.md)). In
 Docker, nginx stops uploads over 12 MB before they reach the backend; raise `client_max_body_size`
 in `frontend/nginx.conf` together with `CHART_STUDIO_MAX_UPLOAD_BYTES`.
 
@@ -385,8 +393,10 @@ backend/    FastAPI service: file reading, summaries, XRD and Raman analysis, ac
             payments, saved work and the file store, the database
 frontend/   React app: chart studio, summary panel, XRD and Raman workspaces, account, plans and
             project pages; served by nginx in Docker
+deploy/     The site on its server: the production stack, Caddy, and the scripts that set up the
+            server, deploy, back up and restore
 samples/    Example data files
-docs/       Architecture, database, roadmap and decision records, and the pictures for this page
+docs/       Architecture, database, deployment, roadmap and decision records, and the pictures
 .github/    Workflows, issue and pull request templates, Dependabot
 ~~~
 
@@ -395,7 +405,8 @@ docs/       Architecture, database, roadmap and decision records, and the pictur
 | Backend | Python 3.14, FastAPI, pandas, NumPy, SciPy, pybaselines, uv |
 | Data | PostgreSQL 18 (SQLite for development and tests), SQLAlchemy 2, Alembic |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, Apache ECharts, Zustand, i18next |
-| Quality | pytest, ruff, mypy (strict), Vitest, oxlint, Dependabot; the database tests also run on PostgreSQL in CI |
+| Quality | pytest, ruff, mypy (strict), Vitest, oxlint, Dependabot; the database tests also run on PostgreSQL in CI, and the production stack runs with its backup and restore |
+| Server | Docker from Ubuntu, Caddy (HTTPS from Let's Encrypt), GitHub Actions over SSH |
 
 ## Development
 

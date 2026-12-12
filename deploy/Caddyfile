@@ -1,0 +1,17 @@
+# Caddy, in front of the site (docs/deployment.md). SITE_ADDRESS comes from .env:
+#   :80          plain HTTP on the server's own address, until there is a domain
+#   example.ir   HTTPS for that domain; Caddy gets the certificate and renews it by itself,
+#                and sends visitors who come over HTTP to HTTPS
+{
+	# Caddy's own admin endpoint is not needed.
+	admin off
+}
+
+{$SITE_ADDRESS} {
+	# Browsers that once saw the site over HTTPS keep to HTTPS for a year. Over plain HTTP
+	# browsers ignore this header, so it does no harm before there is a domain.
+	header Strict-Transport-Security "max-age=31536000"
+
+	# The page, which passes /api/ and /health on to the backend.
+	reverse_proxy frontend:8080
+}

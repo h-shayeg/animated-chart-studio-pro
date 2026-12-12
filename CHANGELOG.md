@@ -6,6 +6,10 @@ The changes of each release are written down here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-12
+
+The subscription site, ready for its server.
+
 ### Added
 
 - Raman analysis on its own tab: import with checks, optional removal of cosmic-ray spikes, smoothing, baseline removal (arPLS or SNIP), peak detection and a Lorentzian fit of the bands with their position, height, width and area.
@@ -36,14 +40,22 @@ The changes of each release are written down here. The format follows
 - Security headers on every answer of the API, and a Content-Security-Policy and other security headers on the page.
 - A request id on every answer (`X-Request-ID`) and one log line per request; JSON logs in Docker.
 - `/health/ready` and `chart-studio-admin` say when the database needs `alembic upgrade head`.
+- Everything the site needs on its server, in `deploy/`: a production stack where only Caddy is reachable from outside, with HTTPS and a certificate from Let's Encrypt once there is a domain; a script that prepares a new Ubuntu server; and scripts to deploy a version (going back to the one before if it does not start), to back up and restore the database and the saved files, and to move the site to its domain. Nothing on the server comes from Docker Hub, so it works on a server in Iran ([docs/deployment.md](docs/deployment.md)).
+- Automatic deployment: every change merged into `main` is built by GitHub Actions and sent to the server over SSH, with only the images the server does not have.
+- A backup every night and before every update, kept for two weeks; the email reminders run every morning.
+- A release is published by itself when `main` gets a new version number: the tag, the images and the GitHub release.
+- Terms of use, privacy policy and refund policy pages (`/terms`, `/privacy`, `/refunds`) and a contact page, in English and Persian, with the seller's details set on the server (`CHART_STUDIO_SELLER_*`) and the refund period (`CHART_STUDIO_REFUND_DAYS`, 7 days). A footer links to them on every page; signing up, the pricing page and the payment page point to them.
+- `GET /api/v1/site`: the seller's details and the refund period. `GET /api/v1/plans` also gives the refund period.
 
 ### Fixed
 
+- nginx looks the backend's address up again every 10 seconds, so recreating the backend alone (a change to its settings, `set-address.sh`) no longer leaves the page calling its old address and answering 502.
 - A test of the week an amount stays taken depended on the day it ran; a card transfer now records its creation on the same clock as the rest of the payment.
 - The list of other candidate materials in the XRD results used the Persian comma in English too.
 
 ### Changed
 
+- A CI job runs the production stack as on the server: a first deploy, a backup and its restore, an update, and HTTPS.
 - The `subscriptions` table records when its owner was reminded (migration `0005`).
 - Behind nginx, the backend sees each visitor's own address (`--proxy-headers`), so limits per address count visitors one by one.
 - The admin command's account and price commands use the same code as the admin pages.
@@ -93,4 +105,5 @@ The first release: animated charts, statistics and XRD analysis.
 - `docker compose up --build` starts the whole app on http://localhost:8080.
 - Each release publishes two Docker images, `ghcr.io/h-shayeg/animated-chart-studio-backend` and `ghcr.io/h-shayeg/animated-chart-studio-frontend`.
 
+[2.0.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.0.0
 [1.0.0]: https://github.com/h-shayeg/animated-chart-studio/releases/tag/v1.0.0

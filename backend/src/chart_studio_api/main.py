@@ -9,6 +9,7 @@ from chart_studio_api.api import (
     payments,
     plans,
     raman,
+    site,
     workspace,
     xrd,
 )
@@ -29,6 +30,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(plans.router)
+    app.include_router(site.router)
     app.include_router(payments.router)
     app.include_router(admin.router)
     app.include_router(workspace.router)
