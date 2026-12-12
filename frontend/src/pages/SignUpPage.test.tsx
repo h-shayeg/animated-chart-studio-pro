@@ -60,3 +60,11 @@ it('asks for a password of at least 8 characters', () => {
   expect(screen.getByLabelText('Password')).toHaveAttribute('minlength', '8')
   expect(screen.getByText(/At least 8 characters/)).toBeInTheDocument()
 })
+
+it('says that signing up accepts the terms and the privacy policy, with links to both', () => {
+  renderPage(<SignUpPage />, '/signup')
+
+  expect(screen.getByText(/By creating an account you accept the/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'terms of use' })).toHaveAttribute('href', '/terms')
+  expect(screen.getByRole('link', { name: 'privacy policy' })).toHaveAttribute('href', '/privacy')
+})

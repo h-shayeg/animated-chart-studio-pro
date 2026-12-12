@@ -324,6 +324,8 @@ class PlansOut(BaseModel):
     features: list[FeatureOut]
     # Whether buying is open: the card for transfers is set on the server.
     payments_open: bool
+    # For how many days after a purchase its whole price is refunded on request.
+    refund_days: int
 
 
 class PlanSummary(BaseModel):
@@ -586,3 +588,17 @@ class PriceSet(BaseModel):
 class RefundRequest(BaseModel):
     # Why the money was given back, for the audit log.
     reason: Annotated[str | None, Field(max_length=500), AfterValidator(_blank_to_none)] = None
+
+
+class SellerOut(BaseModel):
+    # Each is null until it is set on the server.
+    name: str | None
+    email: str | None
+    phone: str | None
+    address: str | None
+
+
+class SiteOut(BaseModel):
+    seller: SellerOut
+    # For how many days after a purchase its whole price is refunded on request.
+    refund_days: int

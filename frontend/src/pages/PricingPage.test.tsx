@@ -36,6 +36,7 @@ const CATALOG: PlanCatalog = {
     { code: 'ftir', name_en: 'Infrared spectroscopy (FTIR)', name_fa: 'طیف‌سنجی فروسرخ (FTIR)' },
   ],
   payments_open: false,
+  refund_days: 7,
 }
 
 beforeEach(() => {
@@ -62,6 +63,8 @@ it('lists each plan with what it includes and its limits', async () => {
   expect(within(pro).getByText('Saved projects: no limit')).toBeInTheDocument()
   expect(within(pro).getByText('Storage: 2 GB')).toBeInTheDocument()
   expect(within(free).getByRole('link', { name: 'Start for free' })).toHaveAttribute('href', '/')
+  expect(screen.getByText(/can be refunded in full within 7 days/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Refund policy' })).toHaveAttribute('href', '/refunds')
 })
 
 it('says that prices come soon, and that buying is not open yet', async () => {
@@ -95,6 +98,7 @@ it('shows the prices in tomans and Persian, and marks the plan the user has', as
   expect(within(pro).getByText('۴٬۰۰۰٬۰۰۰ تومان برای ۱ سال')).toBeInTheDocument()
   expect(within(pro).getByText('پلن شما')).toBeInTheDocument()
   expect(within(pro).getByText('طیف‌سنجی رامان')).toBeInTheDocument()
+  expect(screen.getByText(/هر خرید تا ۷ روز/)).toBeInTheDocument()
 })
 
 it('says when the plans cannot be loaded', async () => {

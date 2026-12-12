@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     """Application settings, overridable with CHART_STUDIO_* environment variables."""
 
     app_name: str = "Animated Chart Studio API"
-    app_version: str = "1.0.0"
+    app_version: str = "2.0.0"
     debug: bool = False
     max_upload_bytes: int = 10 * 1024 * 1024
     max_rows: int = 50_000
@@ -62,6 +62,15 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     # How many days before a paid period ends its owner is reminded by email.
     remind_days: int = 3
+
+    # The seller, shown on the terms, privacy and refund pages and at the foot of every page
+    # (docs/adr/0007-production-and-launch.md). Set on the server, never in the code.
+    seller_name: str | None = None
+    seller_email: str | None = None
+    seller_phone: str | None = None
+    seller_address: str | None = None
+    # For how many days after a purchase its whole price is refunded on request.
+    refund_days: int = Field(default=7, ge=0, le=365)
 
     model_config = SettingsConfigDict(env_prefix="CHART_STUDIO_", env_file=".env", extra="ignore")
 

@@ -171,7 +171,7 @@ function PlanCard({
 }
 
 export function PricingPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const currentPlan = useAccessStore((state) => state.access?.plan?.code)
   const [state, setState] = useState<State>({ kind: 'loading' })
 
@@ -205,6 +205,14 @@ export function PricingPage() {
             />
           ))}
         </div>
+      ) : null}
+      {state.kind === 'ready' ? (
+        <p className="text-center text-sm text-slate-600 dark:text-slate-400">
+          {t('legal.pricingNote', { days: formatCount(state.catalog.refund_days, i18n.language) })}{' '}
+          <Link to="/refunds" className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+            {t('legal.refundPolicy')}
+          </Link>
+        </p>
       ) : null}
     </main>
   )

@@ -1,0 +1,91 @@
+# The site on its server (docs/deployment.md).
+#
+# Unlike docker-compose.yml at the root of the project, this file builds nothing. Docker Hub
+# refuses servers in Iran, so GitHub Actions builds the images, pulls the others, and sends the
+# server the ones it does not have yet (.github/workflows/deploy.yml). deploy.sh then starts them.
+#
+# Only Caddy is reachable from outside, on ports 80 and 443. The page, the API and the database
+# talk on the stack's own network.
+name: chart-studio
+
+# Each container's log is kept to 5 files of 10 MB, so the disk never fills with logs.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: chart_studio
+      POSTGRES_USER: chart_studio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set in .env}
+    volumes:
+      # PostgreSQL 18 keeps its files in a folder per major version under this path.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chart_studio -d chart_studio"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    image: chart-studio-backend:${IMAGE_TAG:?IMAGE_TAG is not set in .env}
+    restart: unless-stopped
+    init: true
+    logging: *logging
+    depends_on:
+      db:
+        condition: service_healthy
+    # The site's own settings (the address, email, the card, the seller ...). The lines below
+    # come after them and win.
+    env_file: .env
+    environment:
+      CHART_STUDIO_DEBUG: "false"
+      CHART_STUDIO_DATABASE_URL: postgresql+psycopg://chart_studio:${POSTGRES_PASSWORD}@db:5432/chart_studio
+      CHART_STUDIO_STORAGE_DIR: /data/files
+      CHART_STUDIO_LOG_FORMAT: json
+      # Requests reach the backend only through Caddy and nginx, so their X-Forwarded-For can
+      # be believed: it carries each visitor's own address.
+      FORWARDED_ALLOW_IPS: "*"
+    volumes:
+      - files:/data/files
+
+  frontend:
+    image: chart-studio-frontend:${IMAGE_TAG}
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # In front of everything: HTTPS with a free certificate from Let's Encrypt, renewed by itself,
+  # once SITE_ADDRESS is a domain (./set-address.sh example.ir). Until then, plain HTTP.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      frontend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The certificates. Keeping them means no new one is asked for on every start.
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  db-data:
+  files:
+  caddy-data:
+  caddy-config:

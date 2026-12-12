@@ -29,6 +29,8 @@ export interface PlanCatalog {
   features: Feature[]
   // Whether buying is open: the card for transfers is set on the server.
   payments_open: boolean
+  // For how many days after a purchase its whole price is refunded on request.
+  refund_days: number
 }
 
 export interface Access {

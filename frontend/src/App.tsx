@@ -3,8 +3,10 @@ import { Navigate, Route, Routes } from 'react-router'
 
 import { useAccessStore } from './access/store'
 import { useAuthStore } from './auth/store'
+import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { AccountPage } from './pages/AccountPage'
+import { ContactPage, LegalPage } from './pages/LegalPage'
 import { AdminLayout } from './components/AdminLayout'
 import { AdminAuditPage } from './pages/AdminAuditPage'
 import { AdminPaymentsPage } from './pages/AdminPaymentsPage'
@@ -52,6 +54,10 @@ export default function App() {
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:id" element={<ProjectPage />} />
         <Route path="payments/:id" element={<PaymentPage />} />
+        <Route path="terms" element={<LegalPage page="terms" />} />
+        <Route path="privacy" element={<LegalPage page="privacy" />} />
+        <Route path="refunds" element={<LegalPage page="refunds" />} />
+        <Route path="contact" element={<ContactPage />} />
         <Route path="admin" element={<AdminLayout />}>
           <Route index element={<Navigate to="payments" replace />} />
           <Route path="payments" element={<AdminPaymentsPage />} />
@@ -62,6 +68,7 @@ export default function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <Footer />
     </div>
   )
 }

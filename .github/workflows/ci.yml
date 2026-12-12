@@ -141,6 +141,103 @@ jobs:
         if: failure()
         run: docker compose logs
 
+  production:
+    name: Production stack
+    runs-on: ubuntu-latest
+    # What runs on the server (deploy/): a first deploy, a backup and its restore, an update to a
+    # new version, and HTTPS. Each step works in server/, laid out as /opt/chart-studio is.
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build the images and lay out the server's folder
+        working-directory: .
+        run: |
+          docker build --tag chart-studio-backend:one backend
+          docker build --tag chart-studio-frontend:one frontend
+          mkdir -p server/incoming
+          cp deploy/compose.yml deploy/Caddyfile deploy/env.example deploy/*.sh server/
+          # Version one arrives packed, as the deploy workflow sends it, and deploy.sh loads it.
+          docker save chart-studio-backend:one chart-studio-frontend:one | gzip -1 > server/incoming/app.tar.gz
+          docker image rm chart-studio-backend:one chart-studio-frontend:one
+
+      - name: First deploy, over plain HTTP
+        run: |
+          ./deploy.sh one
+          test "$(stat -c %a .env)" = 600
+          grep -Eq '^POSTGRES_PASSWORD=[0-9a-f]{48}$' .env
+          grep -qx 'IMAGE_TAG=one' .env
+          test -z "$(find incoming -mindepth 1)"
+          curl -fsS http://localhost/ | grep -q '<div id="root">'
+          curl -fsS http://localhost/api/v1/plans | grep -q '"code":"pro"'
+          curl -fsS http://localhost/api/v1/site | grep -q '"refund_days":7'
+          curl -fsS -o /dev/null -D - http://localhost/ | grep -qi "^content-security-policy: default-src 'self'"
+          # Only Caddy can be reached from outside.
+          test "$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://localhost:8000/health)" = 000
+          test "$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://localhost:8080/)" = 000
+          if command -v crontab; then crontab -l | grep -q "$PWD/backup.sh"; fi
+
+      - name: Save work, then back up
+        run: |
+          curl -fsS -c cookies.txt -H 'Content-Type: application/json' \
+            -d '{"email":"prod@example.com","password":"a long production password"}' \
+            http://localhost/api/v1/auth/register > /dev/null
+          curl -fsS -b cookies.txt -H 'Content-Type: application/json' -d '{"name":"Before"}' \
+            -o project.json http://localhost/api/v1/projects
+          project=$(python3 -c 'import json; print(json.load(open("project.json"))["id"])')
+          curl -fsS -b cookies.txt -F file=@../samples/xrd-silicon-synthetic.csv -o dataset.json \
+            "http://localhost/api/v1/projects/$project/datasets"
+          echo "DATASET=$(python3 -c 'import json; print(json.load(open("dataset.json"))["id"])')" >> "$GITHUB_ENV"
+          ./backup.sh
+          backups=(backups/2*)
+          backup=${backups[-1]}
+          test -s "$backup/database.dump"
+          test -s "$backup/files.tar.gz"
+          test "$(stat -c %a "$backup")" = 700
+          echo "BACKUP=$backup" >> "$GITHUB_ENV"
+
+      - name: Change things, then restore the backup
+        run: |
+          curl -fsS -b cookies.txt -H 'Content-Type: application/json' -d '{"name":"After"}' \
+            http://localhost/api/v1/projects > /dev/null
+          curl -fsS -b cookies.txt -X DELETE "http://localhost/api/v1/datasets/$DATASET"
+          RESTORE_YES=yes ./restore.sh "$BACKUP"
+          curl -fsS -b cookies.txt http://localhost/api/v1/projects > projects.json
+          grep -q '"name":"Before"' projects.json
+          if grep -q '"name":"After"' projects.json; then exit 1; fi
+          curl -fsS -b cookies.txt -o back.csv "http://localhost/api/v1/datasets/$DATASET/file"
+          cmp back.csv ../samples/xrd-silicon-synthetic.csv
+
+      - name: Update to a new version, then move to HTTPS
+        run: |
+          # The same images under a new tag stand for the next version.
+          docker tag chart-studio-backend:one chart-studio-backend:two
+          docker tag chart-studio-frontend:one chart-studio-frontend:two
+          ./deploy.sh two
+          # The version before is kept, to go back to.
+          docker image inspect chart-studio-backend:one > /dev/null
+          grep -qx 'IMAGE_TAG=two' .env
+          backups=(backups/2*)
+          test "${#backups[@]}" = 2
+          # Only the backend and Caddy are recreated here, so nginx must find the backend's new
+          # address by itself.
+          ./set-address.sh localhost
+          curl -fsS -k --retry 5 --retry-delay 2 --retry-all-errors https://localhost/api/v1/plans \
+            | grep -q '"code":"pro"'
+          curl -fsS -k -o /dev/null -D - https://localhost/ | grep -qi '^strict-transport-security: max-age='
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 308
+          # The sign-in cookie now travels over HTTPS only.
+          curl -fsS -k -o /dev/null -D - -H 'Content-Type: application/json' \
+            -d '{"email":"prod@example.com","password":"a long production password"}' \
+            https://localhost/api/v1/auth/login | grep -i '^set-cookie:' | grep -qi '; secure'
+
+      - name: Show the logs if something failed
+        if: failure()
+        run: docker compose logs
+
   frontend:
     name: Frontend
     runs-on: ubuntu-latest

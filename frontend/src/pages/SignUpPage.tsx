@@ -69,6 +69,17 @@ export function SignUpPage() {
         />
         {error ? <Notice kind="error">{t(error)}</Notice> : null}
         <SubmitButton busy={busy} label={t('auth.signUp.submit')} busyLabel={t('auth.working')} />
+        <p className="text-xs text-slate-600 dark:text-slate-400">
+          {t('legal.signUpNote.before')}
+          <Link to="/terms" className={LINK_CLASS}>
+            {t('legal.signUpNote.terms')}
+          </Link>
+          {t('legal.signUpNote.and')}
+          <Link to="/privacy" className={LINK_CLASS}>
+            {t('legal.signUpNote.privacy')}
+          </Link>
+          {t('legal.signUpNote.after')}
+        </p>
       </form>
       <p className="text-sm">
         {t('auth.signUp.haveAccount')}{' '}

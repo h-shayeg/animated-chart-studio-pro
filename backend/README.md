@@ -34,7 +34,8 @@ http://localhost:8000/docs. To run it in Docker together with the frontend, use
 | `POST /api/v1/auth/verify-email/resend` | the cookie | status 202; a new link goes out |
 | `POST /api/v1/auth/password/forgot` | JSON `email` | status 202, whether or not the address has an account |
 | `POST /api/v1/auth/password/reset` | JSON `token` from the email and `new_password` | status 204; every browser is signed out |
-| `GET /api/v1/plans` | nothing | the public plans with their features and prices, and every feature with its names |
+| `GET /api/v1/plans` | nothing | the public plans with their features and prices, every feature with its names, `payments_open` and `refund_days` |
+| `GET /api/v1/site` | nothing | the `seller` (`name`, `email`, `phone`, `address`, each null until set) and `refund_days` |
 | `GET /api/v1/access` | the cookie, if signed in | the caller's `plan`, `ends_at` (the end of the paid time) and `features` |
 | `POST /api/v1/payments` | JSON `price_id`; a confirmed email address | status 201 and a card transfer: the unique `amount` in rials, the `card`, `expires_at` |
 | `GET /api/v1/payments` | the cookie | the user's payments, newest first |
@@ -386,6 +387,9 @@ Why it works this way is in [ADR 0006](../docs/adr/0006-admin-and-operations.md)
   `X-Forwarded-For` to believe.
 - **`/health/ready`** answers 503 when the database is not at the newest migration
   (`db/schema.py`).
+- **On the server** (`deploy/`, [docs/deployment.md](../docs/deployment.md)) the backend runs
+  behind Caddy and nginx with its port closed; cron runs `chart-studio-admin remind` every
+  morning, and the settings are in `/opt/chart-studio/.env`.
 
 ### Operation settings
 
@@ -395,6 +399,8 @@ Why it works this way is in [ADR 0006](../docs/adr/0006-admin-and-operations.md)
 | `CHART_STUDIO_LOG_LEVEL` | `INFO` | `DEBUG` also logs the health checks. |
 | `CHART_STUDIO_REMIND_DAYS` | `3` | Days before the end of a paid period that its owner is reminded. |
 | `FORWARDED_ALLOW_IPS` | `127.0.0.1` (uvicorn's) | Addresses whose `X-Forwarded-For` uvicorn believes; Docker Compose sets `*`, as only nginx reaches the backend on a server. |
+| `CHART_STUDIO_SELLER_NAME`, `_EMAIL`, `_PHONE`, `_ADDRESS` | empty | The seller, for the terms, privacy, refund and contact pages (`GET /api/v1/site`). An empty value counts as not set. |
+| `CHART_STUDIO_REFUND_DAYS` | `7` | For how many days after a purchase its whole price is refunded on request (0 to 365). |
 
 ## How files are read
 

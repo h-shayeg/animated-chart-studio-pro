@@ -13,3 +13,6 @@ ci:
 documentation:
   - changed-files:
       - any-glob-to-any-file: ['**/*.md', docs/**]
+deployment:
+  - changed-files:
+      - any-glob-to-any-file: [deploy/**, docker-compose.yml, '**/Dockerfile']

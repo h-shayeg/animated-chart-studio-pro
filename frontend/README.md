@@ -30,7 +30,7 @@ address in the request, so the backend accepts it as coming from its own site.
 ~~~text
 src/
   main.tsx       starts the app inside the router
-  App.tsx        the frame of every page (the header) and the list of pages
+  App.tsx        the frame of every page (the header and the footer) and the list of pages
   api.ts         the calls to the backend and the shapes of its answers
   store.ts       the table loaded in the chart tab, and the saved chart opened there (Zustand)
   auth/          accounts: the calls (api.ts), the signed-in user (store.ts), error texts, safe redirects
@@ -39,16 +39,19 @@ src/
   admin/         the admin pages: their calls (api.ts), error texts, and audit log texts
   projects/      saved work: the calls (api.ts), opening saved work (saved.ts), turning saved
                  settings back into each tool's state (restore.ts), error texts and sizes
+  legal/         the texts of the terms, privacy and refund pages, in English and Persian
+  site/          the seller's details and the refund period from the server (api.ts)
   pages/         one component per address: the studio, sign in, sign up, forgotten and new
                  password, email confirmation, the account page, the pricing page, the payment
                  page (/payments/:id), the projects (/projects) and a project (/projects/:id),
                  and the admin pages: payments, accounts, an account, plans and prices, and the
-                 audit log (/admin/...)
+                 audit log (/admin/...); the terms, privacy and refund pages (/terms, /privacy,
+                 /refunds) and the contact page (/contact), in LegalPage.tsx
   chart/         functions that turn data and settings into a chart: options, colour ranges,
                  magnifier, XRD and Raman charts, export
   components/    the parts of the page: chart studio, summary panel, data table, upload panel,
                  ribbon, XRD and Raman workspaces and results, the save button (SaveWork), the
-                 usage meter and the pieces of the project pages
+                 usage meter, the pieces of the project pages, and the footer
   i18n/          the texts, in English and Persian
   spectra/       the list of spectrum tabs
 ~~~

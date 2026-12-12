@@ -38,6 +38,8 @@ def test_the_plans_on_offer_and_what_each_includes(client: TestClient) -> None:
         "name_en": "Raman spectroscopy",
         "name_fa": "طیف‌سنجی رامان",
     }
+    # The refund policy goes with the prices, so the pricing page can state it.
+    assert body["refund_days"] == 7
 
 
 def test_only_prices_on_sale_are_shown_shortest_period_first(

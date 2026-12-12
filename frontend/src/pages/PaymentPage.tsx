@@ -93,6 +93,11 @@ function Instructions({ payment, onChange }: { payment: Payment; onChange: (next
         <li>{t('payments.page.steps.claim')}</li>
         <li>{t('payments.page.steps.check')}</li>
       </ol>
+      <p className="text-sm">
+        <Link to="/refunds" className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+          {t('legal.paymentLink')}
+        </Link>
+      </p>
 
       {payment.claimed_at ? (
         <Notice kind="info">{t('payments.page.claimed')}</Notice>
