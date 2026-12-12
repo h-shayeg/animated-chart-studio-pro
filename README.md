@@ -9,7 +9,7 @@
 A studio for animated, interactive charts, with analysis tools for materials-characterization
 data. Load a table or the file an instrument wrote, turn it into an animated chart, read its
 statistics, and analyse X-ray diffraction (XRD) patterns and Raman spectra down to the name of
-the material.
+the material, and infrared (FTIR) spectra down to their functional groups.
 The interface is in English and Persian (right to left), with a light and a dark theme.
 
 Version 2 is becoming a subscription site: the animated charts and the XRD analysis stay free,
@@ -78,6 +78,21 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
   sulfides, minerals and silicon).
 - The peak table downloads as CSV and the chart saves as a PNG, JPEG or SVG picture.
 
+**FTIR analysis**
+
+- Import with checks that tell you what is wrong with a file that is not an infrared spectrum.
+  Whether the intensity is transmittance in percent, transmittance from 0 to 1, or absorbance is
+  guessed from the column's name and values, and can be changed.
+- Transmittance is turned into absorbance, then smoothing and baseline removal with the
+  rubberband (good for the sloping background of KBr pellets and ATR) or arPLS.
+- Peak detection, with the position, absorbance, width and transmittance of each band.
+- Functional groups: each band is offered the groups that could explain it, the likeliest
+  first, from a table of 50 groups in English and Persian: organic groups, inorganic ions and
+  oxides, species on catalyst surfaces such as adsorbed CO and formate, and the CO₂ of the air.
+  A card sums up the groups found, and a warning says when the CO₂ of the air is in the spectrum.
+- The chart reads from high to low wavenumbers, as measured or as absorbance without the
+  baseline. The peak table downloads as CSV and the chart saves as a PNG, JPEG or SVG picture.
+
 **Accounts**
 
 - Sign up and sign in with an email address and a password, sign out, and an account page for
@@ -87,7 +102,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 
 **Plans**
 
-- Charts and XRD are free for everyone. Raman, and every analysis tool to come, needs the
+- Charts and XRD are free for everyone. Raman, FTIR and every analysis tool to come need the
   professional plan; its tab shows a lock and an offer to sign up or see the plans.
 - A pricing page (`/pricing`) lists the plans, what each includes and their prices.
 - Buying by card-to-card transfer: each purchase gets a unique amount (the price plus a few
@@ -122,8 +137,8 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 **Interface**
 
 - English and Persian, light and dark.
-- An Excel-style ribbon with a tab for each spectrum type. XRD and Raman are built; the others
-  are on the [roadmap](#roadmap).
+- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman and FTIR are built; the
+  others are on the [roadmap](#roadmap).
 
 ## Screenshots
 
@@ -135,9 +150,9 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 | --- | --- |
 | ![Statistics of each column and a correlation table](docs/images/summary.png) | ![An XRD pattern with its tallest peak enlarged beside it](docs/images/magnifier.png) |
 
-| Raman analysis |
-| --- |
-| ![The Raman tab: anatase identified, five bands fitted](docs/images/raman.png) |
+| Raman analysis | FTIR analysis |
+| --- | --- |
+| ![The Raman tab: anatase identified, five bands fitted](docs/images/raman.png) | ![The FTIR tab: an ester spectrum with its functional groups and the CO₂ of the air](docs/images/ftir.png) |
 
 ## Quick start
 
@@ -227,6 +242,26 @@ account the plan: `uv run chart-studio-admin grant you@example.com pro --days 30
 
 Band positions move a few cm⁻¹ with particle size, strain and the laser, so the match is a
 suggestion too. La holds for nanocrystalline graphite, not for amorphous carbon.
+
+### FTIR analysis
+
+FTIR needs the professional plan too; give your account the plan as for Raman.
+
+1. Open the **FTIR** tab and press **Import data**. `samples/ftir-ester-synthetic.csv` is a
+   synthetic spectrum of an ester in percent transmittance, with the CO₂ of the air left in it.
+2. The wavenumber and intensity columns are found automatically, and so is the kind of
+   intensity (**Transmittance (%)**, **Transmittance (0–1)** or **Absorbance**). If the data
+   looks like an infrared spectrum, the analysis runs at once.
+3. The **Functional groups** card lists the likeliest group of each band with its range and
+   peaks. The chart shows the spectrum as measured with its baseline, or the absorbance with the
+   baseline removed, from high to low wavenumbers. The table lists each band with its likeliest
+   group and the other candidates under it.
+4. Change a setting in the ribbon and press **Analyze** to run it again. **Group margin** says
+   how far outside a group's range a band may lie and still be offered that group.
+
+The group ranges overlap and move with the surroundings of a bond, so the groups are candidates:
+confirm a group with its other bands (an ester has its C=O near 1740 cm⁻¹ and two C–O bands
+between 1000 and 1300 cm⁻¹) and with other data.
 
 ## Saving work
 
@@ -348,6 +383,7 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | `POST /api/v1/xrd/identify` | Matches peaks against the reference library and returns the materials and the Miller indices. |
 | `POST /api/v1/raman/analyze` | Removes spikes, smooths a Raman spectrum, removes its baseline, fits the bands and returns the curves, the peaks and the carbon bands. |
 | `POST /api/v1/raman/identify` | Matches Raman bands against the reference library and returns the materials. |
+| `POST /api/v1/ftir/analyze` | Turns an infrared spectrum into absorbance, smooths it, removes its baseline, finds the bands and returns them with the functional groups that could explain each. |
 
 For example:
 
@@ -389,9 +425,9 @@ in `frontend/nginx.conf` together with `CHART_STUDIO_MAX_UPLOAD_BYTES`.
 ## Project structure
 
 ~~~text
-backend/    FastAPI service: file reading, summaries, XRD and Raman analysis, accounts, plans,
+backend/    FastAPI service: file reading, summaries, XRD, Raman and FTIR analysis, accounts, plans,
             payments, saved work and the file store, the database
-frontend/   React app: chart studio, summary panel, XRD and Raman workspaces, account, plans and
+frontend/   React app: chart studio, summary panel, XRD, Raman and FTIR workspaces, account, plans and
             project pages; served by nginx in Docker
 deploy/     The site on its server: the production stack, Caddy, and the scripts that set up the
             server, deploy, back up and restore
@@ -438,8 +474,8 @@ Version 2 comes in two milestones, described step by step in [docs/roadmap.md](d
 
 1. **The subscription platform:** accounts, plans and access, payments, saved work, admin pages
    and the launch as version 2.0.0, with charts and XRD free and Raman paid.
-2. **The paid analysis tools**, one at a time: FTIR, UV-Vis, photoluminescence, XPS, EDS, XAS,
-   NMR, mass spectra, TGA and DSC, and TPD and TPR.
+2. **The paid analysis tools**, one at a time: FTIR (in 2.1.0), then UV-Vis, photoluminescence,
+   XPS, EDS, XAS, NMR, mass spectra, TGA and DSC, and TPD and TPR.
 
 Security problems are reported to the owner directly, see [SECURITY.md](SECURITY.md).
 

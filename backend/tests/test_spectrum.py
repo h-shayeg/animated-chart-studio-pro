@@ -179,6 +179,25 @@ def test_arpls_follows_a_curved_background_whatever_the_spacing() -> None:
     assert np.max(np.abs(error_stiff)) > 10 * np.max(np.abs(error_coarse))
 
 
+def test_rubberband_lies_under_the_spectrum_and_follows_a_straight_background() -> None:
+    x = np.linspace(400, 4000, 1801)
+    background = 0.05 + 0.00002 * (x - 400)
+    y = background + gaussian(x, 1740, 1.0, 20) + gaussian(x, 3400, 0.3, 250)
+
+    baseline = spectrum.rubberband_baseline(x, y)
+
+    # Under the spectrum, but for rounding.
+    assert np.all(baseline <= y + 1e-7 * np.max(y))
+    assert np.max(np.abs(baseline - background)) < 0.01
+
+
+@pytest.mark.parametrize("y", [np.full(50, 3.0), np.linspace(1, 2, 50)])
+def test_rubberband_under_points_on_one_line_is_the_line(y: Array) -> None:
+    x = np.linspace(400, 4000, 50)
+
+    assert np.allclose(spectrum.rubberband_baseline(x, y), y)
+
+
 # peaks ------------------------------------------------------------------------------------------
 
 

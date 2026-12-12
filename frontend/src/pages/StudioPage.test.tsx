@@ -84,7 +84,7 @@ beforeEach(() => {
   useDatasetStore.getState().reset()
   useAuthStore.setState({ user: USER, status: 'signed-in' })
   useAccessStore.setState({
-    access: { plan: null, ends_at: null, features: ['chart', 'xrd', 'raman'] },
+    access: { plan: null, ends_at: null, features: ['chart', 'xrd', 'raman', 'ftir'] },
     status: 'ready',
   })
 })
@@ -180,6 +180,85 @@ it('opens a saved file in Raman and analyses it as a new upload', async () => {
   expect(sentForm(fetchMock, '/api/v1/datasets/parse').get('header')).toBe('false')
   const sent = sentBody(fetchMock, 'POST /api/v1/raman/analyze') as { shift: number[] }
   expect(sent.shift.slice(0, 2)).toEqual([1000, 1005])
+})
+
+it('opens a saved FTIR analysis in its own unit, without analysing again', async () => {
+  const ftir: SavedAnalysisDetail = {
+    ...XRD_ANALYSIS,
+    id: 'a4',
+    dataset_filename: 'ester.csv',
+    tool: 'ftir',
+    name: 'Ester',
+    settings: {
+      version: 1,
+      header: true,
+      columns: { wavenumber: 'wavenumber', intensity: 'absorbance' },
+      choices: { yKind: 'absorbance', baseline: 'none' },
+      values: {},
+    },
+    result: {
+      outcome: {
+        result: {
+          y_kind: 'absorbance',
+          wavenumber: [1000, 1742, 3000],
+          absorbance: [0, 1, 0],
+          smoothed: [0, 1, 0],
+          baseline: [0, 0, 0],
+          corrected: [0, 1, 0],
+          clipped: 0,
+          peaks: [
+            {
+              position: 1742,
+              height: 1,
+              relative_intensity: 100,
+              fwhm: 25,
+              transmittance: null,
+              groups: ['co-ester'],
+            },
+          ],
+          groups: [
+            {
+              id: 'co-ester',
+              bond: 'C=O',
+              name_en: 'Ester carbonyl',
+              name_fa: 'کربونیل استر',
+              low: 1735,
+              high: 1750,
+              strength: 'strong',
+              shape: 'sharp',
+              kind: 'organic',
+            },
+          ],
+        },
+        raw: [0, 1, 0],
+      },
+      identification: null,
+    },
+  }
+  const spectrum: Dataset = {
+    filename: 'ester.csv',
+    rows: 2,
+    columns: [
+      { name: 'wavenumber', kind: 'numeric', missing: 0 },
+      { name: 'absorbance', kind: 'numeric', missing: 0 },
+    ],
+    data: [
+      { wavenumber: 1000, absorbance: 0 },
+      { wavenumber: 3000, absorbance: 0 },
+    ],
+  }
+  const fetchMock = stubApi({
+    'GET /api/v1/analyses/a4': () => jsonResponse(ftir),
+    'GET /api/v1/datasets/d1/file': () => new Response('wavenumber,absorbance\n'),
+    'POST /api/v1/datasets/parse': () => jsonResponse(spectrum),
+  })
+  renderPage(<StudioPage />, '/?open=a4', '/')
+
+  expect((await screen.findAllByText('Ester carbonyl')).length).toBeGreaterThan(0)
+  expect(selected('FTIR')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Absorbance' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: 'Keep' })).toHaveAttribute('aria-pressed', 'true')
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/ftir/analyze')).toBe(false)
 })
 
 it('opens a saved chart with its own settings', async () => {

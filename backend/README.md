@@ -1,8 +1,8 @@
 # Chart Studio API
 
 The backend of [Animated Chart Studio](../README.md): a FastAPI service that reads uploaded files,
-works out their statistics and analyses X-ray diffraction (XRD) patterns and Raman spectra. It
-keeps accounts, plans, payments and saved work in a database.
+works out their statistics and analyses X-ray diffraction (XRD) patterns, Raman spectra and
+infrared (FTIR) spectra. It keeps accounts, plans, payments and saved work in a database.
 
 ## Run it
 
@@ -76,12 +76,13 @@ http://localhost:8000/docs. To run it in Docker together with the frontend, use
 | `POST /api/v1/xrd/identify` | JSON with the peaks and the measured range | the matching materials and the Miller indices of each peak |
 | `POST /api/v1/raman/analyze` | JSON with `shift`, `intensity` and settings | the despiked, smoothed, baseline, corrected and fitted curves, the peaks, the number of spikes removed and, for a carbon, its bands |
 | `POST /api/v1/raman/identify` | JSON with the peaks, `shift_min`, `shift_max` and `tolerance` | the matching materials and the material of each peak |
+| `POST /api/v1/ftir/analyze` | JSON with `wavenumber`, `intensity`, `y_kind` and settings | the absorbance, smoothed, baseline and corrected curves, the peaks with the groups that could explain each, the groups named, and the points that let no light through |
 
 Input that cannot be used gets status 422 with the reason in `detail`. A file over the size limit
 or a table over the row limit gets status 413. Too many attempts at signing in, signing up or
 asking for emails, and too many files read, analyses run, saves or payments opened, get status 429
-with a `Retry-After` header (the limits are in `api/auth.py` and `api/limits.py`). The Raman endpoints, and those of
-every paid tool to come, answer 401 without an account and 403 when the plan does not include
+with a `Retry-After` header (the limits are in `api/auth.py` and `api/limits.py`). The Raman and
+FTIR endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
 the tool. A request that changes something
 and comes from another site gets 403.
 
@@ -119,7 +120,7 @@ repeated angle.
 The steps every tool shares (checks, smoothing, spikes, baselines, peaks, band fits and the
 matching of a library) are in `services/spectrum.py`, each a plain function tested on spectra
 whose answers are known ([ADR 0008](../docs/adr/0008-shared-spectrum-engine.md)). The XRD and
-Raman modules chain them and add what belongs to their technique.
+Raman and FTIR modules chain them and add what belongs to their technique.
 
 1. The points are sorted by angle and checked.
 2. The intensity is smoothed with a Savitzky-Golay filter.
@@ -177,7 +178,43 @@ To name the material, the bands of each reference material inside the measured r
 with the measured peaks, closest first, within the tolerance. Scoring follows the XRD
 identification: materials that score at least 0.4 are returned, the best five at most.
 
-## The reference library
+### FTIR settings
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `y_kind` | `transmittance_percent` | what the intensity is: `transmittance_percent` (0–100), `transmittance` (0–1) or `absorbance` |
+| `smoothing_window` | `9` | points in the smoothing window; `0` switches smoothing off |
+| `baseline_method` | `rubberband` | `rubberband` follows the lowest points from below, `arpls` is a smooth background, `none` keeps it |
+| `baseline_smoothness` | `7` | stiffness of the arPLS baseline, from 1 (follows the data) to 10 (almost straight) |
+| `min_prominence` | `3` | smallest peak, in percent of the tallest one |
+| `min_distance` | `10` | smallest gap between two peaks in cm⁻¹ |
+| `tolerance` | `10` | how far outside a group's range, in cm⁻¹, a peak may lie and still be offered that group |
+
+A spectrum needs between 20 and 200 000 points, with wavenumbers between 0 and 15 000 cm⁻¹ and
+no repeated wavenumber. The points may come in either order; instruments usually write them from
+high to low.
+
+## How the FTIR analysis works
+
+1. The points are sorted by wavenumber and checked.
+2. Transmittance is turned into absorbance, `A = −log10(T)`, so bands point up and their height
+   follows the amount of what absorbs (the Beer–Lambert law). A point that let no light through
+   (T of 0 or less) is read as an absorbance of 4 and counted in `clipped`.
+3. The absorbance is smoothed with a Savitzky-Golay filter.
+4. The baseline is taken off: by default the rubberband, the lower edge of the convex hull of the
+   spectrum, which suits the sloping backgrounds of KBr pellets and ATR; or arPLS.
+5. Peaks are found by their prominence, as in the other analyses. The transmittance at each peak
+   is read off the data when the data was transmittance.
+6. Each peak is offered the functional groups whose band range holds it, or lies within the
+   tolerance of it. They are ranked by how well the band's width fits the group's usual shape
+   (sharp, medium, broad or very broad; the limits are FWHMs of 40, 120 and 300 cm⁻¹), then by
+   how far outside the range the peak lies, then by how narrow the range is. The first four are
+   kept, the likeliest first.
+
+The group ranges overlap, so the groups of a peak are candidates and not an identification; a
+group is confirmed by its other bands and by other data. The page says so next to the groups.
+
+## The reference libraries
 
 `src/chart_studio_api/data/xrd_references.json` holds the reflections of 49 common materials,
 such as metals, oxides, sulfides, carbides and salts. It stores the spacing `d` of every
@@ -196,6 +233,15 @@ iron, nickel, cobalt, copper, manganese, tungsten, molybdenum and vanadium oxide
 ZrO2 and corundum, MoS2, sulfur, and minerals such as calcite, gypsum, barite and quartz. Each
 band has its shift in cm⁻¹ and its relative intensity, with the strongest band of a material at
 100. The values are typical ones from the literature, so the file is edited by hand.
+
+`src/chart_studio_api/data/ftir_groups.json` holds 50 functional groups. Each has its bond and
+vibration, its name in English and Persian, its band range in cm⁻¹, its usual strength and shape,
+and its kind: organic groups (O–H, N–H, C–H, C≡N, C=O of each family, C=C, C–O ...), inorganic
+ones (carbonate, nitrate, sulfate, phosphate, silica, metal oxides), species on catalyst surfaces
+(surface O–H, adsorbed water, CO on top of a metal atom or bridging two, formate), and the CO₂ of
+the air. The ranges are those of the standard group-frequency tables (Silverstein, Webster and
+Kiemle, *Spectrometric Identification of Organic Compounds*), with typical values from in-situ
+infrared studies for the surface species, and the file is edited by hand.
 
 ## The database
 
@@ -429,10 +475,10 @@ src/chart_studio_api/
   observability.py  request ids and log lines
   cli.py         the chart-studio-admin command
   services/      the work itself: reading files, statistics, the steps every spectrum tool shares
-                 (spectrum.py), XRD and Raman analysis and identification,
+                 (spectrum.py), XRD, Raman and FTIR analysis and identification,
                  accounts, passwords, emails, rate limits, payments, saved work, the file store,
                  admin work, the audit log and reminders
-  data/          the XRD and Raman reference libraries
+  data/          the XRD and Raman reference libraries and the FTIR group table
   db/
     base.py      naming rules for constraints, UUID keys, UTC times and the JSON type
     engine.py    the connection, and one session per request for the endpoints

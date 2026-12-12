@@ -8,6 +8,7 @@ import { ChartStudio } from '../components/ChartStudio'
 import { ComingSoon } from '../components/ComingSoon'
 import { DataTable } from '../components/DataTable'
 import { LockedTool } from '../components/LockedTool'
+import { FtirWorkspace } from '../components/FtirWorkspace'
 import { RamanWorkspace } from '../components/RamanWorkspace'
 import { RibbonTabs } from '../components/Ribbon'
 import { SummaryPanel } from '../components/SummaryPanel'
@@ -62,7 +63,7 @@ export function StudioPage() {
   const dataset = useDatasetStore((state) => state.dataset)
   const openedChart = useDatasetStore((state) => state.opened)
   const [tab, setTab] = useState<TabId>('chart')
-  const [opened, setOpened] = useState<Partial<Record<'xrd' | 'raman', OpenedWork>>>({})
+  const [opened, setOpened] = useState<Partial<Record<'xrd' | 'raman' | 'ftir', OpenedWork>>>({})
   const onOpened = useCallback((work: OpenedWork) => {
     if (work.tool === 'chart') void useDatasetStore.getState().openSaved(work)
     else setOpened((current) => ({ ...current, [work.tool]: work }))
@@ -143,6 +144,9 @@ export function StudioPage() {
         </div>
         <div hidden={tab !== 'raman'}>
           {tool('raman', <RamanWorkspace key={opened.raman?.token ?? 0} opened={opened.raman} />)}
+        </div>
+        <div hidden={tab !== 'ftir'}>
+          {tool('ftir', <FtirWorkspace key={opened.ftir?.token ?? 0} opened={opened.ftir} />)}
         </div>
         {soon}
       </main>

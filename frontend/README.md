@@ -1,7 +1,7 @@
 # Chart Studio frontend
 
 The page of [Animated Chart Studio](../README.md): a React app with a chart studio, a statistical
-summary, XRD and Raman workspaces, the account pages, and the pages of saved work. It talks to the [backend](../backend/README.md) for reading files
+summary, XRD, Raman and FTIR workspaces, the account pages, and the pages of saved work. It talks to the [backend](../backend/README.md) for reading files
 and for the analysis.
 
 ## Run it
@@ -48,10 +48,10 @@ src/
                  audit log (/admin/...); the terms, privacy and refund pages (/terms, /privacy,
                  /refunds) and the contact page (/contact), in LegalPage.tsx
   chart/         functions that turn data and settings into a chart: options, colour ranges,
-                 magnifier, XRD and Raman charts, export
+                 magnifier, XRD, Raman and FTIR charts, export
   components/    the parts of the page: the workspace every spectrum tool runs in, with its
                  controls (spectrum/), chart studio, summary panel, data table, upload panel,
-                 ribbon, XRD and Raman workspaces and results, the save button (SaveWork), the
+                 ribbon, XRD, Raman and FTIR workspaces and results, the save button (SaveWork), the
                  usage meter, the pieces of the project pages, and the footer
   i18n/          the texts, in English and Persian
   spectra/       the list of spectrum tabs
@@ -90,7 +90,7 @@ src/
 - **Saving**: each tool has a **Save** button (`components/SaveWork.tsx`). The first save asks
   for the project and a name, saves the file (once per project) and then the analysis with its
   settings and result; later saves write over it. What a tool saves is built by
-  `projects/restore.ts` (`xrdSettings`, `ramanSettings`, `chartSettings`) and read back by the
+  `projects/restore.ts` (`xrdSettings`, `ramanSettings`, `ftirSettings`, `chartSettings`) and read back by the
   matching `restore...` functions, which check every field, so an old save still opens.
 - **Opening saved work** goes through the studio's address: `/?open=<analysis>` or
   `/?file=<file>&tool=<tool>`. The studio downloads the saved file, reads it again like a new
@@ -138,6 +138,11 @@ only what is its own, as `components/RamanWorkspace.tsx` does:
    ribbon groups as a `Settings` component built from `FieldInputs` and `ChoiceButtons`, and its
    `Results` panel. Export a workspace that wraps it, and show it in `pages/StudioPage.tsx` when
    its tab is chosen.
+
+   Two parts are optional. A tool that names its findings in the analysis itself, as FTIR names
+   functional groups, leaves out `identify` and `readTolerance`; the workspace then makes no
+   second call. A tool can give `guessChoices`, which sets its choices from a newly read file:
+   FTIR guesses whether the intensity is transmittance or absorbance from the column.
 3. Put its texts in `src/i18n/`, in both languages.
 4. Let its work be saved: add its code to `SAVABLE_TOOLS` in `projects/api.ts`, and its
    `...Settings` and `restore...` functions to `projects/restore.ts`; the tool description

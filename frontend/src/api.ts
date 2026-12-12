@@ -318,3 +318,63 @@ export function identifyRaman(
     tolerance,
   })
 }
+
+// FTIR -------------------------------------------------------------------------------------------
+
+export type FtirYKind = 'transmittance_percent' | 'transmittance' | 'absorbance'
+
+export interface FtirOptions {
+  y_kind: FtirYKind
+  smoothing_window: number
+  baseline_method: 'none' | 'rubberband' | 'arpls'
+  baseline_smoothness: number
+  min_prominence: number
+  min_distance: number
+  // How far outside a group's range, in cm⁻¹, a peak may lie and still be offered that group.
+  tolerance: number
+}
+
+export interface FtirGroup {
+  id: string
+  bond: string
+  name_en: string
+  name_fa: string
+  low: number
+  high: number
+  strength: 'strong' | 'medium' | 'weak'
+  shape: 'sharp' | 'medium' | 'broad' | 'very broad'
+  kind: 'organic' | 'inorganic' | 'surface' | 'atmosphere'
+}
+
+export interface FtirPeak {
+  position: number
+  // Absorbance above the baseline.
+  height: number
+  relative_intensity: number
+  fwhm: number
+  // The transmittance read at the peak, in percent, when the data was transmittance.
+  transmittance: number | null
+  // The groups that could explain the peak, most likely first.
+  groups: string[]
+}
+
+export interface FtirResult {
+  // What the intensity was read as, so the data can be shown again in its own unit.
+  y_kind: FtirYKind
+  wavenumber: number[]
+  absorbance: number[]
+  smoothed: number[]
+  baseline: number[]
+  corrected: number[]
+  clipped: number
+  peaks: FtirPeak[]
+  groups: FtirGroup[]
+}
+
+export function analyzeFtir(
+  wavenumber: number[],
+  intensity: number[],
+  options: FtirOptions,
+): Promise<FtirResult> {
+  return postJson<FtirResult>('/api/v1/ftir/analyze', { wavenumber, intensity, ...options })
+}

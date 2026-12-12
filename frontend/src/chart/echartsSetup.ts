@@ -8,6 +8,7 @@ import {
   VisualMapComponent,
 } from 'echarts/components'
 import * as echarts from 'echarts/core'
+import { LabelLayout } from 'echarts/features'
 import { CanvasRenderer } from 'echarts/renderers'
 
 import type { ChartOption } from './buildOption'
@@ -24,6 +25,8 @@ echarts.use([
   TitleComponent,
   TooltipComponent,
   VisualMapComponent,
+  // Lets a series hide the labels that would fall on top of each other.
+  LabelLayout,
   CanvasRenderer,
 ])
 

@@ -6,11 +6,26 @@ The changes of each release are written down here. The format follows
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-12
+
+FTIR, on an analysis engine the spectroscopy tools share.
+
+### Added
+
+- FTIR analysis on its own tab, for the professional plan: transmittance (in percent or as a fraction) or absorbance, with the unit guessed from the file; smoothing; a rubberband or arPLS baseline; the absorbance bands with their position, height, width and transmittance; and for each band the functional groups that could explain it, the likeliest first.
+- A table of 50 functional groups with their band ranges, strength and width (`backend/src/chart_studio_api/data/ftir_groups.json`), in English and Persian. It covers organic groups, inorganic ones such as carbonate, nitrate and metal oxides, species on catalyst surfaces such as adsorbed CO, formate and water, and the CO₂ of the air.
+- A warning when a spectrum holds the CO₂ of the air, and a count of points that let no light through.
+- `POST /api/v1/ftir/analyze`, and the rubberband baseline in the shared engine.
+- FTIR work is saved and opened again like XRD and Raman work, and a project's files can be opened in FTIR.
+- A synthetic FTIR spectrum of an ester in `samples/`, with the CO₂ of the air in it.
+
 ### Changed
 
 - The analysis steps XRD and Raman shared are in one module, `services/spectrum.py`: the checks, noise, smoothing, spike removal, the SNIP and arPLS baselines, the peak search, band fits and the matching against a reference library. The analyses give exactly the same results as before. Band fits can also be Gaussian, for the tools to come.
 - The XRD and Raman workspaces are descriptions of their tool around one shared workspace, `components/spectrum/SpectrumWorkspace.tsx`.
 - Saving a CSV of peaks frees the file only after the browser has taken it, as the chart export does.
+- A tool on the shared workspace can name its findings in the analysis itself, without a second identification step, and can guess its own settings from a newly read file.
+- Peak numbers that would fall on top of each other on a chart are hidden; the peaks stay marked and listed.
 
 ## [2.0.0] - 2026-12-12
 
@@ -111,5 +126,6 @@ The first release: animated charts, statistics and XRD analysis.
 - `docker compose up --build` starts the whole app on http://localhost:8080.
 - Each release publishes two Docker images, `ghcr.io/h-shayeg/animated-chart-studio-backend` and `ghcr.io/h-shayeg/animated-chart-studio-frontend`.
 
+[2.1.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.1.0
 [2.0.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.0.0
 [1.0.0]: https://github.com/h-shayeg/animated-chart-studio/releases/tag/v1.0.0

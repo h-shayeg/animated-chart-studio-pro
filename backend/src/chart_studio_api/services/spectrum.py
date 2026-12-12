@@ -20,6 +20,7 @@ from scipy.ndimage import median_filter
 from scipy.optimize import least_squares
 from scipy.signal import find_peaks as scipy_find_peaks
 from scipy.signal import peak_widths, savgol_filter
+from scipy.spatial import QhullError
 
 Array = NDArray[np.float64]
 
@@ -153,6 +154,18 @@ def arpls_baseline(x: Array, y: Array, smoothness: float) -> Array:
     spacing of the points."""
     lam = 10**smoothness / step(x) ** ARPLS_STEP_POWER
     fitted, _ = Baseline(x_data=x).arpls(y, lam=lam)
+    return np.asarray(fitted, dtype=np.float64)
+
+
+def rubberband_baseline(x: Array, y: Array) -> Array:
+    """The rubberband baseline: the lower edge of the convex hull of the spectrum, as a band
+    stretched under it. It needs no setting, and suits absorbance spectra whose background bends
+    only one way."""
+    try:
+        fitted, _ = Baseline(x_data=x).rubberband(y)
+    except QhullError:
+        # Points all on one straight line have no hull: the line is its own lower edge.
+        return y.copy()
     return np.asarray(fitted, dtype=np.float64)
 
 

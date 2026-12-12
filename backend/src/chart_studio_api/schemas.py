@@ -602,3 +602,69 @@ class SiteOut(BaseModel):
     seller: SellerOut
     # For how many days after a purchase its whole price is refunded on request.
     refund_days: int
+
+
+# FTIR ----------------------------------------------------------------------------------------
+
+
+FtirYKind = Literal["transmittance_percent", "transmittance", "absorbance"]
+
+
+class FtirRequest(BaseModel):
+    # Wavenumbers in cm-1, in any order.
+    wavenumber: list[float] = Field(min_length=20, max_length=200_000)
+    intensity: list[float] = Field(min_length=20, max_length=200_000)
+    # What the intensity is: transmittance in percent or as a fraction, or absorbance.
+    y_kind: FtirYKind = "transmittance_percent"
+    smoothing_window: int = Field(default=9, ge=0, le=201)
+    baseline_method: Literal["none", "rubberband", "arpls"] = "rubberband"
+    # How stiff the arPLS baseline is: the power of ten of its smoothness for a 1 cm-1 step.
+    baseline_smoothness: float = Field(default=7.0, ge=1, le=10)
+    min_prominence: float = Field(default=3.0, gt=0, le=100)
+    # In cm-1.
+    min_distance: float = Field(default=10.0, ge=0, le=500)
+    # How far outside a group's range, in cm-1, a peak may lie and still be offered that group.
+    tolerance: float = Field(default=10.0, ge=0, le=100)
+
+
+class FtirGroup(BaseModel):
+    id: str
+    # The vibration: "C=O stretch".
+    bond: str
+    name_en: str
+    name_fa: str
+    # The range of the band, in cm-1.
+    low: float
+    high: float
+    strength: Literal["strong", "medium", "weak"]
+    # How wide the band usually is.
+    shape: Literal["sharp", "medium", "broad", "very broad"]
+    kind: Literal["organic", "inorganic", "surface", "atmosphere"]
+
+
+class FtirPeak(BaseModel):
+    position: float
+    # Absorbance above the baseline.
+    height: float
+    relative_intensity: float
+    fwhm: float
+    # The transmittance read at the peak, in percent, when the data was transmittance.
+    transmittance: float | None
+    # The groups that could explain the peak, most likely first (ids in FtirResult.groups).
+    groups: list[str]
+
+
+class FtirResult(BaseModel):
+    # What the intensity was read as, so the data can be shown again in its own unit.
+    y_kind: FtirYKind
+    wavenumber: list[float]
+    # The data as absorbance, before smoothing.
+    absorbance: list[float]
+    smoothed: list[float]
+    baseline: list[float]
+    corrected: list[float]
+    # Points whose transmittance was zero or less, read as an absorbance of 4.
+    clipped: int
+    peaks: list[FtirPeak]
+    # Every group named by a peak, so a saved result can be shown without the library.
+    groups: list[FtirGroup]
