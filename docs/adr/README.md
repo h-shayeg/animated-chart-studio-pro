@@ -15,6 +15,7 @@ a new record replaces it and the old one is marked "Replaced by".
 | [0007](0007-production-and-launch.md) | Production and launch: a server in Iran, images sent from CI, Caddy, backups and the legal pages | Accepted |
 | [0008](0008-shared-spectrum-engine.md) | A shared spectrum engine and one workspace for every tool | Accepted |
 | [0009](0009-ftir-functional-groups.md) | FTIR: absorbance, the rubberband baseline and functional groups as ranked candidates | Accepted |
+| [0010](0010-uvvis-band-gap.md) | UV-Vis: the band gap from an automatic Tauc fit, and its correction | Accepted |
 
 ## Writing a new one
 

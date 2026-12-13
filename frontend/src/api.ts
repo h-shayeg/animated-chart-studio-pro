@@ -378,3 +378,96 @@ export function analyzeFtir(
 ): Promise<FtirResult> {
   return postJson<FtirResult>('/api/v1/ftir/analyze', { wavenumber, intensity, ...options })
 }
+
+// UV-Vis ----------------------------------------------------------------------------------------
+
+export type UvVisYKind =
+  'absorbance' | 'transmittance_percent' | 'transmittance' | 'reflectance_percent' | 'reflectance'
+
+export type UvVisTransition = 'direct' | 'indirect'
+
+export interface UvVisOptions {
+  y_kind: UvVisYKind
+  smoothing_window: number
+  min_prominence: number
+  min_distance: number
+  transition: UvVisTransition
+  // The photon energies (eV) between which the Tauc line is fitted; found automatically when null.
+  fit_low: number | null
+  fit_high: number | null
+  // Beer–Lambert: the molar absorption coefficient (L mol⁻¹ cm⁻¹) and the path length (cm).
+  epsilon: number | null
+  path_length: number
+  // Where the concentration is worked out (nm); the tallest peak when null.
+  concentration_wavelength: number | null
+}
+
+export interface UvVisPeak {
+  // In nm, and its photon energy in eV.
+  position: number
+  energy: number
+  height: number
+  relative_intensity: number
+  fwhm: number
+}
+
+export interface TaucFit {
+  low: number
+  high: number
+  points: number
+  slope: number
+  intercept: number
+  r_squared: number
+  band_gap: number
+  edge_wavelength: number
+  automatic: boolean
+}
+
+// A line through the absorption below the edge, and the band gap where the Tauc line meets it.
+export interface TaucBaseline {
+  low: number
+  high: number
+  slope: number
+  intercept: number
+  band_gap: number
+}
+
+export interface TaucResult {
+  transition: UvVisTransition
+  exponent: number
+  // From low to high energy (eV), and (F hν)^exponent scaled so the largest is 1.
+  energy: number[]
+  values: number[]
+  fit: TaucFit | null
+  baseline: TaucBaseline | null
+}
+
+export interface BeerLambert {
+  wavelength: number
+  absorbance: number
+  epsilon: number
+  path_length: number
+  // In mol L⁻¹.
+  concentration: number
+}
+
+export interface UvVisResult {
+  y_kind: UvVisYKind
+  // Absorbance, or the Kubelka–Munk function F(R) of a reflectance.
+  quantity: 'absorbance' | 'kubelka_munk'
+  wavelength: number[]
+  values: number[]
+  smoothed: number[]
+  clipped: number
+  peaks: UvVisPeak[]
+  tauc: TaucResult
+  beer_lambert: BeerLambert | null
+}
+
+export function analyzeUvVis(
+  wavelength: number[],
+  intensity: number[],
+  options: UvVisOptions,
+): Promise<UvVisResult> {
+  return postJson<UvVisResult>('/api/v1/uvvis/analyze', { wavelength, intensity, ...options })
+}

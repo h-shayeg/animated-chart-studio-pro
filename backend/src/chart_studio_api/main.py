@@ -11,6 +11,7 @@ from chart_studio_api.api import (
     plans,
     raman,
     site,
+    uvvis,
     workspace,
     xrd,
 )
@@ -40,6 +41,7 @@ def create_app() -> FastAPI:
     app.include_router(xrd.router)
     app.include_router(raman.router)
     app.include_router(ftir.router)
+    app.include_router(uvvis.router)
     return app
 
 

@@ -7,7 +7,6 @@ frequencies (`data/ftir_groups.json`).
 """
 
 import json
-from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
@@ -15,12 +14,8 @@ import numpy as np
 
 from chart_studio_api.schemas import FtirGroup, FtirPeak, FtirRequest, FtirResult
 from chart_studio_api.services import spectrum
-from chart_studio_api.services.spectrum import Array
 
 LIBRARY_PATH = Path(__file__).resolve().parent.parent / "data" / "ftir_groups.json"
-# A transmittance of zero or less has no absorbance; it is read as this much: 0.01 % of the
-# light through.
-MAX_ABSORBANCE = 4.0
 # At most this many groups are offered for one peak.
 MAX_GROUPS_PER_PEAK = 4
 
@@ -43,23 +38,6 @@ AXIS = spectrum.Axis(
 def load_library() -> tuple[FtirGroup, ...]:
     raw = json.loads(LIBRARY_PATH.read_text(encoding="utf-8"))
     return tuple(FtirGroup.model_validate(entry) for entry in raw["groups"])
-
-
-@dataclass(frozen=True)
-class Absorbance:
-    values: Array
-    # Points whose transmittance was zero or less.
-    clipped: int
-
-
-def to_absorbance(y: Array, kind: str) -> Absorbance:
-    """The data as absorbance, A = -log10(T), with T as a fraction."""
-    if kind == "absorbance":
-        return Absorbance(y.copy(), 0)
-    fraction = y / 100 if kind == "transmittance_percent" else y.copy()
-    dark = fraction <= 10**-MAX_ABSORBANCE
-    safe = np.where(dark, 10**-MAX_ABSORBANCE, fraction)
-    return Absorbance(np.asarray(-np.log10(safe), dtype=np.float64), int(dark.sum()))
 
 
 # The usual shapes of bands, and the widest band (FWHM, cm-1) of each in the mid-infrared.
@@ -95,7 +73,7 @@ def groups_for(
 def analyze(request: FtirRequest, library: tuple[FtirGroup, ...] | None = None) -> FtirResult:
     groups = load_library() if library is None else library
     wavenumber, intensity = spectrum.prepare(AXIS, request.wavenumber, request.intensity)
-    absorbance = to_absorbance(intensity, request.y_kind)
+    absorbance = spectrum.to_absorbance(intensity, request.y_kind)
     smoothed = spectrum.smooth(absorbance.values, request.smoothing_window)
     if request.baseline_method == "none":
         baseline = np.zeros_like(smoothed)

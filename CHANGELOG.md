@@ -6,6 +6,26 @@ The changes of each release are written down here. The format follows
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-13
+
+UV-Vis: the band gap and the concentration.
+
+### Added
+
+- UV-Vis analysis on its own tab, for the professional plan. It reads absorbance, transmittance or diffuse reflectance (in percent or from 0 to 1), with the kind guessed from the file. Reflectance becomes the Kubelka–Munk function F(R).
+- The band gap from the Tauc plot, for a direct or an indirect transition. The straight part of the absorption edge is found automatically, or fitted between the energies given. When the sample also absorbs below the edge, the band gap corrected for it is given too (Makuła et al., 2018). Noise, or a spectrum without an edge, gets no band gap.
+- Peaks (λmax) with their photon energy, and the concentration from the Beer–Lambert law given ε and the path length.
+- Three views (as measured, the spectrum, the Tauc plot with its line and band gap); the peaks and the Tauc plot as CSV.
+- `POST /api/v1/uvvis/analyze`.
+- UV-Vis work is saved and opened again like the other tools.
+- Two synthetic samples in `samples/`: a TiO₂-like powder in diffuse reflectance (band gap 3.20 eV) and a dye in solution (10 µmol/L).
+- ADR 0010 on how the band gap is found.
+
+### Changed
+
+- The conversion of transmittance to absorbance moved from the FTIR module into the shared spectrum engine, for FTIR and UV-Vis.
+
+
 ## [2.1.0] - 2026-12-12
 
 FTIR, on an analysis engine the spectroscopy tools share.
@@ -126,6 +146,7 @@ The first release: animated charts, statistics and XRD analysis.
 - `docker compose up --build` starts the whole app on http://localhost:8080.
 - Each release publishes two Docker images, `ghcr.io/h-shayeg/animated-chart-studio-backend` and `ghcr.io/h-shayeg/animated-chart-studio-frontend`.
 
+[2.2.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.2.0
 [2.1.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.1.0
 [2.0.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.0.0
 [1.0.0]: https://github.com/h-shayeg/animated-chart-studio/releases/tag/v1.0.0

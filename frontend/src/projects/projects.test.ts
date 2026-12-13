@@ -105,7 +105,8 @@ describe('addresses and tools', () => {
   it('names the tools whose work can be saved', () => {
     expect(isSavableTool('raman')).toBe(true)
     expect(isSavableTool('ftir')).toBe(true)
-    expect(isSavableTool('uvvis')).toBe(false)
+    expect(isSavableTool('uvvis')).toBe(true)
+    expect(isSavableTool('pl')).toBe(false)
     expect(isSavableTool(null)).toBe(false)
   })
 

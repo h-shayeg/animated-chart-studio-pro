@@ -668,3 +668,122 @@ class FtirResult(BaseModel):
     peaks: list[FtirPeak]
     # Every group named by a peak, so a saved result can be shown without the library.
     groups: list[FtirGroup]
+
+
+# UV-Vis ------------------------------------------------------------------------------------------
+
+UvVisYKind = Literal[
+    "absorbance", "transmittance_percent", "transmittance", "reflectance_percent", "reflectance"
+]
+UvVisTransition = Literal["direct", "indirect"]
+
+
+class UvVisRequest(BaseModel):
+    # Wavelengths in nm, in any order.
+    wavelength: list[float] = Field(min_length=20, max_length=200_000)
+    intensity: list[float] = Field(min_length=20, max_length=200_000)
+    # What the intensity is: absorbance, transmittance or diffuse reflectance, the last two in
+    # percent or as a fraction. Reflectance is turned into the Kubelka-Munk function.
+    y_kind: UvVisYKind = "absorbance"
+    smoothing_window: int = Field(default=7, ge=0, le=201)
+    min_prominence: float = Field(default=5.0, gt=0, le=100)
+    # In nm.
+    min_distance: float = Field(default=10.0, ge=0, le=500)
+    # The kind of transition across the band gap, which sets the power of the Tauc plot.
+    transition: UvVisTransition = "direct"
+    # The photon energies, in eV, between which the Tauc line is fitted; found automatically when
+    # both are left out.
+    fit_low: float | None = Field(default=None, gt=0, le=20)
+    fit_high: float | None = Field(default=None, gt=0, le=20)
+    # Beer-Lambert: the molar absorption coefficient (L mol-1 cm-1) and the path length (cm).
+    # No concentration is worked out without the coefficient.
+    epsilon: float | None = Field(default=None, gt=0, le=1e7)
+    path_length: float = Field(default=1.0, gt=0, le=100)
+    # The wavelength, in nm, at which the concentration is worked out; the tallest peak when left
+    # out.
+    concentration_wavelength: float | None = Field(default=None, gt=0, le=5000)
+
+    @model_validator(mode="after")
+    def check_fit_range(self) -> UvVisRequest:
+        if (self.fit_low is None) != (self.fit_high is None):
+            raise ValueError("Give both ends of the Tauc fit range, or neither.")
+        if self.fit_low is not None and self.fit_high is not None and self.fit_low >= self.fit_high:
+            raise ValueError("The Tauc fit range must start below where it ends.")
+        return self
+
+
+class UvVisPeak(BaseModel):
+    # In nm.
+    position: float
+    # The photon energy of the position, in eV.
+    energy: float
+    # Absorbance (or the Kubelka-Munk function) at the peak.
+    height: float
+    relative_intensity: float
+    # In nm.
+    fwhm: float
+
+
+class TaucFit(BaseModel):
+    # The photon energies, in eV, of the first and last points of the line.
+    low: float
+    high: float
+    points: int
+    slope: float
+    intercept: float
+    r_squared: float
+    # Where the line meets zero, in eV, and the wavelength of that energy in nm.
+    band_gap: float
+    edge_wavelength: float
+    # Whether the range was found automatically or given.
+    automatic: bool
+
+
+class TaucBaseline(BaseModel):
+    # A line through the absorption below the edge, and where the Tauc line meets it: the band
+    # gap corrected for that absorption (Makula et al., J. Phys. Chem. Lett. 2018, 9, 6814,
+    # doi:10.1021/acs.jpclett.8b02892).
+    low: float
+    high: float
+    slope: float
+    intercept: float
+    band_gap: float
+
+
+class TaucResult(BaseModel):
+    transition: UvVisTransition
+    # The power of (F h nu) in the plot: 2 for direct transitions, 1/2 for indirect ones.
+    exponent: float
+    # In eV, from low to high.
+    energy: list[float]
+    # (F h nu) to the exponent, scaled so that the largest is 1.
+    values: list[float]
+    fit: TaucFit | None
+    baseline: TaucBaseline | None
+
+
+class BeerLambert(BaseModel):
+    # In nm.
+    wavelength: float
+    absorbance: float
+    epsilon: float
+    path_length: float
+    # In mol L-1: c = A / (epsilon l).
+    concentration: float
+
+
+class UvVisResult(BaseModel):
+    # What the intensity was read as, so the data can be shown again in its own unit.
+    y_kind: UvVisYKind
+    # What the analysis worked on: absorbance, or the Kubelka-Munk function of the reflectance.
+    quantity: Literal["absorbance", "kubelka_munk"]
+    wavelength: list[float]
+    # The absorbance or the Kubelka-Munk function, before and after smoothing.
+    values: list[float]
+    smoothed: list[float]
+    # Points that could not be measured: no light through, or a reflectance of 0 or below, or
+    # above 100 %.
+    clipped: int
+    peaks: list[UvVisPeak]
+    tauc: TaucResult
+    beer_lambert: BeerLambert | None
