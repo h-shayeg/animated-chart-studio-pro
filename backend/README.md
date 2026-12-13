@@ -3,7 +3,7 @@
 The backend of [Animated Chart Studio](../README.md): a FastAPI service that reads uploaded files,
 works out their statistics and analyses X-ray diffraction (XRD) patterns, Raman spectra,
 infrared (FTIR) spectra, UV-Vis spectra, photoluminescence (PL) spectra, X-ray photoelectron
-spectra (XPS) and energy-dispersive X-ray spectra (EDS). It keeps accounts, plans, payments and saved work in a database.
+spectra (XPS), energy-dispersive X-ray spectra (EDS) and X-ray absorption spectra (XAS). It keeps accounts, plans, payments and saved work in a database.
 
 ## Run it
 
@@ -83,13 +83,14 @@ the registry as the build argument `REGISTRY` and installs uv from PyPI.
 | `POST /api/v1/uvvis/analyze` | JSON with `wavelength`, `intensity`, `y_kind`, `transition` and settings | the absorbance or F(R), the peaks, the Tauc plot with its line and band gap (and the band gap corrected for absorption below the edge), and the concentration when ε is given |
 | `POST /api/v1/pl/analyze` | JSON with `wavelength`, `intensity`, `band_shape`, `fit_axis`, `excitation_wavelength` and settings | the emission bands with positions and widths in nm and eV, the fit on both axes, the excitation light named, and the integrated emission |
 | `POST /api/v1/xps/analyze` | JSON with `energy`, `intensity`, `mode` (`survey` or `region`) and settings | the charge-corrected binding energies; for a survey the peaks with their lines, the elements with their windows, backgrounds and atomic percent; for a region the background, the fitted components and the possible chemical states of each |
+| `POST /api/v1/xas/analyze` | JSON with `energy`, `mu` and settings | μ(E) with its pre-edge line, post-edge curve, normalized and flattened spectra, E0, the edge step, the white line and the edges near E0; above the edge the AUTOBK background, χ(k), its weighting and window, and χ(R) with its peaks |
 | `POST /api/v1/eds/analyze` | JSON with `energy`, `counts`, `beam_energy` and settings | the corrected energies, background and fit, the calibration and resolution used, the peaks with their lines (escape and sum peaks marked), and each element with its family, counts and uncertainty, absorption correction, weight and atomic percent and its fitted lines |
 
 Input that cannot be used gets status 422 with the reason in `detail`. A file over the size limit
 or a table over the row limit gets status 413. Too many attempts at signing in, signing up or
 asking for emails, and too many files read, analyses run, saves or payments opened, get status 429
 with a `Retry-After` header (the limits are in `api/auth.py` and `api/limits.py`). The Raman, FTIR,
-UV-Vis, PL, XPS and EDS endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
+UV-Vis, PL, XPS, EDS and XAS endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
 the tool. A request that changes something
 and comes from another site gets 403.
 
@@ -127,7 +128,7 @@ repeated angle.
 The steps every tool shares (checks, smoothing, spikes, baselines, peaks, band fits and the
 matching of a library) are in `services/spectrum.py`, each a plain function tested on spectra
 whose answers are known ([ADR 0008](../docs/adr/0008-shared-spectrum-engine.md)). The XRD and
-Raman, FTIR, UV-Vis, PL, XPS and EDS modules chain them and add what belongs to their technique.
+Raman, FTIR, UV-Vis, PL, XPS, EDS and XAS modules chain them and add what belongs to their technique.
 
 1. The points are sorted by angle and checked.
 2. The intensity is smoothed with a Savitzky-Golay filter.
@@ -464,6 +465,58 @@ On the sample the analysis gives O 55.0, Cu 22.0, Al 12.0 and Zn 11.0 atomic per
 O beside V and Ti, stainless steel, a drifted calibration, a wrong resolution, Pt on L or M by
 beam energy, and a background alone.
 
+### XAS settings
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `energy_unit` | `ev` | `ev` or `kev` |
+| `e0` | empty | the edge energy in eV; empty finds it where μ rises fastest |
+| `pre1`, `pre2` | `-150`, `-30` | the range of the pre-edge line, in eV from E0 |
+| `norm1`, `norm2` | `100`, empty | the range of the post-edge polynomial, in eV from E0; empty `norm2` is the end of the data |
+| `normalization_order` | empty | the order of the post-edge polynomial (0 to 3); empty is 2 over 300 eV or more, 1 over 50 eV or more, else 0 |
+| `rbkg` | `1.0` | AUTOBK: the background holds no structure beyond this distance (Å, 0.5 to 3) |
+| `kweight` | `2` | χ(k) is weighted by k to this power (0 to 3) before the transform |
+| `kmin`, `kmax` | `2`, empty | the k range of the transform (Å⁻¹); empty `kmax` is the end of the data |
+| `dk` | `1` | the width of the Hanning window's sills (Å⁻¹) |
+
+A spectrum needs between 30 and 50 000 points with energies in eV (or keV) and no repeated energy,
+in either order.
+
+## How the XAS analysis works
+
+1. **E0.** μ is smoothed lightly and differentiated on its own energies; E0 is the maximum of
+   the derivative, between three points. A typed E0 is used as it is.
+2. **Normalization.** A line is fitted to μ from E0 + `pre1` to E0 + `pre2`, and a polynomial from
+   E0 + `norm1` to E0 + `norm2`. The edge step is their difference at E0; the normalized spectrum
+   is (μ − pre-edge) / step, and the flattened one straightens the post-edge curve to 1 above E0,
+   as Athena shows it. A XANES scan that ends soon after the edge is normalized on its second half,
+   with a constant.
+3. **The edge and the white line.** `data/xas_edges.json` has the K, L1, L2, L3, M4 and M5 edges
+   of 89 elements from xraylib; those within 25 eV of E0 are offered, the closest first, with
+   E0's shift from them. The white line is the highest point of the flattened spectrum within
+   40 eV above E0.
+4. **AUTOBK.** Above E0 the energies become wavenumbers, k = √(0.2625 (E − E0)) Å⁻¹, and μ is put
+   on a k grid 0.05 Å⁻¹ apart. The background μ0(k) is a cubic B-spline with 2 Rbkg Δk / π + 2
+   knots (5 to 64), started as a least-squares fit to μ and then fitted, as Larch does, so that
+   the Fourier transform of μ − μ0 (k-weight 1, narrow window) is as small as possible below
+   Rbkg, with the last points of χ clamped to zero (Newville et al., Phys. Rev. B 47 (1993)
+   14126). χ(k) = (μ − μ0) / step.
+5. **The transform.** χ(k) kʷ is multiplied by a Hanning window from `kmin` to `kmax` with sills
+   `dk` wide, zero-padded to 2048 points and Fourier transformed:
+   χ(R) = (Δk / √π) FFT, on an R grid π / (2048 Δk) ≈ 0.031 Å apart, up to 8 Å. Peaks of |χ(R)|
+   beyond 0.8 Å and at least a tenth of the tallest are reported. They are not phase corrected:
+   bonds are usually 0.3 to 0.5 Å longer, and distances and coordination numbers need a path fit
+   (FEFF), which this service does not do
+   ([ADR 0014](../docs/adr/0014-xas-normalization-and-autobk.md)).
+6. **EXAFS or not.** EXAFS needs data up to k = 5 Å⁻¹ (about 95 eV above E0) and a transform
+   range of at least 2 Å⁻¹; otherwise only the edge is reported.
+
+On the sample the analysis gives E0 = 8978.86 eV (Cu K, 8978.9 eV), an edge step of 0.978 and
+|χ(R)| peaks at 2.205, 3.274 and 4.022 Å (built as shells at 2.553, 3.61 and 4.42 Å with a
+phase that moves the peaks 0.35 Å short). `tests/test_xas.py` also checks a model without phase
+shift (peaks at the distances), a XANES scan, keV energies, a typed E0, the window and transform,
+and what cannot be analysed.
+
 ## The reference libraries
 
 `src/chart_studio_api/data/xrd_references.json` holds the reflections of 49 common materials,
@@ -730,6 +783,12 @@ each file names its sources, and the carbon and oxygen groups are written in the
 uv run --with xraylib python scripts/build_eds_library.py
 ~~~
 
+`src/chart_studio_api/data/xas_edges.json` is the XAS edge table, built from xraylib:
+
+~~~bash
+uv run --with xraylib python scripts/build_xas_edges.py
+~~~
+
 EMSA/MAS spectra (`.msa`, `.emsa`) are read by `services/emsa.py`: the `#KEYWORD : value` lines,
 then the channels between `#SPECTRUM` and `#ENDOFDATA`, as x, y pairs or as counts spaced by
 `XPERCHAN` from `OFFSET`. The energy column is named with `XUNITS` ("Energy (keV)").
@@ -747,18 +806,19 @@ src/chart_studio_api/
   observability.py  request ids and log lines
   cli.py         the chart-studio-admin command
   services/      the work itself: reading files, statistics, the steps every spectrum tool shares
-                 (spectrum.py), XRD, Raman, FTIR, UV-Vis, PL, XPS and EDS analysis and identification,
+                 (spectrum.py), XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS and XAS analysis and identification,
                  accounts, passwords, emails, rate limits, payments, saved work, the file store,
                  admin work, the audit log and reminders
   data/          the XRD and Raman reference libraries, the FTIR group table, the XPS line and
-                 state libraries and the EDS line library
+                 state libraries, the EDS line library and the XAS edge table
   db/
     base.py      naming rules for constraints, UUID keys, UTC times and the JSON type
     engine.py    the connection, and one session per request for the endpoints
     models/      the tables: accounts, billing, workspace and audit
     migrations/  the Alembic environment and the numbered migrations
 alembic.ini      tells Alembic where the migrations are
-scripts/         the builders of the XRD reference library and of the XPS and EDS libraries
+scripts/         the builders of the XRD reference library, the XPS and EDS libraries and the
+                 XAS edge table
 tests/           one test module per feature; test_db_* cover the database
 ~~~
 

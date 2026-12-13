@@ -6,6 +6,21 @@ The changes of each release are written down here. The format follows
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-14
+
+X-ray absorption spectroscopy.
+
+### Added
+
+- XAS analysis on its own tab, for the professional plan, for μ(E) in transmission or fluorescence on an eV or keV axis.
+- E0 where μ rises fastest or as typed; a pre-edge line and a post-edge polynomial with the ranges and order to choose; the edge step and the normalized and flattened spectra; the white line.
+- The edge named from the edges of 89 elements (xraylib), with E0's shift from it, and `scripts/build_xas_edges.py` to build the table.
+- EXAFS: the background by AUTOBK, χ(k) weighted by k, k² or k³ in a Hanning window, and the Fourier transform |χ(R)| with its peaks, not phase corrected.
+- Four views (μ(E) with its lines and background, normalized, χ(k), |χ(R)|), each as CSV and as a picture.
+- `POST /api/v1/xas/analyze`.
+- XAS work is saved and opened again like the other tools.
+- A synthetic Cu K-edge spectrum in `samples/`, and ADR 0014.
+
 ## [2.5.0] - 2026-12-14
 
 Energy-dispersive X-ray spectroscopy, and EMSA files.
@@ -212,6 +227,7 @@ The first release: animated charts, statistics and XRD analysis.
 - `docker compose up --build` starts the whole app on http://localhost:8080.
 - Each release publishes two Docker images, `ghcr.io/h-shayeg/animated-chart-studio-backend` and `ghcr.io/h-shayeg/animated-chart-studio-frontend`.
 
+[2.6.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.6.0
 [2.5.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.5.0
 [2.4.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.4.0
 [2.3.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.3.0

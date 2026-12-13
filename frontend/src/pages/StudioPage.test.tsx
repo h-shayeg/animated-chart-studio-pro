@@ -87,7 +87,7 @@ beforeEach(() => {
     access: {
       plan: null,
       ends_at: null,
-      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps', 'eds'],
+      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps', 'eds', 'xas'],
     },
     status: 'ready',
   })
@@ -597,6 +597,89 @@ it('opens a saved EDS analysis with its composition, without analysing again', a
   expect(screen.getByText('41.8')).toBeInTheDocument()
   expect(screen.getByLabelText('Beam energy (kV)')).toHaveValue(20)
   expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/eds/analyze')).toBe(false)
+})
+
+it('opens a saved XAS analysis with its edge, without analysing again', async () => {
+  const saved: SavedAnalysisDetail = {
+    ...XRD_ANALYSIS,
+    id: 'a9',
+    dataset_filename: 'cu-foil.csv',
+    tool: 'xas',
+    name: 'Cu foil',
+    settings: {
+      version: 1,
+      header: true,
+      columns: { energy: 'energy', intensity: 'mu' },
+      choices: { unit: 'ev', kweight: '3', order: 'auto' },
+      values: { kmin: '3' },
+    },
+    result: {
+      outcome: {
+        result: {
+          energy: [8900, 8979, 9100],
+          mu: [0.3, 0.8, 1.3],
+          derivative: [0, 1, 0],
+          pre_edge: [0.3, 0.3, 0.3],
+          post_edge: [1.3, 1.3, 1.3],
+          normalized: [0, 0.5, 1],
+          flattened: [0, 0.5, 1],
+          e0: 8978.9,
+          e0_found: true,
+          edge_step: 0.98,
+          white_line_energy: 8989.3,
+          white_line_height: 1.4,
+          edges: [{ element: 'Cu', edge: 'K', energy: 8978.9, shift: 0 }],
+          pre1: -150,
+          pre2: -30,
+          norm1: 100,
+          norm2: 742,
+          normalization_order: 2,
+          exafs: false,
+          background: [],
+          k: [],
+          chi: [],
+          chi_weighted: [],
+          window: [],
+          r: [],
+          chir_magnitude: [],
+          chir_real: [],
+          chir_imaginary: [],
+          peaks: [],
+          rbkg: 1,
+          kweight: 3,
+          kmin: 3,
+          kmax: 0,
+          dk: 1,
+        },
+        raw: [0.3, 0.8, 1.3],
+      },
+      identification: null,
+    },
+  }
+  const spectrum: Dataset = {
+    filename: 'cu-foil.csv',
+    rows: 2,
+    columns: [
+      { name: 'energy', kind: 'numeric', missing: 0 },
+      { name: 'mu', kind: 'numeric', missing: 0 },
+    ],
+    data: [
+      { energy: 8900, mu: 0.3 },
+      { energy: 9100, mu: 1.3 },
+    ],
+  }
+  const fetchMock = stubApi({
+    'GET /api/v1/analyses/a9': () => jsonResponse(saved),
+    'GET /api/v1/datasets/d1/file': () => new Response('x'),
+    'POST /api/v1/datasets/parse': () => jsonResponse(spectrum),
+  })
+  renderPage(<StudioPage />, '/?open=a9', '/')
+
+  expect(await screen.findByText(/Cu K edge/)).toBeInTheDocument()
+  expect(selected('XAS')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'k³' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByLabelText('k from (Å⁻¹)')).toHaveValue(3)
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/xas/analyze')).toBe(false)
 })
 
 it('opens a saved chart with its own settings', async () => {

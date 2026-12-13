@@ -12,8 +12,8 @@ statistics, and analyse X-ray diffraction (XRD) patterns and Raman spectra down 
 the material, infrared (FTIR) spectra down to their functional groups, UV-Vis spectra down to
 their band gap and concentration, photoluminescence (PL) spectra down to their emission
 bands, X-ray photoelectron spectra (XPS) down to the elements, their atomic percent and the
-chemical states of each component, and EDS spectra down to their elements and semi-quantitative
-composition.
+chemical states of each component, EDS spectra down to their elements and semi-quantitative
+composition, and XAS spectra down to their edge, white line and EXAFS.
 The interface is in English and Persian (right to left), with a light and a dark theme.
 
 Version 2 is becoming a subscription site: the animated charts and the XRD analysis stay free,
@@ -155,6 +155,18 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
   uncertainty and a 3σ detection mark ([ADR 0013](docs/adr/0013-eds-top-hat-and-standardless-quantification.md)).
 - The composition as CSV, and the chart with each element's lines as a picture.
 
+**X-ray absorption spectroscopy (XAS) analysis**
+
+- μ(E) in transmission or fluorescence, on an eV or keV axis.
+- E0 where μ rises fastest (or typed), a pre-edge line and a post-edge polynomial, the edge step,
+  the normalized and flattened spectrum, and the white line.
+- The edge named from the edges of 89 elements (xraylib), with E0's shift from it.
+- EXAFS: the background by AUTOBK (Newville 1993), χ(k) weighted by k, k² or k³, a Hanning window,
+  and the Fourier transform |χ(R)| with its peaks, not phase corrected
+  ([ADR 0014](docs/adr/0014-xas-normalization-and-autobk.md)).
+- Four views (μ(E) with its lines and background, normalized, χ(k), |χ(R)|), each as CSV and as a
+  picture.
+
 **Accounts**
 
 - Sign up and sign in with an email address and a password, sign out, and an account page for
@@ -164,7 +176,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 
 **Plans**
 
-- Charts and XRD are free for everyone. Raman, FTIR, UV-Vis, PL, XPS, EDS and every analysis tool to come need the
+- Charts and XRD are free for everyone. Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS and every analysis tool to come need the
   professional plan; its tab shows a lock and an offer to sign up or see the plans.
 - A pricing page (`/pricing`) lists the plans, what each includes and their prices.
 - Buying by card-to-card transfer: each purchase gets a unique amount (the price plus a few
@@ -199,7 +211,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 **Interface**
 
 - English and Persian, light and dark.
-- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman, FTIR, UV-Vis, PL, XPS and EDS are built; the
+- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS and XAS are built; the
   others are on the [roadmap](#roadmap).
 
 ## Screenshots
@@ -223,6 +235,10 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 | XPS analysis | EDS analysis |
 | --- | --- |
 | ![The XPS tab: a C 1s region fitted with four components and their possible chemical states](docs/images/xps.png) | ![The EDS tab: a CuO-ZnO-Al2O3 catalyst with its composition and each element's lines](docs/images/eds.png) |
+
+| XAS analysis |
+| --- |
+| ![The XAS tab: a Cu K edge with its E0, white line and the Fourier transform of its EXAFS](docs/images/xas.png) |
 
 ## Quick start
 
@@ -424,6 +440,22 @@ EDS needs the professional plan too; give your account the plan as for Raman.
 
 The sample gives O 55.0, Cu 22.0, Al 12.0 and Zn 11.0 atomic percent, all on K lines.
 
+### XAS analysis
+
+XAS needs the professional plan too; give your account the plan as for Raman.
+
+1. Open the **XAS** tab and press **Import data**. `samples/xas-cu-foil-synthetic.csv` is a Cu
+   K-edge spectrum like a copper foil, with EXAFS from shells at 2.553, 3.61 and 4.42 Å.
+2. The analysis runs at once. The **Edge** card gives E0, the edge step, the white line and the
+   element whose edge it is; the **EXAFS** card the k range and the peaks of |χ(R)|.
+3. **Show** switches between μ(E) with its pre-edge line, post-edge curve and background, the
+   normalized spectrum, χ(k) with its window, and |χ(R)|. Each view downloads as CSV.
+4. Type **E0** to fix it, change the pre-edge and post-edge ranges, the k range, the window sill,
+   Rbkg and the k-weight, and press **Analyze**.
+
+The sample gives E0 = 8978.9 eV (Cu K, 8978.9 eV), an edge step of 0.98 and |χ(R)| peaks at 2.21,
+3.27 and 4.02 Å: the three shells less the phase shift built in (2.20, 3.26 and 4.07 Å).
+
 ## Saving work
 
 Saving needs an account.
@@ -550,6 +582,7 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | `POST /api/v1/pl/analyze` | Fits the emission bands of a photoluminescence spectrum on the energy axis and names the excitation light. |
 | `POST /api/v1/xps/analyze` | Charge corrects an XPS spectrum; a survey gives the elements and their atomic percent, a region its components and their possible chemical states. |
 | `POST /api/v1/eds/analyze` | Corrects the calibration of an EDS spectrum, finds its elements and gives their semi-quantitative weight and atomic percent. |
+| `POST /api/v1/xas/analyze` | Normalizes an XAS spectrum, finds E0, its edge and white line, and gives the EXAFS χ(k) and its Fourier transform. |
 
 For example:
 
@@ -591,9 +624,9 @@ in `frontend/nginx.conf` together with `CHART_STUDIO_MAX_UPLOAD_BYTES`.
 ## Project structure
 
 ~~~text
-backend/    FastAPI service: file reading, summaries, XRD, Raman, FTIR, UV-Vis, PL, XPS and EDS analysis, accounts, plans,
+backend/    FastAPI service: file reading, summaries, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS and XAS analysis, accounts, plans,
             payments, saved work and the file store, the database
-frontend/   React app: chart studio, summary panel, XRD, Raman, FTIR, UV-Vis, PL, XPS and EDS workspaces, account, plans and
+frontend/   React app: chart studio, summary panel, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS and XAS workspaces, account, plans and
             project pages; served by nginx in Docker
 deploy/     The site on its server: the production stack, Caddy, and the scripts that set up the
             server, deploy, back up and restore
@@ -641,8 +674,8 @@ Version 2 comes in two milestones, described step by step in [docs/roadmap.md](d
 1. **The subscription platform:** accounts, plans and access, payments, saved work, admin pages
    and the launch as version 2.0.0, with charts and XRD free and Raman paid.
 2. **The paid analysis tools**, one at a time: FTIR (in 2.1.0), UV-Vis (in 2.2.0),
-   photoluminescence (in 2.3.0), XPS (in 2.4.0), EDS (in 2.5.0), then XAS, NMR, mass spectra, TGA
-   and DSC, and TPD and TPR.
+   photoluminescence (in 2.3.0), XPS (in 2.4.0), EDS (in 2.5.0), XAS (in 2.6.0), then NMR, mass
+   spectra, TGA and DSC, and TPD and TPR.
 
 Security problems are reported to the owner directly, see [SECURITY.md](SECURITY.md).
 

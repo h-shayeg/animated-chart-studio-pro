@@ -10,6 +10,7 @@ import { uvvisEn, uvvisFa } from './uvvis'
 import { plEn, plFa } from './pl'
 import { xpsEn, xpsFa } from './xps'
 import { edsEn, edsFa } from './eds'
+import { xasEn, xasFa } from './xas'
 import { adminEn, adminFa } from './admin'
 import { legalEn, legalFa } from './legal'
 import { paymentsEn, paymentsFa } from './payments'
@@ -58,6 +59,7 @@ void i18n.use(initReactI18next).init({
         pl: plFa,
         xps: xpsFa,
         eds: edsFa,
+        xas: xasFa,
         spectra: spectraFa,
         auth: authFa,
         access: accessFa,
@@ -77,6 +79,7 @@ void i18n.use(initReactI18next).init({
         pl: plEn,
         xps: xpsEn,
         eds: edsEn,
+        xas: xasEn,
         spectra: spectraEn,
         auth: authEn,
         access: accessEn,
