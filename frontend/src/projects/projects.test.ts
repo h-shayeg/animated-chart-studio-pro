@@ -108,7 +108,8 @@ describe('addresses and tools', () => {
     expect(isSavableTool('uvvis')).toBe(true)
     expect(isSavableTool('pl')).toBe(true)
     expect(isSavableTool('xps')).toBe(true)
-    expect(isSavableTool('eds')).toBe(false)
+    expect(isSavableTool('eds')).toBe(true)
+    expect(isSavableTool('xas')).toBe(false)
     expect(isSavableTool(null)).toBe(false)
   })
 

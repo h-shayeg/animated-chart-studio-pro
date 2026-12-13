@@ -5,6 +5,7 @@ import { FTIR_INITIAL_CHOICES, FTIR_INITIAL_VALUES } from '../chart/ftirOptions'
 import { UVVIS_INITIAL_CHOICES, UVVIS_INITIAL_VALUES } from '../chart/uvvisOptions'
 import { PL_INITIAL_CHOICES, PL_INITIAL_VALUES } from '../chart/plOptions'
 import { XPS_INITIAL_CHOICES, XPS_INITIAL_VALUES } from '../chart/xpsOptions'
+import { EDS_INITIAL_CHOICES, EDS_INITIAL_VALUES } from '../chart/edsOptions'
 import { RAMAN_INITIAL_CHOICES, RAMAN_INITIAL_VALUES } from '../chart/ramanOptions'
 import { defaultConfig } from '../chart/types'
 import { INITIAL_VALUES } from '../chart/xrdOptions'
@@ -25,6 +26,9 @@ import {
   restorePlSettings,
   restoreXpsResult,
   restoreXpsSettings,
+  restoreEdsResult,
+  restoreEdsSettings,
+  edsSettings,
   restoreRamanResult,
   restoreRamanSettings,
   restoreValues,
@@ -383,6 +387,57 @@ describe('XPS', () => {
       { ...outcome.result, elements: undefined },
     ]) {
       expect(restoreXpsResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
+    }
+  })
+})
+
+describe('EDS', () => {
+  const outcome = {
+    result: {
+      energy: [0.5, 8],
+      counts: [10, 20],
+      background: [5, 6],
+      fit: [10, 20],
+      peaks: [],
+      elements: [],
+    },
+    raw: [10, 20],
+  }
+
+  it('saves and restores the columns, the choices and the typed values', () => {
+    const state = {
+      columns: { energy: 'two_theta', intensity: 'intensity' },
+      choices: { unit: 'ev' as const, calibration: 'keep' as const },
+      values: { ...EDS_INITIAL_VALUES, beam: '20', elements: 'Cu, Zn' },
+    }
+
+    expect(restoreEdsSettings(edsSettings(state, true), dataset)).toEqual(state)
+  })
+
+  it('opens an old or damaged save with the defaults', () => {
+    expect(restoreEdsSettings({ choices: { unit: 'MeV', calibration: 'maybe' } }, dataset)).toEqual(
+      {
+        columns: null,
+        choices: EDS_INITIAL_CHOICES,
+        values: EDS_INITIAL_VALUES,
+      },
+    )
+  })
+
+  it('restores a saved result, which never has a second identification', () => {
+    expect(restoreEdsResult({ outcome, identification: null })).toEqual({
+      outcome,
+      identification: null,
+    })
+  })
+
+  it('ignores a result that is not one', () => {
+    expect(restoreEdsResult(null)).toBeNull()
+    for (const broken of [
+      { ...outcome.result, counts: ['a'] },
+      { ...outcome.result, elements: undefined },
+    ]) {
+      expect(restoreEdsResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
     }
   })
 })

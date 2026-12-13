@@ -87,7 +87,7 @@ beforeEach(() => {
     access: {
       plan: null,
       ends_at: null,
-      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps'],
+      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps', 'eds'],
     },
     status: 'ready',
   })
@@ -517,6 +517,86 @@ it('opens a saved XPS region with its components, without analysing again', asyn
   expect(screen.getByText('C\u2013C, C\u2013H (C 1s, 284.8 eV)')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Region' })).toHaveAttribute('aria-pressed', 'true')
   expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/xps/analyze')).toBe(false)
+})
+
+it('opens a saved EDS analysis with its composition, without analysing again', async () => {
+  const saved: SavedAnalysisDetail = {
+    ...XRD_ANALYSIS,
+    id: 'a8',
+    dataset_filename: 'catalyst.msa',
+    tool: 'eds',
+    name: 'Catalyst',
+    settings: {
+      version: 1,
+      header: true,
+      columns: { energy: 'Energy (keV)', intensity: 'Counts' },
+      choices: { unit: 'kev', calibration: 'auto' },
+      values: { beam: '20' },
+    },
+    result: {
+      outcome: {
+        result: {
+          energy: [0.5, 8, 8.1],
+          counts: [10, 100, 10],
+          smoothed: [10, 100, 10],
+          background: [5, 6, 7],
+          fit: [10, 100, 10],
+          r_squared: 0.9999,
+          peaks: [],
+          elements: [
+            {
+              symbol: 'Cu',
+              family: 'K',
+              line: 'K\u03b11',
+              energy: 8.0478,
+              counts: 500000,
+              error: 900,
+              overvoltage: 2.23,
+              absorption: 0.98,
+              weight_percent: 41.8,
+              atomic_percent: 21.9,
+              atomic_error: 0.04,
+              detected: true,
+              found: true,
+              curve: [5, 100, 7],
+            },
+          ],
+          beam_energy: 20,
+          resolution: 130.2,
+          takeoff_angle: 35,
+          energy_offset: 0,
+          energy_gain: 1,
+          calibrated: true,
+        },
+        raw: [10, 100, 10],
+      },
+      identification: null,
+    },
+  }
+  const spectrum: Dataset = {
+    filename: 'catalyst.msa',
+    rows: 2,
+    columns: [
+      { name: 'Energy (keV)', kind: 'numeric', missing: 0 },
+      { name: 'Counts', kind: 'numeric', missing: 0 },
+    ],
+    data: [
+      { 'Energy (keV)': 0.5, Counts: 10 },
+      { 'Energy (keV)': 8.1, Counts: 10 },
+    ],
+  }
+  const fetchMock = stubApi({
+    'GET /api/v1/analyses/a8': () => jsonResponse(saved),
+    'GET /api/v1/datasets/d1/file': () => new Response('x'),
+    'POST /api/v1/datasets/parse': () => jsonResponse(spectrum),
+  })
+  renderPage(<StudioPage />, '/?open=a8', '/')
+
+  expect(await screen.findByText('Composition')).toBeInTheDocument()
+  expect(selected('EDS')).toBeInTheDocument()
+  expect(screen.getByText('41.8')).toBeInTheDocument()
+  expect(screen.getByLabelText('Beam energy (kV)')).toHaveValue(20)
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/eds/analyze')).toBe(false)
 })
 
 it('opens a saved chart with its own settings', async () => {

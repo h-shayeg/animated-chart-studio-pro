@@ -10,6 +10,7 @@ import type {
   RamanIdentifyResult,
   UvVisTransition,
   UvVisYKind,
+  EdsUnit,
   XpsAxis,
   XpsBackground,
   XpsCharge,
@@ -28,6 +29,14 @@ import {
   type PlChoices,
   type PlFieldId,
 } from '../chart/plOptions'
+import type { EdsOutcome } from '../chart/eds'
+import type { EdsColumns } from '../chart/edsData'
+import {
+  EDS_INITIAL_CHOICES,
+  EDS_INITIAL_VALUES,
+  type EdsChoices,
+  type EdsFieldId,
+} from '../chart/edsOptions'
 import type { XpsOutcome } from '../chart/xps'
 import type { XpsColumns } from '../chart/xpsData'
 import {
@@ -476,4 +485,59 @@ export function restoreXpsResult(saved: Json | null): XpsSavedResult | null {
     return null
   }
   return { outcome: outcome as unknown as XpsOutcome, identification: null }
+}
+
+// Energy-dispersive X-ray spectroscopy.
+
+export interface EdsState {
+  columns: EdsColumns | null
+  choices: EdsChoices
+  values: Record<EdsFieldId, string>
+}
+
+// EDS names its elements in the analysis itself, so it has nothing to identify afterwards.
+export interface EdsSavedResult {
+  outcome: EdsOutcome
+  identification: null
+}
+
+const EDS_COLUMN_KEYS = ['energy', 'intensity'] as const
+const EDS_UNITS: readonly EdsUnit[] = ['kev', 'ev']
+const EDS_CALIBRATIONS: readonly EdsChoices['calibration'][] = ['auto', 'keep']
+
+export function edsSettings(state: EdsState, header: boolean): Json {
+  return { version: SETTINGS_VERSION, header, ...state }
+}
+
+export function restoreEdsSettings(saved: Json | null, dataset: Dataset | null): EdsState {
+  const choices = isRecord(saved?.choices) ? saved.choices : {}
+  return {
+    columns: dataset ? restoreColumns(saved?.columns, dataset, EDS_COLUMN_KEYS) : null,
+    choices: {
+      unit: restoreChoice(choices.unit, EDS_UNITS, EDS_INITIAL_CHOICES.unit),
+      calibration: restoreChoice(
+        choices.calibration,
+        EDS_CALIBRATIONS,
+        EDS_INITIAL_CHOICES.calibration,
+      ),
+    },
+    values: restoreValues(saved?.values, EDS_INITIAL_VALUES),
+  }
+}
+
+export function restoreEdsResult(saved: Json | null): EdsSavedResult | null {
+  const outcome = saved?.outcome
+  if (!isRecord(outcome) || !isRecord(outcome.result) || !isNumberArray(outcome.raw)) return null
+  const result = outcome.result
+  if (
+    !isNumberArray(result.energy) ||
+    !isNumberArray(result.counts) ||
+    !isNumberArray(result.background) ||
+    !isNumberArray(result.fit) ||
+    !Array.isArray(result.peaks) ||
+    !Array.isArray(result.elements)
+  ) {
+    return null
+  }
+  return { outcome: outcome as unknown as EdsOutcome, identification: null }
 }

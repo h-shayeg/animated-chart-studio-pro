@@ -23,7 +23,7 @@ const CATALOG: PlanCatalog = {
       code: 'pro',
       name_en: 'Professional',
       name_fa: 'حرفه‌ای',
-      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps', 'eds'],
+      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps', 'eds', 'xas'],
       prices: [],
       max_projects: null,
       max_storage_mb: 2048,
@@ -45,6 +45,11 @@ const CATALOG: PlanCatalog = {
       code: 'eds',
       name_en: 'Energy-dispersive spectroscopy (EDS)',
       name_fa: 'طیف‌سنجی پراکندگی انرژی (EDS)',
+    },
+    {
+      code: 'xas',
+      name_en: 'X-ray absorption spectroscopy (XAS)',
+      name_fa: 'طیف‌سنجی جذب پرتو ایکس (XAS)',
     },
   ],
   payments_open: false,
@@ -130,10 +135,10 @@ it('marks the tools that are not built yet as coming soon', async () => {
 
   const pro = await screen.findByRole('article', { name: 'Professional' })
 
-  expect(within(pro).getByText('Energy-dispersive spectroscopy (EDS)')).toHaveTextContent(
-    'Energy-dispersive spectroscopy (EDS)coming soon',
+  expect(within(pro).getByText('X-ray absorption spectroscopy (XAS)')).toHaveTextContent(
+    'X-ray absorption spectroscopy (XAS)coming soon',
   )
-  expect(within(pro).getByText('X-ray photoelectron spectroscopy (XPS)')).not.toHaveTextContent(
+  expect(within(pro).getByText('Energy-dispersive spectroscopy (EDS)')).not.toHaveTextContent(
     'coming soon',
   )
 })

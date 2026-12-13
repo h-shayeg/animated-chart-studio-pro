@@ -1,5 +1,5 @@
 // Each tool has its own colour. The classes are written out whole so Tailwind keeps them.
-export type Accent = 'indigo' | 'teal' | 'rose' | 'violet' | 'emerald' | 'sky'
+export type Accent = 'indigo' | 'teal' | 'rose' | 'violet' | 'emerald' | 'sky' | 'cyan'
 
 export const ACCENTS: Record<Accent, { primary: string; choice: string }> = {
   indigo: {
@@ -31,6 +31,12 @@ export const ACCENTS: Record<Accent, { primary: string; choice: string }> = {
       'rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-500 disabled:opacity-60',
     choice:
       'rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium transition aria-pressed:border-sky-600 aria-pressed:bg-sky-600 aria-pressed:text-white disabled:opacity-60 dark:border-slate-700',
+  },
+  cyan: {
+    primary:
+      'rounded-lg bg-cyan-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-cyan-600 disabled:opacity-60',
+    choice:
+      'rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium transition aria-pressed:border-cyan-700 aria-pressed:bg-cyan-700 aria-pressed:text-white disabled:opacity-60 dark:border-slate-700',
   },
   rose: {
     primary:

@@ -5,6 +5,7 @@ from chart_studio_api.api import (
     analysis,
     auth,
     datasets,
+    eds,
     ftir,
     health,
     payments,
@@ -46,6 +47,7 @@ def create_app() -> FastAPI:
     app.include_router(uvvis.router)
     app.include_router(pl.router)
     app.include_router(xps.router)
+    app.include_router(eds.router)
     return app
 
 

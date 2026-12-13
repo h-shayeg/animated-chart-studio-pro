@@ -998,3 +998,88 @@ class XpsResult(BaseModel):
     lorentzian_percent: float
     # Region: the core level it is of, as "Ti 2p"; none when no line of the library holds it.
     region: str | None
+
+
+# EDS ---------------------------------------------------------------------------------------------
+
+EdsUnit = Literal["kev", "ev"]
+EdsFamily = Literal["K", "L", "M"]
+
+
+class EdsRequest(BaseModel):
+    # Energies of the channels, in any order, in keV (or eV, see energy_unit), and their counts.
+    energy: list[float] = Field(min_length=50, max_length=100_000)
+    counts: list[float] = Field(min_length=50, max_length=100_000)
+    energy_unit: EdsUnit = "kev"
+    # The accelerating voltage of the beam, kV: it decides which lines are excited, and how much.
+    beam_energy: float = Field(default=15.0, ge=1, le=40)
+    # The detector's FWHM at Mn K-alpha (5.899 keV), eV.
+    resolution: float = Field(default=130.0, ge=40, le=300)
+    # The angle between the specimen surface and the detector, degrees.
+    takeoff_angle: float = Field(default=35.0, ge=5, le=90)
+    smoothing_window: int = Field(default=5, ge=0, le=101)
+    # In percent of the tallest peak.
+    min_prominence: float = Field(default=1.0, gt=0, le=100)
+    # How far (eV) a peak may lie from a line and still be it: calibration drift.
+    tolerance: float = Field(default=30.0, ge=0, le=200)
+    # The elements to quantify, by symbol, in place of those found in the spectrum.
+    elements: list[str] | None = Field(default=None, max_length=30)
+    # Correct the energy calibration (offset and gain) and the resolution from the spectrum's own
+    # strong lines before the analysis.
+    calibrate: bool = True
+
+
+class EdsElement(BaseModel):
+    symbol: str
+    # The family it is quantified with, its strongest line and that line's energy (keV).
+    family: EdsFamily
+    line: str
+    energy: float
+    # Net counts of the family, and their standard deviation from counting statistics.
+    counts: float
+    error: float
+    # Beam energy over the edge of the family, and the absorption correction f(chi), 0 to 1.
+    overvoltage: float
+    absorption: float
+    weight_percent: float
+    atomic_percent: float
+    # One standard deviation of the atomic percent, from counting statistics only.
+    atomic_error: float
+    # Net counts above three standard deviations of the background under the line.
+    detected: bool
+    # False when the element was asked for rather than found.
+    found: bool
+    # The element's fitted lines, all families, on top of the background.
+    curve: list[float]
+
+
+class EdsPeak(BaseModel):
+    energy: float
+    height: float
+    fwhm: float
+    # "Cu K-alpha1", "Escape of Cu K-alpha1", "Sum of Cu K-alpha1" (with Greek letters); none
+    # when no line explains it.
+    label: str | None
+    # An escape or sum peak of the detector, not an element.
+    artifact: bool
+
+
+class EdsResult(BaseModel):
+    # Energies in keV, rising, as analysed.
+    energy: list[float]
+    counts: list[float]
+    smoothed: list[float]
+    background: list[float]
+    # The background with every element's lines.
+    fit: list[float]
+    r_squared: float | None
+    peaks: list[EdsPeak]
+    elements: list[EdsElement]
+    beam_energy: float
+    # The resolution used (eV at Mn K-alpha): the one given, or the one the lines fit best.
+    resolution: float
+    takeoff_angle: float
+    # The calibration correction applied: true energy = offset (eV) / 1000 + gain x energy.
+    energy_offset: float
+    energy_gain: float
+    calibrated: bool

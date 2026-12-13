@@ -10,6 +10,8 @@ from pathlib import PurePath
 import pandas as pd
 
 from chart_studio_api.schemas import ColumnInfo, ColumnKind, DatasetTable
+from chart_studio_api.services.emsa import SUFFIXES as EMSA_SUFFIXES
+from chart_studio_api.services.emsa import EmsaError, read_emsa
 from chart_studio_api.services.numeric_block import find_numeric_block
 
 # Text files as instruments write them: columns of numbers, often under some lines of notes.
@@ -30,6 +32,12 @@ def read_table(filename: str, content: bytes, *, header: bool = True) -> pd.Data
     header_row = 0 if header else None
     if suffix == ".xlsx":
         table = _read_xlsx(content, header_row)
+    elif suffix in EMSA_SUFFIXES:
+        # The format names its own columns, whatever the header setting says.
+        try:
+            return read_emsa(_decode(content))
+        except EmsaError as exc:
+            raise DatasetError(str(exc)) from exc
     elif suffix == ".csv" or suffix in INSTRUMENT_SUFFIXES:
         text = _decode(content)
         _check_width(text)
@@ -46,8 +54,8 @@ def read_table(filename: str, content: bytes, *, header: bool = True) -> pd.Data
         table = _read_csv(text, header_row, None if suffix == ".csv" else _separator(text))
     else:
         raise DatasetError(
-            "Unsupported file type. Please upload a .csv, .xlsx, .txt, .tsv, .dat, .xy, .xye "
-            "or .asc file."
+            "Unsupported file type. Please upload a .csv, .xlsx, .txt, .tsv, .dat, .xy, .xye, "
+            ".asc, .msa or .emsa file."
         )
 
     if table.empty:
