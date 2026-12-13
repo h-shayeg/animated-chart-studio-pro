@@ -23,7 +23,7 @@ const CATALOG: PlanCatalog = {
       code: 'pro',
       name_en: 'Professional',
       name_fa: 'حرفه‌ای',
-      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps', 'eds', 'xas', 'nmr'],
+      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps', 'eds', 'xas', 'nmr', 'ms'],
       prices: [],
       max_projects: null,
       max_storage_mb: 2048,
@@ -56,6 +56,7 @@ const CATALOG: PlanCatalog = {
       name_en: 'Nuclear magnetic resonance (NMR)',
       name_fa: 'تشدید مغناطیسی هسته (NMR)',
     },
+    { code: 'ms', name_en: 'Mass spectrometry', name_fa: 'طیف جرمی' },
   ],
   payments_open: false,
   refund_days: 7,
@@ -140,10 +141,10 @@ it('marks the tools that are not built yet as coming soon', async () => {
 
   const pro = await screen.findByRole('article', { name: 'Professional' })
 
-  expect(within(pro).getByText('Nuclear magnetic resonance (NMR)')).toHaveTextContent(
-    'Nuclear magnetic resonance (NMR)coming soon',
+  expect(within(pro).getByText('Mass spectrometry')).toHaveTextContent(
+    'Mass spectrometrycoming soon',
   )
-  expect(within(pro).getByText('X-ray absorption spectroscopy (XAS)')).not.toHaveTextContent(
+  expect(within(pro).getByText('Nuclear magnetic resonance (NMR)')).not.toHaveTextContent(
     'coming soon',
   )
 })

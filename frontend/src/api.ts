@@ -812,3 +812,92 @@ export function analyzeXas(
 ): Promise<XasResult> {
   return postJson<XasResult>('/api/v1/xas/analyze', { energy, mu, ...options })
 }
+
+// Nuclear magnetic resonance --------------------------------------------------------------------
+
+export type NmrNucleus = '1h' | '13c' | '19f' | '31p'
+export type NmrUnit = 'ppm' | 'hz'
+export type NmrSolvent =
+  'none' | 'cdcl3' | 'acetone-d6' | 'dmso-d6' | 'c6d6' | 'cd3cn' | 'cd3od' | 'd2o' | 'cd2cl2'
+// "standard" is the compound at 0 ppm: TMS, CFCl3 or H3PO4.
+export type NmrReference = 'solvent' | 'standard' | 'none'
+export type NmrBaseline = 'auto' | 'none'
+export type NmrSignalKind = 'sample' | 'solvent' | 'water' | 'standard' | 'satellite'
+
+export interface NmrOptions {
+  nucleus: NmrNucleus
+  shift_unit: NmrUnit
+  // MHz, of the observed nucleus.
+  frequency: number
+  solvent: NmrSolvent
+  reference: NmrReference
+  baseline: NmrBaseline
+  // Hz.
+  max_coupling: number
+  // % of the largest signal.
+  min_integral: number
+  // ppm; null takes the smallest signal as 1, 2 or 3 nuclei.
+  integral_reference: number | null
+  reference_count: number
+  // mM of the internal standard whose signal is the integral reference.
+  standard_concentration: number | null
+}
+
+export interface NmrLine {
+  shift: number
+  height: number
+  // Hz.
+  width: number
+  signal: number | null
+}
+
+export interface NmrSignal {
+  shift: number
+  start: number
+  end: number
+  low: number
+  high: number
+  multiplicity: string
+  // Hz, largest first.
+  couplings: number[]
+  lines: number
+  integral: number
+  count: number | null
+  rounded: number | null
+  // mM of these nuclei.
+  concentration: number | null
+  kind: NmrSignalKind
+}
+
+export interface NmrResult {
+  // ppm, rising.
+  shift: number[]
+  intensity: number[]
+  baseline: number[]
+  nucleus: NmrNucleus
+  frequency: number
+  solvent: NmrSolvent
+  reference: NmrReference
+  reference_expected: number | null
+  reference_found: boolean
+  offset: number
+  noise: number
+  lines: NmrLine[]
+  // Highest shift first.
+  signals: NmrSignal[]
+  integral_reference: number | null
+  reference_count: number
+  auto_count: number | null
+  standard_concentration: number | null
+  max_coupling: number
+  min_integral: number
+  data_line: string
+}
+
+export function analyzeNmr(
+  shift: number[],
+  intensity: number[],
+  options: NmrOptions,
+): Promise<NmrResult> {
+  return postJson<NmrResult>('/api/v1/nmr/analyze', { shift, intensity, ...options })
+}

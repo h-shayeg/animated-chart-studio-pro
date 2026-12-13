@@ -77,7 +77,7 @@ export interface SpectrumTool<
   I,
 > {
   // The ribbon tab and the tool of saved work; also in file names: si-xrd-peaks.csv.
-  id: 'xrd' | 'raman' | 'ftir' | 'uvvis' | 'pl' | 'xps' | 'eds' | 'xas'
+  id: 'xrd' | 'raman' | 'ftir' | 'uvvis' | 'pl' | 'xps' | 'eds' | 'xas' | 'nmr'
   // In the default name of saved work: "si (XRD)".
   label: string
   accent: Accent
@@ -90,6 +90,8 @@ export interface SpectrumTool<
   // The choices that suit a newly read file, such as the kind of its intensity; the choices as
   // they are when this is left out.
   guessChoices?: (dataset: Dataset, columns: C, choices: Ch) => Ch
+  // Likewise for typed settings, such as a frequency the file gives; left out, they stay.
+  guessValues?: (dataset: Dataset, columns: C, values: Record<F, string>) => Record<F, string>
   checkData: (dataset: Dataset, columns: C) => string[]
   restoreSettings: (saved: Json | null, dataset: Dataset | null) => SpectrumState<C, Ch, F>
   settings: (state: SpectrumState<C, Ch, F>, header: boolean) => Json
@@ -241,9 +243,11 @@ export function SpectrumWorkspace<
       const fitting =
         guessed && tool.guessChoices ? tool.guessChoices(parsed, guessed, choices) : choices
       setChoices(fitting)
+      const typed = guessed && tool.guessValues ? tool.guessValues(parsed, guessed, values) : values
+      setValues(typed)
       // Data that passes the checks is analysed at once.
       if (guessed && tool.checkData(parsed, guessed).length === 0) {
-        await analyze(parsed, guessed, { values, choices: fitting })
+        await analyze(parsed, guessed, { values: typed, choices: fitting })
       }
     } catch (caught) {
       setDataset(null)

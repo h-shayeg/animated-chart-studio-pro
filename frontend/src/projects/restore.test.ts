@@ -7,6 +7,7 @@ import { PL_INITIAL_CHOICES, PL_INITIAL_VALUES } from '../chart/plOptions'
 import { XPS_INITIAL_CHOICES, XPS_INITIAL_VALUES } from '../chart/xpsOptions'
 import { EDS_INITIAL_CHOICES, EDS_INITIAL_VALUES } from '../chart/edsOptions'
 import { XAS_INITIAL_CHOICES, XAS_INITIAL_VALUES } from '../chart/xasOptions'
+import { NMR_INITIAL_CHOICES, NMR_INITIAL_VALUES } from '../chart/nmrOptions'
 import { RAMAN_INITIAL_CHOICES, RAMAN_INITIAL_VALUES } from '../chart/ramanOptions'
 import { defaultConfig } from '../chart/types'
 import { INITIAL_VALUES } from '../chart/xrdOptions'
@@ -33,6 +34,9 @@ import {
   restoreXasResult,
   restoreXasSettings,
   xasSettings,
+  nmrSettings,
+  restoreNmrResult,
+  restoreNmrSettings,
   restoreRamanResult,
   restoreRamanSettings,
   restoreValues,
@@ -496,6 +500,64 @@ describe('XAS', () => {
       { ...outcome.result, edges: 3 },
     ]) {
       expect(restoreXasResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
+    }
+  })
+})
+
+describe('NMR', () => {
+  const outcome = {
+    result: {
+      shift: [0, 5, 10],
+      intensity: [0, 1, 0],
+      baseline: [0, 0, 0],
+      frequency: 400.13,
+      signals: [],
+      lines: [],
+      data_line: '¹H NMR (400 MHz) δ no signals.',
+    },
+    raw: [0, 1, 0],
+  }
+
+  it('saves and restores the columns, the choices and the typed values', () => {
+    const state = {
+      columns: { shift: 'two_theta', intensity: 'intensity' },
+      choices: {
+        nucleus: '13c' as const,
+        unit: 'hz' as const,
+        solvent: 'dmso-d6' as const,
+        reference: 'standard' as const,
+        baseline: 'none' as const,
+      },
+      values: { ...NMR_INITIAL_VALUES, frequency: '100.6', integralReference: '39.5' },
+    }
+
+    expect(restoreNmrSettings(nmrSettings(state, true), dataset)).toEqual(state)
+  })
+
+  it('opens an old or damaged save with the defaults', () => {
+    expect(
+      restoreNmrSettings(
+        { choices: { nucleus: '15n', unit: 'kHz', solvent: 'thf', reference: 'x', baseline: 2 } },
+        dataset,
+      ),
+    ).toEqual({ columns: null, choices: NMR_INITIAL_CHOICES, values: NMR_INITIAL_VALUES })
+  })
+
+  it('restores a saved result, which never has a second identification', () => {
+    expect(restoreNmrResult({ outcome, identification: null })).toEqual({
+      outcome,
+      identification: null,
+    })
+  })
+
+  it('ignores a result that is not one', () => {
+    expect(restoreNmrResult(null)).toBeNull()
+    for (const broken of [
+      { ...outcome.result, data_line: 3 },
+      { ...outcome.result, shift: undefined },
+      { ...outcome.result, signals: 'none' },
+    ]) {
+      expect(restoreNmrResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
     }
   })
 })

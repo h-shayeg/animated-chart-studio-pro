@@ -13,7 +13,8 @@ the material, infrared (FTIR) spectra down to their functional groups, UV-Vis sp
 their band gap and concentration, photoluminescence (PL) spectra down to their emission
 bands, X-ray photoelectron spectra (XPS) down to the elements, their atomic percent and the
 chemical states of each component, EDS spectra down to their elements and semi-quantitative
-composition, and XAS spectra down to their edge, white line and EXAFS.
+composition, XAS spectra down to their edge, white line and EXAFS, and NMR spectra down to their
+multiplets, couplings, proton ratios and the line a journal prints.
 The interface is in English and Persian (right to left), with a light and a dark theme.
 
 Version 2 is becoming a subscription site: the animated charts and the XRD analysis stay free,
@@ -45,8 +46,10 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 **Data**
 
 - Reads CSV and Excel files, the text files instruments write (`.xy`, `.xye`, `.dat`, `.asc`,
-  `.txt`, `.tsv`), and EMSA spectra (`.msa`, `.emsa`) as EDS software exports them. Notes above
-  the numbers are skipped; tabs, spaces, semicolons and decimal commas are understood.
+  `.txt`, `.tsv`), EMSA spectra (`.msa`, `.emsa`) as EDS software exports them, JCAMP-DX files
+  (`.jdx`, `.dx`, `.jcamp`), plain or compressed, as NMR and IR software exchanges them, and the
+  text TopSpin's `totxt` writes. Notes above the numbers are skipped; tabs, spaces, semicolons and
+  decimal commas are understood.
 - Shows the data as a table, with the type of each column and its missing values.
 - A statistical summary of every file: mean, standard deviation, quartiles and the most frequent
   values of each column, and a correlation table of the number columns.
@@ -167,6 +170,22 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 - Four views (μ(E) with its lines and background, normalized, χ(k), |χ(R)|), each as CSV and as a
   picture.
 
+**Nuclear magnetic resonance (NMR) analysis**
+
+- ¹H, ¹³C, ¹⁹F and ³¹P spectra as the instrument's software processed them, in ppm or Hz; a
+  JCAMP-DX file gives its spectrometer frequency itself.
+- The baseline is taken away, and the axis is referenced to the residual signal of the solvent
+  (eight deuterated solvents, Fulmer 2010) or to the standard at 0 ppm.
+- Lines become signals, and each multiplet is read by peeling its couplings off (Hoye 1994): s, d,
+  t, q, quint, sext, sept and combinations such as dd, dt, td and ddd, with J in Hz; what is not
+  first order is m.
+- Integrals as proton ratios, counted against a typed signal or the smallest one; with an internal
+  standard's concentration, the concentration of each signal's nuclei, as liquid products are
+  measured. The solvent, water, the standard and ¹³C satellites are marked and left out
+  ([ADR 0015](docs/adr/0015-nmr-multiplets-and-integrals.md)).
+- The data line as journals print it, ready to copy; the signals and the spectrum as CSV, and the
+  chart with its integral curves as a picture.
+
 **Accounts**
 
 - Sign up and sign in with an email address and a password, sign out, and an account page for
@@ -176,7 +195,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 
 **Plans**
 
-- Charts and XRD are free for everyone. Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS and every analysis tool to come need the
+- Charts and XRD are free for everyone. Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR and every analysis tool to come need the
   professional plan; its tab shows a lock and an offer to sign up or see the plans.
 - A pricing page (`/pricing`) lists the plans, what each includes and their prices.
 - Buying by card-to-card transfer: each purchase gets a unique amount (the price plus a few
@@ -211,7 +230,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 **Interface**
 
 - English and Persian, light and dark.
-- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS and XAS are built; the
+- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS and NMR are built; the
   others are on the [roadmap](#roadmap).
 
 ## Screenshots
@@ -236,9 +255,9 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 | --- | --- |
 | ![The XPS tab: a C 1s region fitted with four components and their possible chemical states](docs/images/xps.png) | ![The EDS tab: a CuO-ZnO-Al2O3 catalyst with its composition and each element's lines](docs/images/eds.png) |
 
-| XAS analysis |
-| --- |
-| ![The XAS tab: a Cu K edge with its E0, white line and the Fourier transform of its EXAFS](docs/images/xas.png) |
+| XAS analysis | NMR analysis |
+| --- | --- |
+| ![The XAS tab: a Cu K edge with its E0, white line and the Fourier transform of its EXAFS](docs/images/xas.png) | ![The NMR tab: a cinnamate in CDCl3 with its multiplets, integrals and data line](docs/images/nmr.png) |
 
 ## Quick start
 
@@ -456,6 +475,26 @@ XAS needs the professional plan too; give your account the plan as for Raman.
 The sample gives E0 = 8978.9 eV (Cu K, 8978.9 eV), an edge step of 0.98 and |χ(R)| peaks at 2.21,
 3.27 and 4.02 Å: the three shells less the phase shift built in (2.20, 3.26 and 4.07 Å).
 
+### NMR analysis
+
+NMR needs the professional plan too; give your account the plan as for Raman.
+
+1. Open the **NMR** tab and press **Import data**. `samples/nmr-methoxycinnamate-synthetic.jdx`
+   is a ¹H spectrum of ethyl (E)-4-methoxycinnamate in CDCl3 at 400.13 MHz, as a compressed
+   JCAMP-DX file whose axis is 0.025 ppm off.
+2. The analysis runs at once, with the frequency from the file. Choose the **Solvent** (CDCl₃)
+   and press **Analyze**: the axis is referenced to CHCl3 at 7.26 ppm.
+3. The **Spectrum** card says how the axis was referenced and what the integrals are counted
+   against; the **Data line** card gives the signals as a journal prints them, with **Copy**. The
+   table lists every signal with its multiplicity, J, integral and number of nuclei; the solvent,
+   water, TMS and ¹³C satellites are marked and left out.
+4. Type a **Reference signal** and its nuclei to count against it. For liquid products measured
+   against an internal standard (DMSO, phenol), type the standard's signal, its nuclei and its
+   concentration: each signal gets the mM of its nuclei, to divide by their number.
+
+The sample gives 7.64 (d, J = 16.0 Hz, 1H), 7.47 (d, J = 8.7 Hz, 2H), 6.90 (d, J = 8.7 Hz, 2H),
+6.31 (d, J = 16.0 Hz, 1H), 4.25 (q, J = 7.1 Hz, 2H), 3.83 (s, 3H) and 1.33 (t, J = 7.1 Hz, 3H).
+
 ## Saving work
 
 Saving needs an account.
@@ -542,8 +581,11 @@ on a server, its domain, updates and backups are in [docs/deployment.md](docs/de
 | `.xlsx` | The first sheet, with a header row. |
 | `.xy`, `.xye`, `.dat`, `.asc`, `.txt`, `.tsv` | Columns of numbers, with or without notes above them and with or without a row of column names. A text table with words in it is read as a table. |
 | `.msa`, `.emsa` | An EMSA/MAS spectrum (ISO 22029), as EDS software exports it: the energy (with its unit) and the counts, from x, y pairs or from counts spaced by `XPERCHAN` from `OFFSET`. |
+| `.jdx`, `.dx`, `.jcamp` | A JCAMP-DX spectrum (IUPAC), plain or compressed (SQZ, DIF, DUP): `##XYDATA`, `##XYPOINTS`, `##PEAK TABLE`, or the first page of an NMR `##NTUPLES` block as TopSpin writes it. NMR shifts in Hz become ppm with the file's frequency, which the column name keeps: `Chemical shift (ppm, 400.13 MHz)`. |
+| `.txt` from TopSpin | The text `totxt` writes: intensities under notes that give the ends of the ppm axis (`# LEFT = 12.48 ppm. RIGHT = -3.52 ppm.`). |
 
-Limits: 10 MB per file and 50 000 rows; a text or CSV file can have up to 2 000 columns. The
+Limits: 10 MB per file and 131 072 rows (NMR spectra are often 64k points); a text or CSV file
+can have up to 2 000 columns. The
 header row can be switched off after loading. Vendor formats that are not plain columns of
 numbers (`.xrdml`, `.raw`, `.brml`) are not read yet.
 
@@ -583,6 +625,7 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | `POST /api/v1/xps/analyze` | Charge corrects an XPS spectrum; a survey gives the elements and their atomic percent, a region its components and their possible chemical states. |
 | `POST /api/v1/eds/analyze` | Corrects the calibration of an EDS spectrum, finds its elements and gives their semi-quantitative weight and atomic percent. |
 | `POST /api/v1/xas/analyze` | Normalizes an XAS spectrum, finds E0, its edge and white line, and gives the EXAFS χ(k) and its Fourier transform. |
+| `POST /api/v1/nmr/analyze` | References an NMR spectrum, finds its signals with their multiplets, couplings and integrals, marks the solvent's signals, and writes the data line. |
 
 For example:
 
@@ -599,7 +642,7 @@ The backend reads these environment variables (or a `.env` file in `backend/`):
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `CHART_STUDIO_MAX_UPLOAD_BYTES` | `10485760` | Largest file that is accepted, in bytes. |
-| `CHART_STUDIO_MAX_ROWS` | `50000` | Largest table that is accepted, in rows. |
+| `CHART_STUDIO_MAX_ROWS` | `131072` | Largest table that is accepted, in rows. |
 | `CHART_STUDIO_DEBUG` | `false` | FastAPI debug mode. |
 | `CHART_STUDIO_DATABASE_URL` | `sqlite:///./chart_studio.sqlite3` | The database, as a SQLAlchemy URL. Docker Compose sets it to its PostgreSQL service. |
 | `CHART_STUDIO_PUBLIC_URL` | `http://localhost:5173` | The address of the site, for links in emails. Docker Compose sets `http://localhost:8080`. |
@@ -624,9 +667,9 @@ in `frontend/nginx.conf` together with `CHART_STUDIO_MAX_UPLOAD_BYTES`.
 ## Project structure
 
 ~~~text
-backend/    FastAPI service: file reading, summaries, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS and XAS analysis, accounts, plans,
+backend/    FastAPI service: file reading, summaries, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS and NMR analysis, accounts, plans,
             payments, saved work and the file store, the database
-frontend/   React app: chart studio, summary panel, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS and XAS workspaces, account, plans and
+frontend/   React app: chart studio, summary panel, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS and NMR workspaces, account, plans and
             project pages; served by nginx in Docker
 deploy/     The site on its server: the production stack, Caddy, and the scripts that set up the
             server, deploy, back up and restore
@@ -674,8 +717,8 @@ Version 2 comes in two milestones, described step by step in [docs/roadmap.md](d
 1. **The subscription platform:** accounts, plans and access, payments, saved work, admin pages
    and the launch as version 2.0.0, with charts and XRD free and Raman paid.
 2. **The paid analysis tools**, one at a time: FTIR (in 2.1.0), UV-Vis (in 2.2.0),
-   photoluminescence (in 2.3.0), XPS (in 2.4.0), EDS (in 2.5.0), XAS (in 2.6.0), then NMR, mass
-   spectra, TGA and DSC, and TPD and TPR.
+   photoluminescence (in 2.3.0), XPS (in 2.4.0), EDS (in 2.5.0), XAS (in 2.6.0), NMR (in 2.7.0),
+   then mass spectra, TGA and DSC, and TPD and TPR.
 
 Security problems are reported to the owner directly, see [SECURITY.md](SECURITY.md).
 

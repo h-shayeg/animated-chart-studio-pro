@@ -1,5 +1,5 @@
 // The files the backend can read: tables, and the text files that instruments write (EDS
-// spectra as EMSA files among them).
+// spectra as EMSA files, and spectra exchanged as JCAMP-DX, among them).
 export const TABLE_EXTENSIONS = ['.csv', '.xlsx']
 export const INSTRUMENT_EXTENSIONS = [
   '.txt',
@@ -10,6 +10,9 @@ export const INSTRUMENT_EXTENSIONS = [
   '.asc',
   '.msa',
   '.emsa',
+  '.jdx',
+  '.dx',
+  '.jcamp',
 ]
 
 // For the accept attribute of a file input.

@@ -50,7 +50,7 @@ backend/src/chart_studio_api/
   api/          HTTP only: read the request, call a service, shape the answer
     deps.py     what endpoints ask for: the database session, the settings, the signed-in user
   services/     the work: reading files, statistics, the shared spectrum steps (spectrum.py),
-                XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS and XAS analysis, accounts,
+                XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS and NMR analysis, accounts,
                 passwords, emails, rate limits, plans, payments, saved work (workspace.py) and
                 the file store (storage.py)
   data/         the XRD and Raman reference libraries and the FTIR group table (JSON)

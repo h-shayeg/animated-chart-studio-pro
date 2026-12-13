@@ -58,7 +58,7 @@ it('opens an analysis whose file was deleted without a file', async () => {
 })
 
 it('refuses an analysis of a tool this page does not have', async () => {
-  stubApi({ 'GET /api/v1/analyses/a1': () => jsonResponse({ ...ANALYSIS, tool: 'nmr' }) })
+  stubApi({ 'GET /api/v1/analyses/a1': () => jsonResponse({ ...ANALYSIS, tool: 'ms' }) })
 
   await expect(openAnalysis('a1')).rejects.toBeInstanceOf(OpenError)
 })

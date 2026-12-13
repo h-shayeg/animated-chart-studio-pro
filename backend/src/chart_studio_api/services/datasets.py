@@ -12,7 +12,10 @@ import pandas as pd
 from chart_studio_api.schemas import ColumnInfo, ColumnKind, DatasetTable
 from chart_studio_api.services.emsa import SUFFIXES as EMSA_SUFFIXES
 from chart_studio_api.services.emsa import EmsaError, read_emsa
+from chart_studio_api.services.jcamp import SUFFIXES as JCAMP_SUFFIXES
+from chart_studio_api.services.jcamp import JcampError, read_jcamp
 from chart_studio_api.services.numeric_block import find_numeric_block
+from chart_studio_api.services.topspin import read_topspin_text
 
 # Text files as instruments write them: columns of numbers, often under some lines of notes.
 INSTRUMENT_SUFFIXES = (".txt", ".tsv", ".dat", ".xy", ".xye", ".asc")
@@ -38,8 +41,17 @@ def read_table(filename: str, content: bytes, *, header: bool = True) -> pd.Data
             return read_emsa(_decode(content))
         except EmsaError as exc:
             raise DatasetError(str(exc)) from exc
+    elif suffix in JCAMP_SUFFIXES:
+        try:
+            return read_jcamp(_decode(content))
+        except JcampError as exc:
+            raise DatasetError(str(exc)) from exc
     elif suffix == ".csv" or suffix in INSTRUMENT_SUFFIXES:
         text = _decode(content)
+        # TopSpin's totxt text: intensities under notes that give the ends of the ppm axis.
+        topspin = read_topspin_text(text)
+        if topspin is not None:
+            return topspin
         _check_width(text)
         block = find_numeric_block(
             text, header=header, min_notes=CSV_MIN_NOTES if suffix == ".csv" else 0
@@ -55,7 +67,7 @@ def read_table(filename: str, content: bytes, *, header: bool = True) -> pd.Data
     else:
         raise DatasetError(
             "Unsupported file type. Please upload a .csv, .xlsx, .txt, .tsv, .dat, .xy, .xye, "
-            ".asc, .msa or .emsa file."
+            ".asc, .msa, .emsa, .jdx, .dx or .jcamp file."
         )
 
     if table.empty:
