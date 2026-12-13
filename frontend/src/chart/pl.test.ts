@@ -105,7 +105,8 @@ describe('buildPlOption', () => {
   it('shows the same on the energy axis', () => {
     const option = buildPlOption({ result, raw: [111, 61, 41] }, 'energy', labels)
     const [emission, , , fit, marks] = series(option)
-    const area = (emission?.markArea as { data: { xAxis: number }[][] }).data[0]
+    const shaded = emission?.markArea as { data: { xAxis: number }[][] } | undefined
+    const area = shaded?.data[0]
 
     expect(option.xAxis).toMatchObject({ name: 'Energy' })
     expect(option.yAxis).toMatchObject({ name: 'Per eV' })

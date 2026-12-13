@@ -1,6 +1,12 @@
-FROM python:3.14-slim AS builder
+# The base images come from Docker Hub, or from a mirror of it where Docker Hub is blocked:
+# docker compose passes REGISTRY from DOCKER_REGISTRY in .env (docker.arvancloud.ir, say).
+ARG REGISTRY=docker.io
 
-COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /usr/local/bin/uv
+FROM ${REGISTRY}/python:3.14-slim AS builder
+
+# uv comes from PyPI rather than from its image on ghcr.io, so the build needs no other
+# registry.
+RUN pip install --no-cache-dir --root-user-action=ignore uv==0.13.7
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -19,7 +25,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable
 
 
-FROM python:3.14-slim AS runtime
+FROM ${REGISTRY}/python:3.14-slim AS runtime
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \

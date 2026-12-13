@@ -538,3 +538,118 @@ export function analyzePl(
 ): Promise<PlResult> {
   return postJson<PlResult>('/api/v1/pl/analyze', { wavelength, intensity, ...options })
 }
+
+// X-ray photoelectron spectroscopy ------------------------------------------------------------
+
+export type XpsMode = 'survey' | 'region'
+export type XpsSource = 'al' | 'mg'
+export type XpsAxis = 'binding' | 'kinetic'
+export type XpsCharge = 'auto' | 'manual' | 'none'
+export type XpsBackground = 'shirley' | 'linear' | 'none'
+
+export interface XpsOptions {
+  energy_axis: XpsAxis
+  source: XpsSource
+  mode: XpsMode
+  // "auto" moves the C 1s peak found to 284.8 eV; "manual" moves c1s_measured there.
+  charge_reference: XpsCharge
+  c1s_measured: number | null
+  smoothing_window: number
+  background: XpsBackground
+  min_prominence: number
+  // Survey: how far (eV) outside a line's usual range a peak may lie.
+  tolerance: number
+  // Survey: the elements to quantify instead of those found.
+  elements: string[] | null
+  // Survey: the power of the kinetic energy in each sensitivity; 0 keeps Scofield's factors.
+  ke_exponent: number
+  // Region: the Lorentzian share (%) of the GL product shape.
+  lorentzian_percent: number
+  // Region: where the components start (eV); null finds them.
+  positions: number[] | null
+  state_tolerance: number
+}
+
+export interface XpsLineMatch {
+  line: string
+  main: string
+  be: number
+  observed: number | null
+}
+
+export interface XpsElement {
+  symbol: string
+  line: string
+  main: string
+  rsf: number
+  sensitivity: number
+  window: number[]
+  area: number
+  atomic_percent: number
+  // [binding energy, intensity] pairs under the window.
+  background: number[][]
+  lines: XpsLineMatch[]
+  // False when asked for rather than found.
+  found: boolean
+  overlaps: string[]
+}
+
+export interface XpsPeak {
+  position: number
+  height: number
+  fwhm: number
+  label: string | null
+}
+
+export interface XpsState {
+  element: string
+  line: string
+  label: string
+  kind: 'element' | 'compound' | 'group'
+  be: number
+  low: number
+  high: number
+  delta: number
+}
+
+export interface XpsComponent {
+  center: number
+  height: number
+  fwhm: number
+  area: number
+  area_percent: number
+  states: XpsState[]
+}
+
+export interface XpsResult {
+  mode: XpsMode
+  source: XpsSource
+  photon_energy: number
+  // Binding energies after the charge correction, rising, and the counts.
+  energy: number[]
+  intensity: number[]
+  smoothed: number[]
+  background: number[]
+  charge_reference: XpsCharge
+  c1s_position: number | null
+  shift: number
+  peaks: XpsPeak[]
+  elements: XpsElement[]
+  ke_exponent: number
+  // Region: the envelope and each component on top of the background.
+  fit: number[]
+  components: number[][]
+  bands: XpsComponent[]
+  r_squared: number | null
+  lorentzian_percent: number
+  // Region: the core level, as "Ti 2p".
+  region: string | null
+}
+
+export function analyzeXps(
+  energy: number[],
+  intensity: number[],
+  options: XpsOptions,
+): Promise<XpsResult> {
+  return postJson<XpsResult>('/api/v1/xps/analyze', { energy, intensity, ...options })
+}

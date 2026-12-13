@@ -10,8 +10,9 @@ A studio for animated, interactive charts, with analysis tools for materials-cha
 data. Load a table or the file an instrument wrote, turn it into an animated chart, read its
 statistics, and analyse X-ray diffraction (XRD) patterns and Raman spectra down to the name of
 the material, infrared (FTIR) spectra down to their functional groups, UV-Vis spectra down to
-their band gap and concentration, and photoluminescence (PL) spectra down to their emission
-bands.
+their band gap and concentration, photoluminescence (PL) spectra down to their emission
+bands, and X-ray photoelectron spectra (XPS) down to the elements, their atomic percent and the
+chemical states of each component.
 The interface is in English and Persian (right to left), with a light and a dark theme.
 
 Version 2 is becoming a subscription site: the animated charts and the XRD analysis stay free,
@@ -121,6 +122,22 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 - Three views (as measured, the bands in nm, the bands in eV), the bands as CSV, and the chart
   as a picture.
 
+**X-ray photoelectron spectroscopy (XPS) analysis**
+
+- Surveys and narrow regions, on the binding- or kinetic-energy axis, from Al Kα or Mg Kα.
+- Charge correction: the C 1s peak of adventitious carbon is found and moved to 284.8 eV, or the
+  measured C 1s is typed in.
+- Survey: the peaks are matched to the core levels of 82 elements; an element is taken when the
+  lines it should show are found. Each is quantified on its usual line, its area above a Shirley
+  background divided by Scofield's cross section and a kinetic-energy correction, into atomic
+  percent. Auger peaks of C, N, O, F and Na are named; overlapping windows are pointed out.
+- Region: a Shirley (or linear) background, Gaussian–Lorentzian product components (GL(30) by
+  default) found at the peaks and the shoulders, or started where typed; each component with its
+  position, width, area share and the nearest chemical states of a library built from the NIST
+  XPS Database, with the carbon and oxygen groups.
+- Sensitivity factors and binding energies cite their sources ([ADR 0012](docs/adr/0012-xps-library-and-quantification.md)).
+- The elements or the components as CSV, and the chart as a picture.
+
 **Accounts**
 
 - Sign up and sign in with an email address and a password, sign out, and an account page for
@@ -130,7 +147,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 
 **Plans**
 
-- Charts and XRD are free for everyone. Raman, FTIR, UV-Vis, PL and every analysis tool to come need the
+- Charts and XRD are free for everyone. Raman, FTIR, UV-Vis, PL, XPS and every analysis tool to come need the
   professional plan; its tab shows a lock and an offer to sign up or see the plans.
 - A pricing page (`/pricing`) lists the plans, what each includes and their prices.
 - Buying by card-to-card transfer: each purchase gets a unique amount (the price plus a few
@@ -165,7 +182,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 **Interface**
 
 - English and Persian, light and dark.
-- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman, FTIR, UV-Vis and PL are built; the
+- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman, FTIR, UV-Vis, PL and XPS are built; the
   others are on the [roadmap](#roadmap).
 
 ## Screenshots
@@ -186,6 +203,10 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 | --- | --- |
 | ![The UV-Vis tab: the band gap of a powder from its Tauc plot](docs/images/uvvis.png) | ![The PL tab: two emission bands fitted on the energy axis, and the second order of the excitation named](docs/images/pl.png) |
 
+| XPS analysis |
+| --- |
+| ![The XPS tab: a C 1s region fitted with four components and their possible chemical states](docs/images/xps.png) |
+
 ## Quick start
 
 ### With Docker
@@ -195,6 +216,23 @@ One command builds and starts the whole app, with its PostgreSQL database:
 ~~~bash
 docker compose up --build
 ~~~
+
+**Where Docker Hub is blocked (as in Iran)**, take the images from a mirror of it. Copy
+`.env.example` to `.env` and set the mirror there, then run the same command:
+
+~~~bash
+cp .env.example .env
+sed -i 's/^DOCKER_REGISTRY=.*/DOCKER_REGISTRY=docker.arvancloud.ir/' .env
+docker compose up --build
+~~~
+
+Every image (PostgreSQL, Python, Node and nginx) then comes from the mirror. If that one fails,
+try `mirror-docker.runflare.com`; `docker pull docker.arvancloud.ir/postgres:18-alpine` tells you
+whether a mirror answers. The other way is to name the mirror in Docker itself: in Docker Desktop,
+**Settings → Docker Engine**, add `"registry-mirrors": ["https://docker.arvancloud.ir"]` and
+press **Apply & restart**; on Linux the same line goes in `/etc/docker/daemon.json`. The server
+in production needs neither: its images are built and pulled outside Iran by GitHub Actions and
+sent to it.
 
 Then open http://localhost:8080. The backend brings the database up to date each time it
 starts, and the data is kept in the Docker volume `db-data` between runs. The API is also on http://localhost:8000, with interactive docs
@@ -331,6 +369,27 @@ PL needs the professional plan too; give your account the plan as for Raman.
 
 The sample gives 380.3 nm (3.260 eV, 120 meV wide) and 527.7 nm (2.349 eV, 508 meV wide).
 
+### XPS analysis
+
+XPS needs the professional plan too; give your account the plan as for Raman.
+
+1. Open the **XPS** tab and press **Import data**. `samples/xps-tio2-survey-synthetic.csv` is a
+   survey of TiO₂ with adventitious carbon and a little nitrogen (Ti 22, O 52, C 24, N 2 atomic
+   percent), charged by +2.3 eV.
+2. The analysis runs at once: a wide scan is read as a **Survey**, a narrow one as a **Region**.
+   The **Composition** card gives each element with its line, position and atomic percent, and
+   says how far the energies were moved to put C 1s at 284.8 eV.
+3. To quantify chosen elements only, type them in **Elements** (`Ti, O, C`). **Kinetic energy
+   power** sets the escape-depth correction (0 uses Scofield's factors as they are).
+4. Import `samples/xps-c1s-region-synthetic.csv`, a C 1s region with C–C, C–O, C=O and O–C=O.
+   The **Components** card lists each component with its width, area share and possible states.
+   Type **Component positions** (`284.8, 286.3, 287.8, 288.9`) to start the fit where you want.
+5. When a region has no C 1s, choose **Type C 1s** and enter the C 1s position measured in the
+   same session.
+
+The survey gives O 51.8, Ti 22.4, C 23.9 and N 2.0 atomic percent; the region gives components at
+284.77, 286.27, 287.85 and 288.89 eV with 63, 21, 9 and 7% of the area.
+
 ## Saving work
 
 Saving needs an account.
@@ -454,6 +513,7 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | `POST /api/v1/ftir/analyze` | Turns an infrared spectrum into absorbance, smooths it, removes its baseline, finds the bands and returns them with the functional groups that could explain each. |
 | `POST /api/v1/uvvis/analyze` | Turns a UV-Vis spectrum into absorbance or F(R), finds its peaks, reads the band gap from the Tauc plot and works out the concentration. |
 | `POST /api/v1/pl/analyze` | Fits the emission bands of a photoluminescence spectrum on the energy axis and names the excitation light. |
+| `POST /api/v1/xps/analyze` | Charge corrects an XPS spectrum; a survey gives the elements and their atomic percent, a region its components and their possible chemical states. |
 
 For example:
 
@@ -495,9 +555,9 @@ in `frontend/nginx.conf` together with `CHART_STUDIO_MAX_UPLOAD_BYTES`.
 ## Project structure
 
 ~~~text
-backend/    FastAPI service: file reading, summaries, XRD, Raman, FTIR, UV-Vis and PL analysis, accounts, plans,
+backend/    FastAPI service: file reading, summaries, XRD, Raman, FTIR, UV-Vis, PL and XPS analysis, accounts, plans,
             payments, saved work and the file store, the database
-frontend/   React app: chart studio, summary panel, XRD, Raman, FTIR, UV-Vis and PL workspaces, account, plans and
+frontend/   React app: chart studio, summary panel, XRD, Raman, FTIR, UV-Vis, PL and XPS workspaces, account, plans and
             project pages; served by nginx in Docker
 deploy/     The site on its server: the production stack, Caddy, and the scripts that set up the
             server, deploy, back up and restore

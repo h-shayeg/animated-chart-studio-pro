@@ -6,6 +6,30 @@ The changes of each release are written down here. The format follows
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-13
+
+X-ray photoelectron spectroscopy, and Docker images from a mirror.
+
+### Added
+
+- XPS analysis on its own tab, for the professional plan, for surveys and narrow regions, on the binding- or kinetic-energy axis, from Al Kα or Mg Kα.
+- Charge correction: the C 1s peak of adventitious carbon is found and moved to 284.8 eV, or the measured C 1s is typed in.
+- Survey: the elements are found from the lines each should show, and quantified into atomic percent from the area above a Shirley background, Scofield's cross sections and a kinetic-energy correction. Auger peaks of C, N, O, F and Na are named, overlapping windows are pointed out, and the elements to quantify can be typed.
+- Region: a Shirley or linear background and Gaussian-Lorentzian product components found at the peaks and shoulders, or started where typed, each with the nearest chemical states.
+- A line library of 82 elements (Scofield cross sections computed with xraylib, binding energies from the NIST XPS Database) and a library of 434 chemical states, with `scripts/build_xps_library.py` to build them.
+- `POST /api/v1/xps/analyze`.
+- XPS work is saved and opened again like the other tools.
+- Synthetic samples of a TiO2 survey and a C 1s region in `samples/`, and ADR 0012.
+- `docker compose` takes the registry from `DOCKER_REGISTRY` in `.env`, so the images can come from a mirror of Docker Hub (such as `docker.arvancloud.ir`) where Docker Hub is blocked; `.env.example` lists the mirrors.
+
+### Changed
+
+- The backend image installs uv from PyPI instead of copying it from its image on ghcr.io, so a build needs only one registry.
+
+### Fixed
+
+- A lint warning about optional chaining in a PL test.
+
 ## [2.3.0] - 2026-12-13
 
 Photoluminescence.
@@ -167,6 +191,7 @@ The first release: animated charts, statistics and XRD analysis.
 - `docker compose up --build` starts the whole app on http://localhost:8080.
 - Each release publishes two Docker images, `ghcr.io/h-shayeg/animated-chart-studio-backend` and `ghcr.io/h-shayeg/animated-chart-studio-frontend`.
 
+[2.4.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.4.0
 [2.3.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.3.0
 [2.2.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.2.0
 [2.1.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.1.0

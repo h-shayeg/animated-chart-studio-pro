@@ -10,6 +10,11 @@ import type {
   RamanIdentifyResult,
   UvVisTransition,
   UvVisYKind,
+  XpsAxis,
+  XpsBackground,
+  XpsCharge,
+  XpsMode,
+  XpsSource,
   XrdIdentifyResult,
 } from '../api'
 import type { FtirOutcome } from '../chart/ftir'
@@ -23,6 +28,14 @@ import {
   type PlChoices,
   type PlFieldId,
 } from '../chart/plOptions'
+import type { XpsOutcome } from '../chart/xps'
+import type { XpsColumns } from '../chart/xpsData'
+import {
+  XPS_INITIAL_CHOICES,
+  XPS_INITIAL_VALUES,
+  type XpsChoices,
+  type XpsFieldId,
+} from '../chart/xpsOptions'
 import type { UvVisOutcome } from '../chart/uvvis'
 import type { UvVisColumns } from '../chart/uvvisData'
 import {
@@ -399,4 +412,68 @@ export function restorePlResult(saved: Json | null): PlSavedResult | null {
     return null
   }
   return { outcome: outcome as unknown as PlOutcome, identification: null }
+}
+
+// X-ray photoelectron spectroscopy.
+
+export interface XpsState {
+  columns: XpsColumns | null
+  choices: XpsChoices
+  values: Record<XpsFieldId, string>
+}
+
+// XPS names its elements and states in the analysis itself, so it has nothing to identify
+// afterwards.
+export interface XpsSavedResult {
+  outcome: XpsOutcome
+  identification: null
+}
+
+const XPS_COLUMN_KEYS = ['energy', 'intensity'] as const
+const XPS_MODES: readonly XpsMode[] = ['survey', 'region']
+const XPS_SOURCES: readonly XpsSource[] = ['al', 'mg']
+const XPS_AXES: readonly XpsAxis[] = ['binding', 'kinetic']
+const XPS_CHARGES: readonly XpsCharge[] = ['auto', 'manual', 'none']
+const XPS_BACKGROUNDS: readonly XpsBackground[] = ['shirley', 'linear', 'none']
+
+export function xpsSettings(state: XpsState, header: boolean): Json {
+  return { version: SETTINGS_VERSION, header, ...state }
+}
+
+export function restoreXpsSettings(saved: Json | null, dataset: Dataset | null): XpsState {
+  const choices = isRecord(saved?.choices) ? saved.choices : {}
+  return {
+    columns: dataset ? restoreColumns(saved?.columns, dataset, XPS_COLUMN_KEYS) : null,
+    choices: {
+      mode: restoreChoice(choices.mode, XPS_MODES, XPS_INITIAL_CHOICES.mode),
+      source: restoreChoice(choices.source, XPS_SOURCES, XPS_INITIAL_CHOICES.source),
+      axis: restoreChoice(choices.axis, XPS_AXES, XPS_INITIAL_CHOICES.axis),
+      charge: restoreChoice(choices.charge, XPS_CHARGES, XPS_INITIAL_CHOICES.charge),
+      background: restoreChoice(
+        choices.background,
+        XPS_BACKGROUNDS,
+        XPS_INITIAL_CHOICES.background,
+      ),
+    },
+    values: restoreValues(saved?.values, XPS_INITIAL_VALUES),
+  }
+}
+
+export function restoreXpsResult(saved: Json | null): XpsSavedResult | null {
+  const outcome = saved?.outcome
+  if (!isRecord(outcome) || !isRecord(outcome.result) || !isNumberArray(outcome.raw)) return null
+  const result = outcome.result
+  if (
+    !XPS_MODES.includes(result.mode as XpsMode) ||
+    !isNumberArray(result.energy) ||
+    !isNumberArray(result.intensity) ||
+    !isNumberArray(result.background) ||
+    !Array.isArray(result.peaks) ||
+    !Array.isArray(result.elements) ||
+    !Array.isArray(result.bands) ||
+    !Array.isArray(result.components)
+  ) {
+    return null
+  }
+  return { outcome: outcome as unknown as XpsOutcome, identification: null }
 }

@@ -1,9 +1,9 @@
 import { apiError, sendJson, type ColumnInfo } from '../api'
 
 // The tools whose work can be saved; each is the code of its feature and the id of its tab.
-export type ToolCode = 'chart' | 'xrd' | 'raman' | 'ftir' | 'uvvis' | 'pl'
+export type ToolCode = 'chart' | 'xrd' | 'raman' | 'ftir' | 'uvvis' | 'pl' | 'xps'
 
-export const SAVABLE_TOOLS: ToolCode[] = ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl']
+export const SAVABLE_TOOLS: ToolCode[] = ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps']
 
 export function isSavableTool(value: string | null | undefined): value is ToolCode {
   return SAVABLE_TOOLS.includes(value as ToolCode)

@@ -23,7 +23,7 @@ const CATALOG: PlanCatalog = {
       code: 'pro',
       name_en: 'Professional',
       name_fa: 'حرفه‌ای',
-      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps'],
+      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps', 'eds'],
       prices: [],
       max_projects: null,
       max_storage_mb: 2048,
@@ -40,6 +40,11 @@ const CATALOG: PlanCatalog = {
       code: 'xps',
       name_en: 'X-ray photoelectron spectroscopy (XPS)',
       name_fa: 'طیف‌سنجی فوتوالکترون پرتو ایکس (XPS)',
+    },
+    {
+      code: 'eds',
+      name_en: 'Energy-dispersive spectroscopy (EDS)',
+      name_fa: 'طیف‌سنجی پراکندگی انرژی (EDS)',
     },
   ],
   payments_open: false,
@@ -125,10 +130,12 @@ it('marks the tools that are not built yet as coming soon', async () => {
 
   const pro = await screen.findByRole('article', { name: 'Professional' })
 
-  expect(within(pro).getByText('X-ray photoelectron spectroscopy (XPS)')).toHaveTextContent(
-    'X-ray photoelectron spectroscopy (XPS)coming soon',
+  expect(within(pro).getByText('Energy-dispersive spectroscopy (EDS)')).toHaveTextContent(
+    'Energy-dispersive spectroscopy (EDS)coming soon',
   )
-  expect(within(pro).getByText('Photoluminescence (PL)')).not.toHaveTextContent('coming soon')
+  expect(within(pro).getByText('X-ray photoelectron spectroscopy (XPS)')).not.toHaveTextContent(
+    'coming soon',
+  )
 })
 
 function onSale(): PlanCatalog {

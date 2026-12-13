@@ -4,6 +4,7 @@ import type { Dataset } from '../api'
 import { FTIR_INITIAL_CHOICES, FTIR_INITIAL_VALUES } from '../chart/ftirOptions'
 import { UVVIS_INITIAL_CHOICES, UVVIS_INITIAL_VALUES } from '../chart/uvvisOptions'
 import { PL_INITIAL_CHOICES, PL_INITIAL_VALUES } from '../chart/plOptions'
+import { XPS_INITIAL_CHOICES, XPS_INITIAL_VALUES } from '../chart/xpsOptions'
 import { RAMAN_INITIAL_CHOICES, RAMAN_INITIAL_VALUES } from '../chart/ramanOptions'
 import { defaultConfig } from '../chart/types'
 import { INITIAL_VALUES } from '../chart/xrdOptions'
@@ -22,11 +23,14 @@ import {
   restoreUvVisSettings,
   restorePlResult,
   restorePlSettings,
+  restoreXpsResult,
+  restoreXpsSettings,
   restoreRamanResult,
   restoreRamanSettings,
   restoreValues,
   restoreXrdResult,
   restoreXrdSettings,
+  xpsSettings,
   xrdSettings,
 } from './restore'
 
@@ -323,6 +327,62 @@ describe('PL', () => {
       { ...outcome.result, excluded: undefined },
     ]) {
       expect(restorePlResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
+    }
+  })
+})
+
+describe('XPS', () => {
+  const outcome = {
+    result: {
+      mode: 'region',
+      energy: [284, 285],
+      intensity: [10, 20],
+      background: [5, 6],
+      peaks: [],
+      elements: [],
+      bands: [],
+      components: [],
+    },
+    raw: [10, 20],
+  }
+
+  it('saves and restores the columns, the choices and the typed values', () => {
+    const state = {
+      columns: { energy: 'two_theta', intensity: 'intensity' },
+      choices: {
+        mode: 'region' as const,
+        source: 'mg' as const,
+        axis: 'kinetic' as const,
+        charge: 'manual' as const,
+        background: 'linear' as const,
+      },
+      values: { ...XPS_INITIAL_VALUES, c1s: '287.1', positions: '284.8, 286.3' },
+    }
+
+    expect(restoreXpsSettings(xpsSettings(state, true), dataset)).toEqual(state)
+  })
+
+  it('opens an old or damaged save with the defaults', () => {
+    expect(
+      restoreXpsSettings({ choices: { mode: 'wide', background: 'tougaard' } }, dataset),
+    ).toEqual({ columns: null, choices: XPS_INITIAL_CHOICES, values: XPS_INITIAL_VALUES })
+  })
+
+  it('restores a saved result, which never has a second identification', () => {
+    expect(restoreXpsResult({ outcome, identification: null })).toEqual({
+      outcome,
+      identification: null,
+    })
+  })
+
+  it('ignores a result that is not one', () => {
+    expect(restoreXpsResult(null)).toBeNull()
+    for (const broken of [
+      { ...outcome.result, mode: 'depth' },
+      { ...outcome.result, energy: ['a'] },
+      { ...outcome.result, elements: undefined },
+    ]) {
+      expect(restoreXpsResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
     }
   })
 })
