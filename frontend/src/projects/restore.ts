@@ -11,6 +11,7 @@ import type {
   UvVisTransition,
   UvVisYKind,
   EdsUnit,
+  XasUnit,
   XpsAxis,
   XpsBackground,
   XpsCharge,
@@ -37,6 +38,16 @@ import {
   type EdsChoices,
   type EdsFieldId,
 } from '../chart/edsOptions'
+import type { XasOutcome } from '../chart/xas'
+import type { XasColumns } from '../chart/xasData'
+import {
+  XAS_INITIAL_CHOICES,
+  XAS_INITIAL_VALUES,
+  type XasChoices,
+  type XasFieldId,
+  type XasOrder,
+  type XasWeight,
+} from '../chart/xasOptions'
 import type { XpsOutcome } from '../chart/xps'
 import type { XpsColumns } from '../chart/xpsData'
 import {
@@ -540,4 +551,59 @@ export function restoreEdsResult(saved: Json | null): EdsSavedResult | null {
     return null
   }
   return { outcome: outcome as unknown as EdsOutcome, identification: null }
+}
+
+// X-ray absorption spectroscopy.
+
+export interface XasState {
+  columns: XasColumns | null
+  choices: XasChoices
+  values: Record<XasFieldId, string>
+}
+
+// XAS names its edge in the analysis itself, so it has nothing to identify afterwards.
+export interface XasSavedResult {
+  outcome: XasOutcome
+  identification: null
+}
+
+const XAS_COLUMN_KEYS = ['energy', 'intensity'] as const
+const XAS_UNITS: readonly XasUnit[] = ['ev', 'kev']
+const XAS_WEIGHTS: readonly XasWeight[] = ['1', '2', '3']
+const XAS_ORDERS: readonly XasOrder[] = ['auto', '0', '1', '2']
+
+export function xasSettings(state: XasState, header: boolean): Json {
+  return { version: SETTINGS_VERSION, header, ...state }
+}
+
+export function restoreXasSettings(saved: Json | null, dataset: Dataset | null): XasState {
+  const choices = isRecord(saved?.choices) ? saved.choices : {}
+  return {
+    columns: dataset ? restoreColumns(saved?.columns, dataset, XAS_COLUMN_KEYS) : null,
+    choices: {
+      unit: restoreChoice(choices.unit, XAS_UNITS, XAS_INITIAL_CHOICES.unit),
+      kweight: restoreChoice(choices.kweight, XAS_WEIGHTS, XAS_INITIAL_CHOICES.kweight),
+      order: restoreChoice(choices.order, XAS_ORDERS, XAS_INITIAL_CHOICES.order),
+    },
+    values: restoreValues(saved?.values, XAS_INITIAL_VALUES),
+  }
+}
+
+export function restoreXasResult(saved: Json | null): XasSavedResult | null {
+  const outcome = saved?.outcome
+  if (!isRecord(outcome) || !isRecord(outcome.result) || !isNumberArray(outcome.raw)) return null
+  const result = outcome.result
+  if (
+    typeof result.e0 !== 'number' ||
+    !isNumberArray(result.energy) ||
+    !isNumberArray(result.mu) ||
+    !isNumberArray(result.flattened) ||
+    !isNumberArray(result.k) ||
+    !isNumberArray(result.r) ||
+    !Array.isArray(result.edges) ||
+    !Array.isArray(result.peaks)
+  ) {
+    return null
+  }
+  return { outcome: outcome as unknown as XasOutcome, identification: null }
 }

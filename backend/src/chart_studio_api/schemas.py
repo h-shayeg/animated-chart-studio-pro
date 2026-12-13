@@ -1083,3 +1083,94 @@ class EdsResult(BaseModel):
     energy_offset: float
     energy_gain: float
     calibrated: bool
+
+
+# XAS ---------------------------------------------------------------------------------------------
+
+XasUnit = Literal["ev", "kev"]
+
+
+class XasRequest(BaseModel):
+    # Energies, in any order, in eV (or keV, see energy_unit), and the absorption mu(E): ln(I0/I)
+    # in transmission or I_f/I0 in fluorescence.
+    energy: list[float] = Field(min_length=30, max_length=50_000)
+    mu: list[float] = Field(min_length=30, max_length=50_000)
+    energy_unit: XasUnit = "ev"
+    # The edge energy (eV); when not given, where mu rises fastest.
+    e0: float | None = Field(default=None, gt=0, lt=150_000)
+    # The pre-edge line is fitted from pre1 to pre2 and the post-edge curve from norm1 to norm2,
+    # all in eV from E0; an empty norm2 runs to the end of the data.
+    pre1: float = Field(default=-150.0, ge=-1000, lt=0)
+    pre2: float = Field(default=-30.0, ge=-500, lt=0)
+    norm1: float = Field(default=100.0, gt=0, le=2000)
+    norm2: float | None = Field(default=None, gt=0, le=5000)
+    # The order of the post-edge polynomial; empty chooses it from the range (0 to 2).
+    normalization_order: int | None = Field(default=None, ge=0, le=3)
+    # AUTOBK: the background may not hold structure beyond rbkg (Å).
+    rbkg: float = Field(default=1.0, ge=0.5, le=3.0)
+    # The Fourier transform: chi(k) times k^kweight, in a Hanning window from kmin to kmax (Å^-1)
+    # with sills dk wide; an empty kmax runs to the end of the data.
+    kweight: int = Field(default=2, ge=0, le=3)
+    kmin: float = Field(default=2.0, ge=0, le=20)
+    kmax: float | None = Field(default=None, gt=0, le=25)
+    dk: float = Field(default=1.0, ge=0, le=5)
+
+
+class XasEdge(BaseModel):
+    element: str
+    # "K", "L3" ...
+    edge: str
+    # The edge of the element (eV), and how far E0 lies above it.
+    energy: float
+    shift: float
+
+
+class XasPeak(BaseModel):
+    # Not corrected for the phase shift: bonds are usually 0.3 to 0.5 Å longer.
+    r: float
+    magnitude: float
+
+
+class XasResult(BaseModel):
+    # Energies in eV, rising, as analysed.
+    energy: list[float]
+    mu: list[float]
+    derivative: list[float]
+    pre_edge: list[float]
+    post_edge: list[float]
+    normalized: list[float]
+    # Normalized, with the post-edge curve straightened to 1 above E0.
+    flattened: list[float]
+    e0: float
+    # Whether E0 was found in the data rather than given.
+    e0_found: bool
+    edge_step: float
+    # The highest point of the flattened spectrum within WHITE_LINE_RANGE above E0.
+    white_line_energy: float | None
+    white_line_height: float | None
+    # Edges of the elements that lie near E0, the closest first.
+    edges: list[XasEdge]
+    pre1: float
+    pre2: float
+    norm1: float
+    norm2: float
+    normalization_order: int
+    # EXAFS: whether the data reach far enough above the edge for it.
+    exafs: bool
+    # The AUTOBK background mu0(E) above E0, as [energy, mu0] pairs; empty without EXAFS.
+    background: list[list[float]]
+    k: list[float]
+    chi: list[float]
+    # chi(k) k^kweight, and the window of the transform.
+    chi_weighted: list[float]
+    window: list[float]
+    r: list[float]
+    chir_magnitude: list[float]
+    chir_real: list[float]
+    chir_imaginary: list[float]
+    peaks: list[XasPeak]
+    rbkg: float
+    kweight: int
+    kmin: float
+    kmax: float
+    dk: float

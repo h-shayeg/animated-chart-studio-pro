@@ -14,6 +14,7 @@ import { UvVisWorkspace } from '../components/UvVisWorkspace'
 import { PlWorkspace } from '../components/PlWorkspace'
 import { XpsWorkspace } from '../components/XpsWorkspace'
 import { EdsWorkspace } from '../components/EdsWorkspace'
+import { XasWorkspace } from '../components/XasWorkspace'
 import { RibbonTabs } from '../components/Ribbon'
 import { SummaryPanel } from '../components/SummaryPanel'
 import { UploadPanel } from '../components/UploadPanel'
@@ -68,7 +69,7 @@ export function StudioPage() {
   const openedChart = useDatasetStore((state) => state.opened)
   const [tab, setTab] = useState<TabId>('chart')
   const [opened, setOpened] = useState<
-    Partial<Record<'xrd' | 'raman' | 'ftir' | 'uvvis' | 'pl' | 'xps' | 'eds', OpenedWork>>
+    Partial<Record<'xrd' | 'raman' | 'ftir' | 'uvvis' | 'pl' | 'xps' | 'eds' | 'xas', OpenedWork>>
   >({})
   const onOpened = useCallback((work: OpenedWork) => {
     if (work.tool === 'chart') void useDatasetStore.getState().openSaved(work)
@@ -165,6 +166,9 @@ export function StudioPage() {
         </div>
         <div hidden={tab !== 'eds'}>
           {tool('eds', <EdsWorkspace key={opened.eds?.token ?? 0} opened={opened.eds} />)}
+        </div>
+        <div hidden={tab !== 'xas'}>
+          {tool('xas', <XasWorkspace key={opened.xas?.token ?? 0} opened={opened.xas} />)}
         </div>
         {soon}
       </main>

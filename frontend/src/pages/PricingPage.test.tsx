@@ -23,7 +23,7 @@ const CATALOG: PlanCatalog = {
       code: 'pro',
       name_en: 'Professional',
       name_fa: 'حرفه‌ای',
-      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps', 'eds', 'xas'],
+      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps', 'eds', 'xas', 'nmr'],
       prices: [],
       max_projects: null,
       max_storage_mb: 2048,
@@ -50,6 +50,11 @@ const CATALOG: PlanCatalog = {
       code: 'xas',
       name_en: 'X-ray absorption spectroscopy (XAS)',
       name_fa: 'طیف‌سنجی جذب پرتو ایکس (XAS)',
+    },
+    {
+      code: 'nmr',
+      name_en: 'Nuclear magnetic resonance (NMR)',
+      name_fa: 'تشدید مغناطیسی هسته (NMR)',
     },
   ],
   payments_open: false,
@@ -135,10 +140,10 @@ it('marks the tools that are not built yet as coming soon', async () => {
 
   const pro = await screen.findByRole('article', { name: 'Professional' })
 
-  expect(within(pro).getByText('X-ray absorption spectroscopy (XAS)')).toHaveTextContent(
-    'X-ray absorption spectroscopy (XAS)coming soon',
+  expect(within(pro).getByText('Nuclear magnetic resonance (NMR)')).toHaveTextContent(
+    'Nuclear magnetic resonance (NMR)coming soon',
   )
-  expect(within(pro).getByText('Energy-dispersive spectroscopy (EDS)')).not.toHaveTextContent(
+  expect(within(pro).getByText('X-ray absorption spectroscopy (XAS)')).not.toHaveTextContent(
     'coming soon',
   )
 })

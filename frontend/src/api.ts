@@ -731,3 +731,84 @@ export function analyzeEds(
 ): Promise<EdsResult> {
   return postJson<EdsResult>('/api/v1/eds/analyze', { energy, counts, ...options })
 }
+
+// X-ray absorption spectroscopy ----------------------------------------------------------------
+
+export type XasUnit = 'ev' | 'kev'
+
+export interface XasOptions {
+  energy_unit: XasUnit
+  // eV; null finds it where mu rises fastest.
+  e0: number | null
+  // eV from E0.
+  pre1: number
+  pre2: number
+  norm1: number
+  norm2: number | null
+  normalization_order: number | null
+  // Å.
+  rbkg: number
+  kweight: number
+  // Å⁻¹.
+  kmin: number
+  kmax: number | null
+  dk: number
+}
+
+export interface XasEdge {
+  element: string
+  edge: string
+  energy: number
+  shift: number
+}
+
+export interface XasPeak {
+  r: number
+  magnitude: number
+}
+
+export interface XasResult {
+  energy: number[]
+  mu: number[]
+  derivative: number[]
+  pre_edge: number[]
+  post_edge: number[]
+  normalized: number[]
+  flattened: number[]
+  e0: number
+  e0_found: boolean
+  edge_step: number
+  white_line_energy: number | null
+  white_line_height: number | null
+  edges: XasEdge[]
+  pre1: number
+  pre2: number
+  norm1: number
+  norm2: number
+  normalization_order: number
+  exafs: boolean
+  // [energy, mu0] above E0.
+  background: number[][]
+  k: number[]
+  chi: number[]
+  chi_weighted: number[]
+  window: number[]
+  r: number[]
+  chir_magnitude: number[]
+  chir_real: number[]
+  chir_imaginary: number[]
+  peaks: XasPeak[]
+  rbkg: number
+  kweight: number
+  kmin: number
+  kmax: number
+  dk: number
+}
+
+export function analyzeXas(
+  energy: number[],
+  mu: number[],
+  options: XasOptions,
+): Promise<XasResult> {
+  return postJson<XasResult>('/api/v1/xas/analyze', { energy, mu, ...options })
+}

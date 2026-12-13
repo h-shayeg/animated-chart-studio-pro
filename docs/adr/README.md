@@ -19,6 +19,7 @@ a new record replaces it and the old one is marked "Replaced by".
 | [0011](0011-pl-energy-axis.md) | PL: bands fitted on the energy axis, and the excitation light kept out | Accepted |
 | [0012](0012-xps-library-and-quantification.md) | XPS: a line library built from Scofield and NIST, and how elements are found and quantified | Accepted |
 | [0013](0013-eds-top-hat-and-standardless-quantification.md) | EDS: the top-hat filter, a self-corrected calibration, and standardless quantification | Accepted |
+| [0014](0014-xas-normalization-and-autobk.md) | XAS: normalization as Athena does it, AUTOBK, and no path fitting | Accepted |
 
 ## Writing a new one
 

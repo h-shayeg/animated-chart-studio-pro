@@ -6,6 +6,7 @@ import { UVVIS_INITIAL_CHOICES, UVVIS_INITIAL_VALUES } from '../chart/uvvisOptio
 import { PL_INITIAL_CHOICES, PL_INITIAL_VALUES } from '../chart/plOptions'
 import { XPS_INITIAL_CHOICES, XPS_INITIAL_VALUES } from '../chart/xpsOptions'
 import { EDS_INITIAL_CHOICES, EDS_INITIAL_VALUES } from '../chart/edsOptions'
+import { XAS_INITIAL_CHOICES, XAS_INITIAL_VALUES } from '../chart/xasOptions'
 import { RAMAN_INITIAL_CHOICES, RAMAN_INITIAL_VALUES } from '../chart/ramanOptions'
 import { defaultConfig } from '../chart/types'
 import { INITIAL_VALUES } from '../chart/xrdOptions'
@@ -29,6 +30,9 @@ import {
   restoreEdsResult,
   restoreEdsSettings,
   edsSettings,
+  restoreXasResult,
+  restoreXasSettings,
+  xasSettings,
   restoreRamanResult,
   restoreRamanSettings,
   restoreValues,
@@ -438,6 +442,60 @@ describe('EDS', () => {
       { ...outcome.result, elements: undefined },
     ]) {
       expect(restoreEdsResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
+    }
+  })
+})
+
+describe('XAS', () => {
+  const outcome = {
+    result: {
+      e0: 8979,
+      energy: [8900, 9000],
+      mu: [0.3, 1.3],
+      flattened: [0, 1],
+      k: [],
+      r: [],
+      edges: [],
+      peaks: [],
+    },
+    raw: [0.3, 1.3],
+  }
+
+  it('saves and restores the columns, the choices and the typed values', () => {
+    const state = {
+      columns: { energy: 'two_theta', intensity: 'intensity' },
+      choices: { unit: 'kev' as const, kweight: '3' as const, order: '1' as const },
+      values: { ...XAS_INITIAL_VALUES, e0: '8979', kmax: '12' },
+    }
+
+    expect(restoreXasSettings(xasSettings(state, true), dataset)).toEqual(state)
+  })
+
+  it('opens an old or damaged save with the defaults', () => {
+    expect(
+      restoreXasSettings({ choices: { unit: 'J', kweight: '7', order: 'cubic' } }, dataset),
+    ).toEqual({
+      columns: null,
+      choices: XAS_INITIAL_CHOICES,
+      values: XAS_INITIAL_VALUES,
+    })
+  })
+
+  it('restores a saved result, which never has a second identification', () => {
+    expect(restoreXasResult({ outcome, identification: null })).toEqual({
+      outcome,
+      identification: null,
+    })
+  })
+
+  it('ignores a result that is not one', () => {
+    expect(restoreXasResult(null)).toBeNull()
+    for (const broken of [
+      { ...outcome.result, e0: 'high' },
+      { ...outcome.result, k: undefined },
+      { ...outcome.result, edges: 3 },
+    ]) {
+      expect(restoreXasResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
     }
   })
 })
