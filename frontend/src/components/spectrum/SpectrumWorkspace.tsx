@@ -77,7 +77,7 @@ export interface SpectrumTool<
   I,
 > {
   // The ribbon tab and the tool of saved work; also in file names: si-xrd-peaks.csv.
-  id: 'xrd' | 'raman' | 'ftir' | 'uvvis' | 'pl' | 'xps'
+  id: 'xrd' | 'raman' | 'ftir' | 'uvvis' | 'pl' | 'xps' | 'eds'
   // In the default name of saved work: "si (XRD)".
   label: string
   accent: Accent

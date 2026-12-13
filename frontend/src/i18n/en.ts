@@ -22,11 +22,11 @@ export const en = {
     title: 'Add your data',
     drop: 'Drag a CSV, Excel or text file here, or click to choose one',
     dropActive: 'Drop the file to upload it',
-    hint: 'Supported: .csv, .xlsx and text files (.txt, .tsv, .dat, .xy, .xye, .asc), up to 10 MB',
+    hint: 'Supported: .csv, .xlsx and text files (.txt, .tsv, .dat, .xy, .xye, .asc, .msa, .emsa), up to 10 MB',
     sample: 'Try sample data',
     loading: 'Reading your file…',
     rejected:
-      'This file type is not supported. Please choose a .csv, .xlsx or text file (.txt, .tsv, .dat, .xy, .xye, .asc).',
+      'This file type is not supported. Please choose a .csv, .xlsx or text file (.txt, .tsv, .dat, .xy, .xye, .asc, .msa, .emsa).',
     failed: 'The file could not be read.',
   },
   table: {

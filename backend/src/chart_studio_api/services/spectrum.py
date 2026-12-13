@@ -167,11 +167,16 @@ def despike(y: Array, threshold: float) -> tuple[Array, int]:
     return cleaned, count
 
 
-def snip_baseline(x: Array, y: Array, width: float) -> Array:
-    """The SNIP baseline: peaks narrower than `width` (in x units) are cut off below them."""
+def snip_baseline(x: Array, y: Array, width: float, *, pad: str | None = None) -> Array:
+    """The SNIP baseline: peaks narrower than `width` (in x units) are cut off below them.
+
+    The ends are padded by straight extrapolation unless `pad` names another numpy pad mode:
+    "edge" repeats the end values, for spectra that rise steeply at an end (EDS at low energy),
+    where an extrapolated line would run far below zero."""
     half_window = max(2, round(width / step(x) / 2))
     half_window = min(half_window, (len(y) - 1) // 2)
-    fitted, _ = Baseline(x_data=x).snip(y, max_half_window=half_window)
+    padding = {} if pad is None else {"pad_kwargs": {"mode": pad}}
+    fitted, _ = Baseline(x_data=x).snip(y, max_half_window=half_window, **padding)
     return np.asarray(fitted, dtype=np.float64)
 
 

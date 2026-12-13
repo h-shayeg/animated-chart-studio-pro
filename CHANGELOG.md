@@ -6,6 +6,27 @@ The changes of each release are written down here. The format follows
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-14
+
+Energy-dispersive X-ray spectroscopy, and EMSA files.
+
+### Added
+
+- EDS analysis on its own tab, for the professional plan: elements found from their K, L and M lines, and their semi-quantitative weight and atomic percent without standards, with counting uncertainties and a 3σ detection mark.
+- Schamber's top-hat filter in place of a background model, so the shape of the bremsstrahlung does not matter.
+- The energy calibration (offset and gain) and the detector resolution are corrected from the spectrum's own lines before the analysis, and the correction is shown; it can be switched off.
+- Overlapping lines are shared out by fitting every element together; elements hidden under others (S under Mo L or Pb M) are found; Si escape peaks and sum peaks are named and kept out.
+- Quantification on K, L or M lines as the beam energy allows, with the thick-target Bethe generation, fluorescence yields and Philibert's absorption correction.
+- A line library of 88 elements built from xraylib, with `scripts/build_eds_library.py`.
+- EMSA/MAS spectra (`.msa`, `.emsa`) are read as uploads, for every tool.
+- `POST /api/v1/eds/analyze`.
+- EDS work is saved and opened again like the other tools.
+- A synthetic EMSA spectrum of a CuO-ZnO-Al2O3 catalyst in `samples/`, and ADR 0013.
+
+### Changed
+
+- The shared SNIP baseline can pad the ends with their own values instead of a straight line.
+
 ## [2.4.0] - 2026-12-13
 
 X-ray photoelectron spectroscopy, and Docker images from a mirror.
@@ -191,6 +212,7 @@ The first release: animated charts, statistics and XRD analysis.
 - `docker compose up --build` starts the whole app on http://localhost:8080.
 - Each release publishes two Docker images, `ghcr.io/h-shayeg/animated-chart-studio-backend` and `ghcr.io/h-shayeg/animated-chart-studio-frontend`.
 
+[2.5.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.5.0
 [2.4.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.4.0
 [2.3.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.3.0
 [2.2.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.2.0

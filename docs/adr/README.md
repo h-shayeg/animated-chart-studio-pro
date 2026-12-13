@@ -18,6 +18,7 @@ a new record replaces it and the old one is marked "Replaced by".
 | [0010](0010-uvvis-band-gap.md) | UV-Vis: the band gap from an automatic Tauc fit, and its correction | Accepted |
 | [0011](0011-pl-energy-axis.md) | PL: bands fitted on the energy axis, and the excitation light kept out | Accepted |
 | [0012](0012-xps-library-and-quantification.md) | XPS: a line library built from Scofield and NIST, and how elements are found and quantified | Accepted |
+| [0013](0013-eds-top-hat-and-standardless-quantification.md) | EDS: the top-hat filter, a self-corrected calibration, and standardless quantification | Accepted |
 
 ## Writing a new one
 

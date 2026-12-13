@@ -653,3 +653,81 @@ export function analyzeXps(
 ): Promise<XpsResult> {
   return postJson<XpsResult>('/api/v1/xps/analyze', { energy, intensity, ...options })
 }
+
+// Energy-dispersive X-ray spectroscopy ---------------------------------------------------------
+
+export type EdsUnit = 'kev' | 'ev'
+export type EdsFamily = 'K' | 'L' | 'M'
+
+export interface EdsOptions {
+  energy_unit: EdsUnit
+  // The accelerating voltage of the beam, kV.
+  beam_energy: number
+  // The detector's FWHM at Mn Kα, eV.
+  resolution: number
+  // Degrees between the specimen surface and the detector.
+  takeoff_angle: number
+  smoothing_window: number
+  min_prominence: number
+  // How far (eV) a peak may lie from a line.
+  tolerance: number
+  // The elements to quantify instead of those found.
+  elements: string[] | null
+  // Correct the energy calibration and the resolution from the spectrum's own lines.
+  calibrate: boolean
+}
+
+export interface EdsElement {
+  symbol: string
+  family: EdsFamily
+  line: string
+  energy: number
+  counts: number
+  error: number
+  overvoltage: number
+  absorption: number
+  weight_percent: number
+  atomic_percent: number
+  atomic_error: number
+  detected: boolean
+  // False when asked for rather than found.
+  found: boolean
+  // The element's fitted lines on top of the background.
+  curve: number[]
+}
+
+export interface EdsPeak {
+  energy: number
+  height: number
+  fwhm: number
+  label: string | null
+  // An escape or sum peak of the detector.
+  artifact: boolean
+}
+
+export interface EdsResult {
+  // keV, rising.
+  energy: number[]
+  counts: number[]
+  smoothed: number[]
+  background: number[]
+  fit: number[]
+  r_squared: number | null
+  peaks: EdsPeak[]
+  elements: EdsElement[]
+  beam_energy: number
+  resolution: number
+  takeoff_angle: number
+  // eV, and the gain: true energy = offset / 1000 + gain × energy.
+  energy_offset: number
+  energy_gain: number
+  calibrated: boolean
+}
+
+export function analyzeEds(
+  energy: number[],
+  counts: number[],
+  options: EdsOptions,
+): Promise<EdsResult> {
+  return postJson<EdsResult>('/api/v1/eds/analyze', { energy, counts, ...options })
+}

@@ -1,6 +1,16 @@
-// The files the backend can read: tables, and the text files that instruments write.
+// The files the backend can read: tables, and the text files that instruments write (EDS
+// spectra as EMSA files among them).
 export const TABLE_EXTENSIONS = ['.csv', '.xlsx']
-export const INSTRUMENT_EXTENSIONS = ['.txt', '.tsv', '.dat', '.xy', '.xye', '.asc']
+export const INSTRUMENT_EXTENSIONS = [
+  '.txt',
+  '.tsv',
+  '.dat',
+  '.xy',
+  '.xye',
+  '.asc',
+  '.msa',
+  '.emsa',
+]
 
 // For the accept attribute of a file input.
 export const FILE_ACCEPT = [...TABLE_EXTENSIONS, ...INSTRUMENT_EXTENSIONS].join(',')

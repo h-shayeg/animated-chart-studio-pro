@@ -2,8 +2,8 @@
 
 The backend of [Animated Chart Studio](../README.md): a FastAPI service that reads uploaded files,
 works out their statistics and analyses X-ray diffraction (XRD) patterns, Raman spectra,
-infrared (FTIR) spectra, UV-Vis spectra, photoluminescence (PL) spectra and X-ray photoelectron
-spectra (XPS). It keeps accounts, plans, payments and saved work in a database.
+infrared (FTIR) spectra, UV-Vis spectra, photoluminescence (PL) spectra, X-ray photoelectron
+spectra (XPS) and energy-dispersive X-ray spectra (EDS). It keeps accounts, plans, payments and saved work in a database.
 
 ## Run it
 
@@ -83,12 +83,13 @@ the registry as the build argument `REGISTRY` and installs uv from PyPI.
 | `POST /api/v1/uvvis/analyze` | JSON with `wavelength`, `intensity`, `y_kind`, `transition` and settings | the absorbance or F(R), the peaks, the Tauc plot with its line and band gap (and the band gap corrected for absorption below the edge), and the concentration when ε is given |
 | `POST /api/v1/pl/analyze` | JSON with `wavelength`, `intensity`, `band_shape`, `fit_axis`, `excitation_wavelength` and settings | the emission bands with positions and widths in nm and eV, the fit on both axes, the excitation light named, and the integrated emission |
 | `POST /api/v1/xps/analyze` | JSON with `energy`, `intensity`, `mode` (`survey` or `region`) and settings | the charge-corrected binding energies; for a survey the peaks with their lines, the elements with their windows, backgrounds and atomic percent; for a region the background, the fitted components and the possible chemical states of each |
+| `POST /api/v1/eds/analyze` | JSON with `energy`, `counts`, `beam_energy` and settings | the corrected energies, background and fit, the calibration and resolution used, the peaks with their lines (escape and sum peaks marked), and each element with its family, counts and uncertainty, absorption correction, weight and atomic percent and its fitted lines |
 
 Input that cannot be used gets status 422 with the reason in `detail`. A file over the size limit
 or a table over the row limit gets status 413. Too many attempts at signing in, signing up or
 asking for emails, and too many files read, analyses run, saves or payments opened, get status 429
 with a `Retry-After` header (the limits are in `api/auth.py` and `api/limits.py`). The Raman, FTIR,
-UV-Vis, PL and XPS endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
+UV-Vis, PL, XPS and EDS endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
 the tool. A request that changes something
 and comes from another site gets 403.
 
@@ -126,7 +127,7 @@ repeated angle.
 The steps every tool shares (checks, smoothing, spikes, baselines, peaks, band fits and the
 matching of a library) are in `services/spectrum.py`, each a plain function tested on spectra
 whose answers are known ([ADR 0008](../docs/adr/0008-shared-spectrum-engine.md)). The XRD and
-Raman, FTIR, UV-Vis, PL and XPS modules chain them and add what belongs to their technique.
+Raman, FTIR, UV-Vis, PL, XPS and EDS modules chain them and add what belongs to their technique.
 
 1. The points are sorted by angle and checked.
 2. The intensity is smoothed with a Savitzky-Golay filter.
@@ -392,6 +393,77 @@ On the samples the survey gives O 51.8, Ti 22.4, C 23.9 and N 2.0 atomic percent
 284.77, 286.27, 287.85 and 288.89 eV (built at 284.8, 286.3, 287.8 and 288.9). The tests are in
 `tests/test_xps.py`.
 
+### EDS settings
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `energy_unit` | `kev` | `kev` or `ev` |
+| `beam_energy` | `15` | the accelerating voltage in kV (1 to 40): which lines are excited, and how much |
+| `resolution` | `130` | the detector's FWHM at Mn Kα in eV; the starting point when `calibrate` is on |
+| `takeoff_angle` | `35` | degrees between the specimen surface and the detector, for the absorption correction |
+| `smoothing_window` | `5` | channels in the smoothing of the curve drawn |
+| `min_prominence` | `1` | smallest peak, in percent of the tallest |
+| `tolerance` | `30` | how far in eV a peak may lie from a line and still be it |
+| `elements` | empty | the symbols to quantify instead of the elements found |
+| `calibrate` | `true` | correct the energy offset, gain and resolution from the spectrum's own lines first |
+
+A spectrum needs at least 50 channels between 0.15 keV and the beam energy, evenly spaced (they
+are put on an even grid when they are not).
+
+## How the EDS analysis works
+
+1. **Lines.** `data/eds_lines.json` holds the K, L and M families of 88 elements (Be to U), built
+   from xraylib: each line's energy and share of its family (radiative rates times fluorescence
+   yields, L2, L1, M4 and M3 lines weighted by their share of the shell's electrons), the edge of
+   the family, its photons per ionization, and the mass attenuation coefficient of every element
+   at the main line of every family. Each line is a Gaussian whose FWHM follows the counting
+   statistics of silicon, FWHM² = R² + 2.32 eV × (E − 5.899 keV), with R the FWHM at Mn Kα.
+2. **The filter.** The bremsstrahlung background has no simple shape, least of all below 2 keV
+   where the detector window cuts it and most lines lie. So the spectrum and every line template
+   go through Schamber's top-hat filter: a centre one FWHM wide between two negative sides half
+   as wide, summing to zero, which takes away any background that is straight over its width.
+   Every fit is made on the filtered spectrum, weighted by its counting variance (the filter
+   squared, applied to the counts).
+3. **Calibration.** A first reading of the peaks gives the main elements. The energy offset
+   (within ±80 eV), then the gain (within ±0.4 %, when the lines span 3 keV or more), then the
+   resolution (within ±50 eV) are each searched for the joint fit of those elements' lines with
+   the least chi-square, and finished with a parabola. Spectra drifted by 20 to 45 eV come back
+   within 1 to 2 eV, and the resolution within a few eV.
+4. **Elements.** Peaks of the filtered spectrum at least five counting deviations high are read
+   from the highest energy down, since high-energy K lines are seldom in doubt and their element's
+   L lines then explain what lies under them. For a peak not yet explained, every element with an
+   excited line within the tolerance is tried: its family's pattern is fitted around its lines,
+   and it is refused when a family at higher energy that it should show strongly is missing (no
+   Pb L at 10.55 keV, no Pb for a peak at 2.35 keV). Lower families are not asked for: absorption
+   makes them weak. The element whose pattern leaves the least unexplained is taken if it leaves
+   under 60 %, and its lines are taken out. Peaks at the escape position (a line less 1.740 keV,
+   for lines above the Si K edge) or the sum position of a peak ten times taller are the
+   detector's and are skipped.
+5. **Hidden elements.** All elements found are fitted together. Where the fit leaves a hump eight
+   counting deviations high and at least 10 % of the largest fitted signal within 1.5 FWHM (not
+   an escape or sum position), the element whose lines take away the most of it is added, if at
+   least half. This finds S under Pb M and Mo L under S K; smaller humps beside big peaks come
+   from their shape and are left alone. Elements found but not three standard deviations above
+   zero are dropped.
+6. **Quantification.** All families of all elements are fitted together by non-negative least
+   squares, which shares out overlapping lines; their standard deviations come from the fit's
+   covariance. Each element is quantified on K when the overvoltage U = E0/Ec is at least 1.5,
+   else L, else M. The photons a family gives per atom are the thick-target Bethe generation
+   z (U ln U − U + 1), from integrating the Bethe cross section over the electron's path, times
+   its photons per ionization, times Philibert's absorption factor
+   f(χ) = 1 / ((1 + χ/σ)(1 + h/(1+h) χ/σ)), χ = (μ/ρ) / sin ψ, σ = 4.5×10⁵ / (E0^1.65 − Ec^1.65),
+   h = 1.2 A/Z². The atom fractions and the absorption factors are worked out together until they
+   settle, and normalised to 100 %.
+7. **What it is not.** No standards, no atomic number correction beyond the Bethe term, no
+   secondary fluorescence, no detector efficiency: semi-quantitative, as the page says. The
+   sources warn that L and M cross sections are less well known than K
+   ([ADR 0013](../docs/adr/0013-eds-top-hat-and-standardless-quantification.md)).
+
+On the sample the analysis gives O 55.0, Cu 22.0, Al 12.0 and Zn 11.0 atomic percent (built with
+55, 22, 12 and 11 by the same model). `tests/test_eds.py` checks overlaps (MoS2 at 15 kV, PbS),
+O beside V and Ti, stainless steel, a drifted calibration, a wrong resolution, Pt on L or M by
+beam energy, and a background alone.
+
 ## The reference libraries
 
 `src/chart_studio_api/data/xrd_references.json` holds the reflections of 49 common materials,
@@ -633,7 +705,8 @@ Why it works this way is in [ADR 0006](../docs/adr/0006-admin-and-operations.md)
 
 ## How files are read
 
-`.xlsx` and plain `.csv` files are read as tables with pandas. Text files from instruments (`.xy`,
+`.xlsx` and plain `.csv` files are read as tables with pandas. EMSA spectra (`.msa`, `.emsa`)
+have a reader of their own, described below. Text files from instruments (`.xy`,
 `.xye`, `.dat`, `.asc`, `.txt`, `.tsv`, and `.csv` files with notes at the top) go through
 `services/numeric_block.py` first. It finds the longest run of lines made only of numbers and
 takes that as the data. Lines above it are notes, and the line right above it gives the column
@@ -651,6 +724,16 @@ uv run --with pyarrow --with xraylib python scripts/build_xps_library.py NIST_BE
 (<https://github.com/gkerherve/KherveDB>). Only medians and percentiles of its entries are kept,
 each file names its sources, and the carbon and oxygen groups are written in the script.
 
+`src/chart_studio_api/data/eds_lines.json` is the EDS line library, built from xraylib:
+
+~~~bash
+uv run --with xraylib python scripts/build_eds_library.py
+~~~
+
+EMSA/MAS spectra (`.msa`, `.emsa`) are read by `services/emsa.py`: the `#KEYWORD : value` lines,
+then the channels between `#SPECTRUM` and `#ENDOFDATA`, as x, y pairs or as counts spaced by
+`XPERCHAN` from `OFFSET`. The energy column is named with `XUNITS` ("Energy (keV)").
+
 ## Layout
 
 ~~~text
@@ -664,18 +747,18 @@ src/chart_studio_api/
   observability.py  request ids and log lines
   cli.py         the chart-studio-admin command
   services/      the work itself: reading files, statistics, the steps every spectrum tool shares
-                 (spectrum.py), XRD, Raman, FTIR, UV-Vis, PL and XPS analysis and identification,
+                 (spectrum.py), XRD, Raman, FTIR, UV-Vis, PL, XPS and EDS analysis and identification,
                  accounts, passwords, emails, rate limits, payments, saved work, the file store,
                  admin work, the audit log and reminders
-  data/          the XRD and Raman reference libraries, the FTIR group table and the XPS
-                 line and state libraries
+  data/          the XRD and Raman reference libraries, the FTIR group table, the XPS line and
+                 state libraries and the EDS line library
   db/
     base.py      naming rules for constraints, UUID keys, UTC times and the JSON type
     engine.py    the connection, and one session per request for the endpoints
     models/      the tables: accounts, billing, workspace and audit
     migrations/  the Alembic environment and the numbered migrations
 alembic.ini      tells Alembic where the migrations are
-scripts/         the builders of the XRD reference library and of the XPS libraries
+scripts/         the builders of the XRD reference library and of the XPS and EDS libraries
 tests/           one test module per feature; test_db_* cover the database
 ~~~
 

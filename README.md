@@ -11,8 +11,9 @@ data. Load a table or the file an instrument wrote, turn it into an animated cha
 statistics, and analyse X-ray diffraction (XRD) patterns and Raman spectra down to the name of
 the material, infrared (FTIR) spectra down to their functional groups, UV-Vis spectra down to
 their band gap and concentration, photoluminescence (PL) spectra down to their emission
-bands, and X-ray photoelectron spectra (XPS) down to the elements, their atomic percent and the
-chemical states of each component.
+bands, X-ray photoelectron spectra (XPS) down to the elements, their atomic percent and the
+chemical states of each component, and EDS spectra down to their elements and semi-quantitative
+composition.
 The interface is in English and Persian (right to left), with a light and a dark theme.
 
 Version 2 is becoming a subscription site: the animated charts and the XRD analysis stay free,
@@ -43,9 +44,9 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 
 **Data**
 
-- Reads CSV and Excel files, and the text files instruments write (`.xy`, `.xye`, `.dat`, `.asc`,
-  `.txt`, `.tsv`). Notes above the numbers are skipped; tabs, spaces, semicolons and decimal
-  commas are understood.
+- Reads CSV and Excel files, the text files instruments write (`.xy`, `.xye`, `.dat`, `.asc`,
+  `.txt`, `.tsv`), and EMSA spectra (`.msa`, `.emsa`) as EDS software exports them. Notes above
+  the numbers are skipped; tabs, spaces, semicolons and decimal commas are understood.
 - Shows the data as a table, with the type of each column and its missing values.
 - A statistical summary of every file: mean, standard deviation, quartiles and the most frequent
   values of each column, and a correlation table of the number columns.
@@ -138,6 +139,22 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 - Sensitivity factors and binding energies cite their sources ([ADR 0012](docs/adr/0012-xps-library-and-quantification.md)).
 - The elements or the components as CSV, and the chart as a picture.
 
+**Energy-dispersive X-ray spectroscopy (EDS) analysis**
+
+- EMSA files as they come from EDS software, or any table of energy (keV or eV) and counts.
+- The background goes through Schamber's top-hat filter, so its shape does not matter; every
+  line of 88 elements (Be to U, from xraylib) is a Gaussian as wide as the detector makes it.
+- The energy calibration and the detector resolution are corrected from the spectrum's own lines
+  before the analysis, so a drift of tens of eV does no harm.
+- Elements are read from the highest energy down, each taken when the pattern of its lines fits;
+  elements hidden under others (S under Mo L or Pb M) are found where the joint fit leaves a
+  hump. Si escape peaks and sum peaks are named and kept out.
+- All elements are fitted together, so overlapping lines are shared out, and each is quantified
+  on its K, L or M lines as the beam energy allows: weight and atomic percent without standards
+  (Bethe ionization, fluorescence yields, Philibert's absorption correction), with the counting
+  uncertainty and a 3σ detection mark ([ADR 0013](docs/adr/0013-eds-top-hat-and-standardless-quantification.md)).
+- The composition as CSV, and the chart with each element's lines as a picture.
+
 **Accounts**
 
 - Sign up and sign in with an email address and a password, sign out, and an account page for
@@ -147,7 +164,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 
 **Plans**
 
-- Charts and XRD are free for everyone. Raman, FTIR, UV-Vis, PL, XPS and every analysis tool to come need the
+- Charts and XRD are free for everyone. Raman, FTIR, UV-Vis, PL, XPS, EDS and every analysis tool to come need the
   professional plan; its tab shows a lock and an offer to sign up or see the plans.
 - A pricing page (`/pricing`) lists the plans, what each includes and their prices.
 - Buying by card-to-card transfer: each purchase gets a unique amount (the price plus a few
@@ -182,7 +199,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 **Interface**
 
 - English and Persian, light and dark.
-- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman, FTIR, UV-Vis, PL and XPS are built; the
+- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman, FTIR, UV-Vis, PL, XPS and EDS are built; the
   others are on the [roadmap](#roadmap).
 
 ## Screenshots
@@ -203,9 +220,9 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 | --- | --- |
 | ![The UV-Vis tab: the band gap of a powder from its Tauc plot](docs/images/uvvis.png) | ![The PL tab: two emission bands fitted on the energy axis, and the second order of the excitation named](docs/images/pl.png) |
 
-| XPS analysis |
-| --- |
-| ![The XPS tab: a C 1s region fitted with four components and their possible chemical states](docs/images/xps.png) |
+| XPS analysis | EDS analysis |
+| --- | --- |
+| ![The XPS tab: a C 1s region fitted with four components and their possible chemical states](docs/images/xps.png) | ![The EDS tab: a CuO-ZnO-Al2O3 catalyst with its composition and each element's lines](docs/images/eds.png) |
 
 ## Quick start
 
@@ -390,6 +407,23 @@ XPS needs the professional plan too; give your account the plan as for Raman.
 The survey gives O 51.8, Ti 22.4, C 23.9 and N 2.0 atomic percent; the region gives components at
 284.77, 286.27, 287.85 and 288.89 eV with 63, 21, 9 and 7% of the area.
 
+### EDS analysis
+
+EDS needs the professional plan too; give your account the plan as for Raman.
+
+1. Open the **EDS** tab and set the **Beam energy** you measured with. Press **Import data** and
+   choose `samples/eds-cuznal-catalyst-synthetic.msa`, an EMSA spectrum of a CuO–ZnO–Al2O3
+   catalyst at 20 kV (Cu 22, Zn 11, Al 12, O 55 atomic percent).
+2. The analysis runs at once. The **Composition** card gives each element with its line, weight
+   and atomic percent and their uncertainty, and says how the calibration and resolution were
+   corrected. The chart shows each element's lines; the Cu Kα escape peak is named.
+3. To quantify chosen elements only, type them in **Elements** (`Cu, Zn, O, Al`). An element
+   typed but not there is marked as not found and below 3σ.
+4. Set the **Take-off angle** of your detector; choose **Keep as given** to analyse with the
+   calibration and resolution as they are.
+
+The sample gives O 55.0, Cu 22.0, Al 12.0 and Zn 11.0 atomic percent, all on K lines.
+
 ## Saving work
 
 Saving needs an account.
@@ -475,6 +509,7 @@ on a server, its domain, updates and backups are in [docs/deployment.md](docs/de
 | `.csv` | A table with a header row. The separator (comma, semicolon, tab) is worked out. A file with two or more lines of notes above its numbers is read as an instrument file. |
 | `.xlsx` | The first sheet, with a header row. |
 | `.xy`, `.xye`, `.dat`, `.asc`, `.txt`, `.tsv` | Columns of numbers, with or without notes above them and with or without a row of column names. A text table with words in it is read as a table. |
+| `.msa`, `.emsa` | An EMSA/MAS spectrum (ISO 22029), as EDS software exports it: the energy (with its unit) and the counts, from x, y pairs or from counts spaced by `XPERCHAN` from `OFFSET`. |
 
 Limits: 10 MB per file and 50 000 rows; a text or CSV file can have up to 2 000 columns. The
 header row can be switched off after loading. Vendor formats that are not plain columns of
@@ -514,6 +549,7 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | `POST /api/v1/uvvis/analyze` | Turns a UV-Vis spectrum into absorbance or F(R), finds its peaks, reads the band gap from the Tauc plot and works out the concentration. |
 | `POST /api/v1/pl/analyze` | Fits the emission bands of a photoluminescence spectrum on the energy axis and names the excitation light. |
 | `POST /api/v1/xps/analyze` | Charge corrects an XPS spectrum; a survey gives the elements and their atomic percent, a region its components and their possible chemical states. |
+| `POST /api/v1/eds/analyze` | Corrects the calibration of an EDS spectrum, finds its elements and gives their semi-quantitative weight and atomic percent. |
 
 For example:
 
@@ -555,9 +591,9 @@ in `frontend/nginx.conf` together with `CHART_STUDIO_MAX_UPLOAD_BYTES`.
 ## Project structure
 
 ~~~text
-backend/    FastAPI service: file reading, summaries, XRD, Raman, FTIR, UV-Vis, PL and XPS analysis, accounts, plans,
+backend/    FastAPI service: file reading, summaries, XRD, Raman, FTIR, UV-Vis, PL, XPS and EDS analysis, accounts, plans,
             payments, saved work and the file store, the database
-frontend/   React app: chart studio, summary panel, XRD, Raman, FTIR, UV-Vis, PL and XPS workspaces, account, plans and
+frontend/   React app: chart studio, summary panel, XRD, Raman, FTIR, UV-Vis, PL, XPS and EDS workspaces, account, plans and
             project pages; served by nginx in Docker
 deploy/     The site on its server: the production stack, Caddy, and the scripts that set up the
             server, deploy, back up and restore
@@ -605,8 +641,8 @@ Version 2 comes in two milestones, described step by step in [docs/roadmap.md](d
 1. **The subscription platform:** accounts, plans and access, payments, saved work, admin pages
    and the launch as version 2.0.0, with charts and XRD free and Raman paid.
 2. **The paid analysis tools**, one at a time: FTIR (in 2.1.0), UV-Vis (in 2.2.0),
-   photoluminescence (in 2.3.0), then XPS, EDS, XAS, NMR, mass spectra, TGA and DSC, and TPD and
-   TPR.
+   photoluminescence (in 2.3.0), XPS (in 2.4.0), EDS (in 2.5.0), then XAS, NMR, mass spectra, TGA
+   and DSC, and TPD and TPR.
 
 Security problems are reported to the owner directly, see [SECURITY.md](SECURITY.md).
 
