@@ -5,6 +5,8 @@
 import type {
   Dataset,
   FtirYKind,
+  PlAxis,
+  PlShape,
   RamanIdentifyResult,
   UvVisTransition,
   UvVisYKind,
@@ -12,6 +14,15 @@ import type {
 } from '../api'
 import type { FtirOutcome } from '../chart/ftir'
 import type { FtirColumns } from '../chart/ftirData'
+import type { PlOutcome } from '../chart/pl'
+import type { PlColumns } from '../chart/plData'
+import {
+  PL_INITIAL_CHOICES,
+  PL_INITIAL_VALUES,
+  type PlBaseline,
+  type PlChoices,
+  type PlFieldId,
+} from '../chart/plOptions'
 import type { UvVisOutcome } from '../chart/uvvis'
 import type { UvVisColumns } from '../chart/uvvisData'
 import {
@@ -334,4 +345,58 @@ export function restoreUvVisResult(saved: Json | null): UvVisSavedResult | null 
     return null
   }
   return { outcome: outcome as unknown as UvVisOutcome, identification: null }
+}
+
+// Photoluminescence.
+
+export interface PlState {
+  columns: PlColumns | null
+  choices: PlChoices
+  values: Record<PlFieldId, string>
+}
+
+// PL names its bands in the analysis itself, so it has nothing to identify afterwards.
+export interface PlSavedResult {
+  outcome: PlOutcome
+  identification: null
+}
+
+const PL_COLUMN_KEYS = ['wavelength', 'intensity'] as const
+const PL_BASELINES: readonly PlBaseline[] = ['offset', 'arpls', 'none']
+const PL_SHAPES: readonly PlShape[] = ['gaussian', 'lorentzian', 'none']
+const PL_AXES: readonly PlAxis[] = ['energy', 'wavelength']
+
+export function plSettings(state: PlState, header: boolean): Json {
+  return { version: SETTINGS_VERSION, header, ...state }
+}
+
+export function restorePlSettings(saved: Json | null, dataset: Dataset | null): PlState {
+  const choices = isRecord(saved?.choices) ? saved.choices : {}
+  return {
+    columns: dataset ? restoreColumns(saved?.columns, dataset, PL_COLUMN_KEYS) : null,
+    choices: {
+      despike: typeof choices.despike === 'boolean' ? choices.despike : PL_INITIAL_CHOICES.despike,
+      baseline: restoreChoice(choices.baseline, PL_BASELINES, PL_INITIAL_CHOICES.baseline),
+      shape: restoreChoice(choices.shape, PL_SHAPES, PL_INITIAL_CHOICES.shape),
+      axis: restoreChoice(choices.axis, PL_AXES, PL_INITIAL_CHOICES.axis),
+    },
+    values: restoreValues(saved?.values, PL_INITIAL_VALUES),
+  }
+}
+
+export function restorePlResult(saved: Json | null): PlSavedResult | null {
+  const outcome = saved?.outcome
+  if (!isRecord(outcome) || !isRecord(outcome.result) || !isNumberArray(outcome.raw)) return null
+  const result = outcome.result
+  if (
+    !isNumberArray(result.wavelength) ||
+    !isNumberArray(result.corrected) ||
+    !isNumberArray(result.energy) ||
+    !Array.isArray(result.bands) ||
+    !Array.isArray(result.components) ||
+    !Array.isArray(result.excluded)
+  ) {
+    return null
+  }
+  return { outcome: outcome as unknown as PlOutcome, identification: null }
 }

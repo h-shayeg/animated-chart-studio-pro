@@ -787,3 +787,77 @@ class UvVisResult(BaseModel):
     peaks: list[UvVisPeak]
     tauc: TaucResult
     beer_lambert: BeerLambert | None
+
+
+# Photoluminescence --------------------------------------------------------------------------------
+
+PlShape = Literal["gaussian", "lorentzian", "none"]
+PlAxis = Literal["energy", "wavelength"]
+
+
+class PlRequest(BaseModel):
+    # Wavelengths in nm, in any order, and the emission measured per nanometre.
+    wavelength: list[float] = Field(min_length=20, max_length=200_000)
+    intensity: list[float] = Field(min_length=20, max_length=200_000)
+    despike: bool = False
+    despike_threshold: float = Field(default=8.0, ge=3, le=50)
+    smoothing_window: int = Field(default=5, ge=0, le=201)
+    # "offset" takes off the dark level of the detector, "arpls" a sloping or curved background.
+    baseline_method: Literal["none", "offset", "arpls"] = "offset"
+    # How stiff the arPLS baseline is: the power of ten of its smoothness for a 1 nm step.
+    baseline_smoothness: float = Field(default=6.0, ge=1, le=10)
+    min_prominence: float = Field(default=5.0, gt=0, le=100)
+    # In nm.
+    min_distance: float = Field(default=10.0, ge=0, le=500)
+    # The shape of the bands fitted at the peaks, or "none" to only measure them.
+    band_shape: PlShape = "gaussian"
+    # The axis the bands are fitted on: photon energy, after the Jacobian conversion of the
+    # intensity (Mooney and Kambhampati, J. Phys. Chem. Lett. 2013, 4, 3316), or wavelength.
+    fit_axis: PlAxis = "energy"
+    # The wavelength of the light that excited the sample, in nm: its scattered line and the
+    # second order of the grating at twice it are named and kept out of the fit.
+    excitation_wavelength: float | None = Field(default=None, gt=100, lt=3500)
+
+
+class PlBand(BaseModel):
+    # Where the band is, in nm and in eV.
+    position: float
+    energy: float
+    # On the corrected spectrum, per nanometre.
+    height: float
+    relative_intensity: float
+    # The full width at half height in nm and in eV.
+    fwhm: float
+    fwhm_energy: float
+    # The area on the fit axis, and its share of the area of all emission bands.
+    area: float
+    area_percent: float
+    fitted: bool
+    # Light that is not emission: the scattered excitation line, or its second order.
+    artifact: Literal["excitation", "second_order"] | None
+
+
+class PlResult(BaseModel):
+    wavelength: list[float]
+    despiked: list[float]
+    spikes: int
+    smoothed: list[float]
+    baseline: list[float]
+    corrected: list[float]
+    # The corrected spectrum on the energy axis, from low to high energy, per eV.
+    energy: list[float]
+    energy_intensity: list[float]
+    fit_axis: PlAxis
+    band_shape: PlShape
+    # The sum of the fitted bands and each band alone, on the wavelength axis and on the energy
+    # axis; empty when nothing was fitted.
+    fit: list[float]
+    components: list[list[float]]
+    fit_energy: list[float]
+    components_energy: list[list[float]]
+    r_squared: float | None
+    bands: list[PlBand]
+    # The area under the corrected emission over wavelength, without the excitation light.
+    integrated: float
+    # The ranges (nm) taken as excitation light.
+    excluded: list[list[float]]

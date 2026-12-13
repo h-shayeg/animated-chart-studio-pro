@@ -9,8 +9,9 @@
 A studio for animated, interactive charts, with analysis tools for materials-characterization
 data. Load a table or the file an instrument wrote, turn it into an animated chart, read its
 statistics, and analyse X-ray diffraction (XRD) patterns and Raman spectra down to the name of
-the material, infrared (FTIR) spectra down to their functional groups, and UV-Vis spectra down to
-their band gap and concentration.
+the material, infrared (FTIR) spectra down to their functional groups, UV-Vis spectra down to
+their band gap and concentration, and photoluminescence (PL) spectra down to their emission
+bands.
 The interface is in English and Persian (right to left), with a light and a dark theme.
 
 Version 2 is becoming a subscription site: the animated charts and the XRD analysis stay free,
@@ -107,6 +108,19 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 - Three views (as measured, the spectrum, the Tauc plot with its line and band gap), the peaks
   and the Tauc plot as CSV, and the chart as a PNG, JPEG or SVG picture.
 
+**Photoluminescence (PL) analysis**
+
+- Import with checks; cosmic-ray spikes removed; the dark level or a background taken off.
+- Gaussian or Lorentzian bands fitted at the peaks, on the photon-energy axis after the Jacobian
+  conversion (as emission bands should be), or on the wavelength axis; or the bands measured
+  without a fit.
+- Each band with its position and width in nm and in eV (meV), its height and its share of the
+  emission; the main emission and the integrated emission.
+- Given the excitation wavelength, the scattered excitation line and its second order at twice
+  the wavelength are named, shaded and kept out of the fit.
+- Three views (as measured, the bands in nm, the bands in eV), the bands as CSV, and the chart
+  as a picture.
+
 **Accounts**
 
 - Sign up and sign in with an email address and a password, sign out, and an account page for
@@ -116,7 +130,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 
 **Plans**
 
-- Charts and XRD are free for everyone. Raman, FTIR, UV-Vis and every analysis tool to come need the
+- Charts and XRD are free for everyone. Raman, FTIR, UV-Vis, PL and every analysis tool to come need the
   professional plan; its tab shows a lock and an offer to sign up or see the plans.
 - A pricing page (`/pricing`) lists the plans, what each includes and their prices.
 - Buying by card-to-card transfer: each purchase gets a unique amount (the price plus a few
@@ -151,7 +165,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 **Interface**
 
 - English and Persian, light and dark.
-- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman, FTIR and UV-Vis are built; the
+- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman, FTIR, UV-Vis and PL are built; the
   others are on the [roadmap](#roadmap).
 
 ## Screenshots
@@ -168,9 +182,9 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 | --- | --- |
 | ![The Raman tab: anatase identified, five bands fitted](docs/images/raman.png) | ![The FTIR tab: an ester spectrum with its functional groups and the CO₂ of the air](docs/images/ftir.png) |
 
-| UV-Vis analysis |
-| --- |
-| ![The UV-Vis tab: the band gap of a powder from its Tauc plot](docs/images/uvvis.png) |
+| UV-Vis analysis | PL analysis |
+| --- | --- |
+| ![The UV-Vis tab: the band gap of a powder from its Tauc plot](docs/images/uvvis.png) | ![The PL tab: two emission bands fitted on the energy axis, and the second order of the excitation named](docs/images/pl.png) |
 
 ## Quick start
 
@@ -300,6 +314,23 @@ UV-Vis needs the professional plan too; give your account the plan as for Raman.
 The powder gives 3.19 eV for a direct transition; the dye 10.0 µmol/L. A Tauc band gap is usually
 trusted to about 0.05 eV, and depends on choosing the right kind of transition.
 
+### PL analysis
+
+PL needs the professional plan too; give your account the plan as for Raman.
+
+1. Open the **PL** tab and press **Import data**. `samples/pl-zno-synthetic.csv` is a ZnO-like
+   powder excited at 325 nm, with a band-edge emission at 3.26 eV, a broad visible band at
+   2.35 eV, the second order of the excitation at 650 nm and two cosmic-ray spikes.
+2. The analysis runs at once. Tick **Remove cosmic-ray spikes**, type **325** as the
+   **Excitation wavelength** and press **Analyze**.
+3. The **Main emission** card gives the strongest band in nm and eV with its width in nm and
+   meV, the fit, and the integrated emission. The 650 nm line is named as excitation light and
+   shaded on the chart. The table lists every band.
+4. **Fit on** chooses the axis: keep **Energy (eV)** for emission bands. **Band shape**
+   chooses Gaussian or Lorentzian bands, or **Measure only**.
+
+The sample gives 380.3 nm (3.260 eV, 120 meV wide) and 527.7 nm (2.349 eV, 508 meV wide).
+
 ## Saving work
 
 Saving needs an account.
@@ -422,6 +453,7 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | `POST /api/v1/raman/identify` | Matches Raman bands against the reference library and returns the materials. |
 | `POST /api/v1/ftir/analyze` | Turns an infrared spectrum into absorbance, smooths it, removes its baseline, finds the bands and returns them with the functional groups that could explain each. |
 | `POST /api/v1/uvvis/analyze` | Turns a UV-Vis spectrum into absorbance or F(R), finds its peaks, reads the band gap from the Tauc plot and works out the concentration. |
+| `POST /api/v1/pl/analyze` | Fits the emission bands of a photoluminescence spectrum on the energy axis and names the excitation light. |
 
 For example:
 
@@ -463,9 +495,9 @@ in `frontend/nginx.conf` together with `CHART_STUDIO_MAX_UPLOAD_BYTES`.
 ## Project structure
 
 ~~~text
-backend/    FastAPI service: file reading, summaries, XRD, Raman, FTIR and UV-Vis analysis, accounts, plans,
+backend/    FastAPI service: file reading, summaries, XRD, Raman, FTIR, UV-Vis and PL analysis, accounts, plans,
             payments, saved work and the file store, the database
-frontend/   React app: chart studio, summary panel, XRD, Raman, FTIR and UV-Vis workspaces, account, plans and
+frontend/   React app: chart studio, summary panel, XRD, Raman, FTIR, UV-Vis and PL workspaces, account, plans and
             project pages; served by nginx in Docker
 deploy/     The site on its server: the production stack, Caddy, and the scripts that set up the
             server, deploy, back up and restore
@@ -512,8 +544,9 @@ Version 2 comes in two milestones, described step by step in [docs/roadmap.md](d
 
 1. **The subscription platform:** accounts, plans and access, payments, saved work, admin pages
    and the launch as version 2.0.0, with charts and XRD free and Raman paid.
-2. **The paid analysis tools**, one at a time: FTIR (in 2.1.0), UV-Vis (in 2.2.0), then
-   photoluminescence, XPS, EDS, XAS, NMR, mass spectra, TGA and DSC, and TPD and TPR.
+2. **The paid analysis tools**, one at a time: FTIR (in 2.1.0), UV-Vis (in 2.2.0),
+   photoluminescence (in 2.3.0), then XPS, EDS, XAS, NMR, mass spectra, TGA and DSC, and TPD and
+   TPR.
 
 Security problems are reported to the owner directly, see [SECURITY.md](SECURITY.md).
 

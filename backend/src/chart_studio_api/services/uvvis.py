@@ -22,8 +22,7 @@ from chart_studio_api.schemas import (
 from chart_studio_api.services import spectrum
 from chart_studio_api.services.spectrum import Array
 
-# h c in eV nm: the photon energy of a wavelength is HC / wavelength.
-HC = 1239.841984
+HC = spectrum.HC
 # A reflectance this small is read as this much, so the Kubelka-Munk function stays finite.
 MIN_REFLECTANCE = 1e-4
 EXPONENTS = {"direct": 2.0, "indirect": 0.5}

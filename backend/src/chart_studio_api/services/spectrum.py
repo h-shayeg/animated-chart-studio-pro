@@ -74,6 +74,9 @@ def prepare(axis: Axis, xs: Sequence[float], ys: Sequence[float]) -> tuple[Array
     return x, y
 
 
+# h c in eV nm: the photon energy of a wavelength in nm is HC / wavelength.
+HC = 1239.841984
+
 # A transmittance of zero or less has no absorbance; it is read as this much: 0.01 % of the
 # light through.
 MAX_ABSORBANCE = 4.0

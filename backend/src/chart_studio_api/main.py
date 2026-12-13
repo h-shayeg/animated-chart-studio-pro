@@ -8,6 +8,7 @@ from chart_studio_api.api import (
     ftir,
     health,
     payments,
+    pl,
     plans,
     raman,
     site,
@@ -42,6 +43,7 @@ def create_app() -> FastAPI:
     app.include_router(raman.router)
     app.include_router(ftir.router)
     app.include_router(uvvis.router)
+    app.include_router(pl.router)
     return app
 
 

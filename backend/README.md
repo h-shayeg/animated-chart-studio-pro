@@ -2,7 +2,7 @@
 
 The backend of [Animated Chart Studio](../README.md): a FastAPI service that reads uploaded files,
 works out their statistics and analyses X-ray diffraction (XRD) patterns, Raman spectra,
-infrared (FTIR) spectra and UV-Vis spectra. It keeps accounts, plans, payments and saved work in a database.
+infrared (FTIR) spectra, UV-Vis spectra and photoluminescence (PL) spectra. It keeps accounts, plans, payments and saved work in a database.
 
 ## Run it
 
@@ -78,12 +78,13 @@ http://localhost:8000/docs. To run it in Docker together with the frontend, use
 | `POST /api/v1/raman/identify` | JSON with the peaks, `shift_min`, `shift_max` and `tolerance` | the matching materials and the material of each peak |
 | `POST /api/v1/ftir/analyze` | JSON with `wavenumber`, `intensity`, `y_kind` and settings | the absorbance, smoothed, baseline and corrected curves, the peaks with the groups that could explain each, the groups named, and the points that let no light through |
 | `POST /api/v1/uvvis/analyze` | JSON with `wavelength`, `intensity`, `y_kind`, `transition` and settings | the absorbance or F(R), the peaks, the Tauc plot with its line and band gap (and the band gap corrected for absorption below the edge), and the concentration when ε is given |
+| `POST /api/v1/pl/analyze` | JSON with `wavelength`, `intensity`, `band_shape`, `fit_axis`, `excitation_wavelength` and settings | the emission bands with positions and widths in nm and eV, the fit on both axes, the excitation light named, and the integrated emission |
 
 Input that cannot be used gets status 422 with the reason in `detail`. A file over the size limit
 or a table over the row limit gets status 413. Too many attempts at signing in, signing up or
 asking for emails, and too many files read, analyses run, saves or payments opened, get status 429
-with a `Retry-After` header (the limits are in `api/auth.py` and `api/limits.py`). The Raman, FTIR
-and UV-Vis endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
+with a `Retry-After` header (the limits are in `api/auth.py` and `api/limits.py`). The Raman, FTIR,
+UV-Vis and PL endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
 the tool. A request that changes something
 and comes from another site gets 403.
 
@@ -121,7 +122,7 @@ repeated angle.
 The steps every tool shares (checks, smoothing, spikes, baselines, peaks, band fits and the
 matching of a library) are in `services/spectrum.py`, each a plain function tested on spectra
 whose answers are known ([ADR 0008](../docs/adr/0008-shared-spectrum-engine.md)). The XRD and
-Raman, FTIR and UV-Vis modules chain them and add what belongs to their technique.
+Raman, FTIR, UV-Vis and PL modules chain them and add what belongs to their technique.
 
 1. The points are sorted by angle and checked.
 2. The intensity is smoothed with a Savitzky-Golay filter.
@@ -274,6 +275,49 @@ On synthetic powders with gaps of 2.4, 3.2 and 3.8 eV, direct and indirect, with
 stray light, the band gap comes back within 0.02 eV; in steps of 5 nm, or with three times the
 usual noise, within 0.05 eV. No band gap is given for any of 200 spectra of pure noise. The tests
 are in `tests/test_uvvis.py`.
+
+### PL settings
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `despike` | `false` | replace cosmic-ray spikes of one or two points |
+| `despike_threshold` | `8` | how far above its neighbours a point must be to count as a spike |
+| `smoothing_window` | `5` | points in the smoothing window; `0` switches smoothing off |
+| `baseline_method` | `offset` | `offset` takes off the dark level of the detector (the 5th percentile of the spectrum), `arpls` a sloping or curved background, `none` keeps it |
+| `baseline_smoothness` | `6` | stiffness of the arPLS baseline, from 1 to 10 |
+| `min_prominence` | `5` | smallest peak, in percent of the tallest one |
+| `min_distance` | `10` | smallest gap between two peaks in nm |
+| `band_shape` | `gaussian` | `gaussian` or `lorentzian` bands fitted at the peaks, or `none` to measure them only |
+| `fit_axis` | `energy` | fit the bands on photon energy (after the Jacobian conversion) or on wavelength |
+| `excitation_wavelength` | empty | the excitation wavelength in nm: the light within 10 nm of it and of twice it is named and kept out of the fit |
+
+A spectrum needs between 20 and 200 000 points, with wavelengths between 100 and 3500 nm and no
+repeated wavelength, in either order.
+
+## How the PL analysis works
+
+1. The points are sorted by wavelength and checked. Cosmic-ray spikes are replaced when asked,
+   the spectrum is smoothed, and the dark level or background is taken off.
+2. **The excitation light.** With the excitation wavelength given, the scattered excitation line
+   and the second order of the grating at twice the wavelength (a 325 nm laser shows again at
+   650 nm) are not emission. Peaks within 10 nm of either are named as excitation light, left out
+   of the fit, the shares of the bands and the integrated emission, and the range is shaded.
+3. **The energy axis.** An emission band has its shape on the energy axis, but the spectrometer
+   measures per nanometre. The spectrum becomes one per electronvolt by the Jacobian conversion,
+   `I(E) = I(λ) λ² / hc` (Mooney and Kambhampati, J. Phys. Chem. Lett. 2013, 4, 3316,
+   doi:10.1021/jz401508t), scaled to keep its size at the top of the emission. Without it a broad
+   band fitted on the wavelength axis comes out skewed and shifted: a Gaussian 0.6 eV wide at
+   2.0 eV moves by more than 0.01 eV.
+4. **The bands.** Peaks are found by their prominence, and a Gaussian or Lorentzian band is
+   fitted at each, all together, on the chosen axis. Each band gets its position and width in nm
+   and in eV, its height on the measured spectrum, its area and its share of the emission. When
+   the fit does not converge the bands are measured on the points instead, and the page says so.
+5. **The integrated emission** is the area under the corrected spectrum over wavelength, without
+   the excitation light. It compares samples measured with the same settings: weaker emission
+   from a photocatalyst often means that fewer charges recombine.
+
+On the sample, the two bands built at 3.26 eV (0.12 eV wide) and 2.35 eV (0.50 eV wide) come
+back as 3.260 eV and 120 meV, and 2.349 eV and 508 meV. The tests are in `tests/test_pl.py`.
 
 ## The reference libraries
 
@@ -536,7 +580,7 @@ src/chart_studio_api/
   observability.py  request ids and log lines
   cli.py         the chart-studio-admin command
   services/      the work itself: reading files, statistics, the steps every spectrum tool shares
-                 (spectrum.py), XRD, Raman, FTIR and UV-Vis analysis and identification,
+                 (spectrum.py), XRD, Raman, FTIR, UV-Vis and PL analysis and identification,
                  accounts, passwords, emails, rate limits, payments, saved work, the file store,
                  admin work, the audit log and reminders
   data/          the XRD and Raman reference libraries and the FTIR group table

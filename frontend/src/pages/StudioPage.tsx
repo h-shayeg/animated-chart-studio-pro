@@ -11,6 +11,7 @@ import { LockedTool } from '../components/LockedTool'
 import { FtirWorkspace } from '../components/FtirWorkspace'
 import { RamanWorkspace } from '../components/RamanWorkspace'
 import { UvVisWorkspace } from '../components/UvVisWorkspace'
+import { PlWorkspace } from '../components/PlWorkspace'
 import { RibbonTabs } from '../components/Ribbon'
 import { SummaryPanel } from '../components/SummaryPanel'
 import { UploadPanel } from '../components/UploadPanel'
@@ -65,7 +66,7 @@ export function StudioPage() {
   const openedChart = useDatasetStore((state) => state.opened)
   const [tab, setTab] = useState<TabId>('chart')
   const [opened, setOpened] = useState<
-    Partial<Record<'xrd' | 'raman' | 'ftir' | 'uvvis', OpenedWork>>
+    Partial<Record<'xrd' | 'raman' | 'ftir' | 'uvvis' | 'pl', OpenedWork>>
   >({})
   const onOpened = useCallback((work: OpenedWork) => {
     if (work.tool === 'chart') void useDatasetStore.getState().openSaved(work)
@@ -153,6 +154,9 @@ export function StudioPage() {
         </div>
         <div hidden={tab !== 'uvvis'}>
           {tool('uvvis', <UvVisWorkspace key={opened.uvvis?.token ?? 0} opened={opened.uvvis} />)}
+        </div>
+        <div hidden={tab !== 'pl'}>
+          {tool('pl', <PlWorkspace key={opened.pl?.token ?? 0} opened={opened.pl} />)}
         </div>
         {soon}
       </main>

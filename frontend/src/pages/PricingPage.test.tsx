@@ -23,7 +23,7 @@ const CATALOG: PlanCatalog = {
       code: 'pro',
       name_en: 'Professional',
       name_fa: 'حرفه‌ای',
-      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl'],
+      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps'],
       prices: [],
       max_projects: null,
       max_storage_mb: 2048,
@@ -36,6 +36,11 @@ const CATALOG: PlanCatalog = {
     { code: 'ftir', name_en: 'Infrared spectroscopy (FTIR)', name_fa: 'طیف‌سنجی فروسرخ (FTIR)' },
     { code: 'uvvis', name_en: 'UV-Vis spectroscopy', name_fa: 'طیف‌سنجی UV-Vis' },
     { code: 'pl', name_en: 'Photoluminescence (PL)', name_fa: 'فوتولومینسانس (PL)' },
+    {
+      code: 'xps',
+      name_en: 'X-ray photoelectron spectroscopy (XPS)',
+      name_fa: 'طیف‌سنجی فوتوالکترون پرتو ایکس (XPS)',
+    },
   ],
   payments_open: false,
   refund_days: 7,
@@ -120,10 +125,10 @@ it('marks the tools that are not built yet as coming soon', async () => {
 
   const pro = await screen.findByRole('article', { name: 'Professional' })
 
-  expect(within(pro).getByText('Photoluminescence (PL)')).toHaveTextContent(
-    'Photoluminescence (PL)coming soon',
+  expect(within(pro).getByText('X-ray photoelectron spectroscopy (XPS)')).toHaveTextContent(
+    'X-ray photoelectron spectroscopy (XPS)coming soon',
   )
-  expect(within(pro).getByText('UV-Vis spectroscopy')).not.toHaveTextContent('coming soon')
+  expect(within(pro).getByText('Photoluminescence (PL)')).not.toHaveTextContent('coming soon')
 })
 
 function onSale(): PlanCatalog {

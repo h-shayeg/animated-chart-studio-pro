@@ -84,7 +84,11 @@ beforeEach(() => {
   useDatasetStore.getState().reset()
   useAuthStore.setState({ user: USER, status: 'signed-in' })
   useAccessStore.setState({
-    access: { plan: null, ends_at: null, features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis'] },
+    access: {
+      plan: null,
+      ends_at: null,
+      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl'],
+    },
     status: 'ready',
   })
 })
@@ -334,6 +338,91 @@ it('opens a saved UV-Vis analysis with its band gap, without analysing again', a
   expect(screen.getByRole('button', { name: 'R (%)' })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getByRole('button', { name: 'Indirect' })).toHaveAttribute('aria-pressed', 'true')
   expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/uvvis/analyze')).toBe(false)
+})
+
+it('opens a saved PL analysis with its bands, without analysing again', async () => {
+  const saved: SavedAnalysisDetail = {
+    ...XRD_ANALYSIS,
+    id: 'a6',
+    dataset_filename: 'zno.csv',
+    tool: 'pl',
+    name: 'ZnO',
+    settings: {
+      version: 1,
+      header: true,
+      columns: { wavelength: 'wavelength', intensity: 'counts' },
+      choices: { despike: true, baseline: 'offset', shape: 'gaussian', axis: 'wavelength' },
+      values: {},
+    },
+    result: {
+      outcome: {
+        result: {
+          wavelength: [370, 380, 390],
+          despiked: [10, 100, 10],
+          spikes: 0,
+          smoothed: [10, 100, 10],
+          baseline: [0, 0, 0],
+          corrected: [10, 100, 10],
+          energy: [3.18, 3.26, 3.35],
+          energy_intensity: [10, 100, 10],
+          fit_axis: 'wavelength',
+          band_shape: 'gaussian',
+          fit: [10, 100, 10],
+          components: [[10, 100, 10]],
+          fit_energy: [10, 100, 10],
+          components_energy: [[10, 100, 10]],
+          r_squared: 0.999,
+          bands: [
+            {
+              position: 380,
+              energy: 3.263,
+              height: 100,
+              relative_intensity: 100,
+              fwhm: 14,
+              fwhm_energy: 0.12,
+              area: 1,
+              area_percent: 100,
+              fitted: true,
+              artifact: null,
+            },
+          ],
+          integrated: 1500,
+          excluded: [],
+        },
+        raw: [10, 100, 10],
+      },
+      identification: null,
+    },
+  }
+  const spectrum: Dataset = {
+    filename: 'zno.csv',
+    rows: 2,
+    columns: [
+      { name: 'wavelength', kind: 'numeric', missing: 0 },
+      { name: 'counts', kind: 'numeric', missing: 0 },
+    ],
+    data: [
+      { wavelength: 370, counts: 10 },
+      { wavelength: 390, counts: 10 },
+    ],
+  }
+  const fetchMock = stubApi({
+    'GET /api/v1/analyses/a6': () => jsonResponse(saved),
+    'GET /api/v1/datasets/d1/file': () => new Response('wavelength,counts\n'),
+    'POST /api/v1/datasets/parse': () => jsonResponse(spectrum),
+  })
+  renderPage(<StudioPage />, '/?open=a6', '/')
+
+  expect(await screen.findByText('380.0 nm · 3.263 eV')).toBeInTheDocument()
+  expect(selected('PL')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Wavelength (nm)' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  // Raman's tab, hidden, has the same box, unchecked.
+  const boxes = screen.getAllByLabelText('Remove cosmic-ray spikes') as HTMLInputElement[]
+  expect(boxes.filter((box) => box.checked)).toHaveLength(1)
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/pl/analyze')).toBe(false)
 })
 
 it('opens a saved chart with its own settings', async () => {
