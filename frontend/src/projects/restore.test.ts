@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Dataset } from '../api'
 import { FTIR_INITIAL_CHOICES, FTIR_INITIAL_VALUES } from '../chart/ftirOptions'
 import { UVVIS_INITIAL_CHOICES, UVVIS_INITIAL_VALUES } from '../chart/uvvisOptions'
+import { PL_INITIAL_CHOICES, PL_INITIAL_VALUES } from '../chart/plOptions'
 import { RAMAN_INITIAL_CHOICES, RAMAN_INITIAL_VALUES } from '../chart/ramanOptions'
 import { defaultConfig } from '../chart/types'
 import { INITIAL_VALUES } from '../chart/xrdOptions'
@@ -11,6 +12,7 @@ import {
   chartSettings,
   ftirSettings,
   uvvisSettings,
+  plSettings,
   ramanSettings,
   restoreChartConfig,
   restoreColumns,
@@ -18,6 +20,8 @@ import {
   restoreFtirSettings,
   restoreUvVisResult,
   restoreUvVisSettings,
+  restorePlResult,
+  restorePlSettings,
   restoreRamanResult,
   restoreRamanSettings,
   restoreValues,
@@ -264,6 +268,61 @@ describe('UV-Vis', () => {
       { ...outcome.result, smoothed: undefined },
     ]) {
       expect(restoreUvVisResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
+    }
+  })
+})
+
+describe('PL', () => {
+  const outcome = {
+    result: {
+      wavelength: [400, 401],
+      corrected: [1, 2],
+      energy: [3.09, 3.1],
+      bands: [],
+      components: [],
+      excluded: [],
+    },
+    raw: [10, 20],
+  }
+
+  it('saves and restores the columns, the choices and the typed values', () => {
+    const state = {
+      columns: { wavelength: 'two_theta', intensity: 'intensity' },
+      choices: {
+        despike: true,
+        baseline: 'arpls' as const,
+        shape: 'lorentzian' as const,
+        axis: 'wavelength' as const,
+      },
+      values: { ...PL_INITIAL_VALUES, excitation: '325' },
+    }
+
+    expect(restorePlSettings(plSettings(state, true), dataset)).toEqual(state)
+  })
+
+  it('opens an old or damaged save with the defaults', () => {
+    expect(restorePlSettings({ choices: { despike: 'yes', shape: 'voigt' } }, dataset)).toEqual({
+      columns: null,
+      choices: PL_INITIAL_CHOICES,
+      values: PL_INITIAL_VALUES,
+    })
+  })
+
+  it('restores a saved result, which never has a second identification', () => {
+    expect(restorePlResult({ outcome, identification: null })).toEqual({
+      outcome,
+      identification: null,
+    })
+  })
+
+  it('ignores a result that is not one', () => {
+    expect(restorePlResult(null)).toBeNull()
+    for (const broken of [
+      { ...outcome.result, bands: null },
+      { ...outcome.result, energy: ['a'] },
+      { ...outcome.result, excluded: undefined },
+    ]) {
+      expect(restorePlResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
     }
   })
 })

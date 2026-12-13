@@ -62,17 +62,22 @@ export interface ResultsProps<R, I> {
   identifyError: string | null
 }
 
+// Whether a result has peaks to name: a tool that identifies materials does so from its peaks.
+function hasPeaks(result: object): boolean {
+  return 'peaks' in result && Array.isArray(result.peaks) && result.peaks.length > 0
+}
+
 // Everything that makes one tool different from another.
 export interface SpectrumTool<
   C extends { intensity: string },
   Ch,
   F extends string,
   O,
-  R extends { peaks: unknown[] },
+  R extends object,
   I,
 > {
   // The ribbon tab and the tool of saved work; also in file names: si-xrd-peaks.csv.
-  id: 'xrd' | 'raman' | 'ftir' | 'uvvis'
+  id: 'xrd' | 'raman' | 'ftir' | 'uvvis' | 'pl'
   // In the default name of saved work: "si (XRD)".
   label: string
   accent: Accent
@@ -107,7 +112,7 @@ interface SpectrumWorkspaceProps<
   Ch,
   F extends string,
   O,
-  R extends { peaks: unknown[] },
+  R extends object,
   I,
 > {
   tool: SpectrumTool<C, Ch, F, O, R, I>
@@ -120,7 +125,7 @@ export function SpectrumWorkspace<
   Ch,
   F extends string,
   O,
-  R extends { peaks: unknown[] },
+  R extends object,
   I,
 >({ tool, opened = null }: SpectrumWorkspaceProps<C, Ch, F, O, R, I>) {
   const { t } = useTranslation()
@@ -160,7 +165,7 @@ export function SpectrumWorkspace<
   const setField = (id: F, value: string) => setValues((current) => ({ ...current, [id]: value }))
 
   const identify = async (result: R, options: O, typed = values) => {
-    if (!tool.identify || !tool.readTolerance || result.peaks.length === 0) return
+    if (!tool.identify || !tool.readTolerance || !hasPeaks(result)) return
     const tolerance = tool.readTolerance(typed)
     if (tolerance === null) {
       setIdentifyError(t(`${tool.id}.invalidNumber`))

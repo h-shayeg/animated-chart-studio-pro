@@ -471,3 +471,70 @@ export function analyzeUvVis(
 ): Promise<UvVisResult> {
   return postJson<UvVisResult>('/api/v1/uvvis/analyze', { wavelength, intensity, ...options })
 }
+
+// Photoluminescence ---------------------------------------------------------------------------
+
+export type PlShape = 'gaussian' | 'lorentzian' | 'none'
+export type PlAxis = 'energy' | 'wavelength'
+
+export interface PlOptions {
+  despike: boolean
+  despike_threshold: number
+  smoothing_window: number
+  baseline_method: 'none' | 'offset' | 'arpls'
+  baseline_smoothness: number
+  min_prominence: number
+  min_distance: number
+  band_shape: PlShape
+  // The axis the bands are fitted on: photon energy (after the Jacobian conversion) or wavelength.
+  fit_axis: PlAxis
+  // The excitation wavelength (nm): its scattered line and second order are named, not fitted.
+  excitation_wavelength: number | null
+}
+
+export interface PlBand {
+  // In nm and in eV.
+  position: number
+  energy: number
+  height: number
+  relative_intensity: number
+  // Full width at half height in nm and in eV.
+  fwhm: number
+  fwhm_energy: number
+  area: number
+  area_percent: number
+  fitted: boolean
+  // Light that is not emission.
+  artifact: 'excitation' | 'second_order' | null
+}
+
+export interface PlResult {
+  wavelength: number[]
+  despiked: number[]
+  spikes: number
+  smoothed: number[]
+  baseline: number[]
+  corrected: number[]
+  // The corrected spectrum per eV, from low to high energy.
+  energy: number[]
+  energy_intensity: number[]
+  fit_axis: PlAxis
+  band_shape: PlShape
+  // The fitted bands, summed and one by one, on each axis; empty when nothing was fitted.
+  fit: number[]
+  components: number[][]
+  fit_energy: number[]
+  components_energy: number[][]
+  r_squared: number | null
+  bands: PlBand[]
+  integrated: number
+  excluded: number[][]
+}
+
+export function analyzePl(
+  wavelength: number[],
+  intensity: number[],
+  options: PlOptions,
+): Promise<PlResult> {
+  return postJson<PlResult>('/api/v1/pl/analyze', { wavelength, intensity, ...options })
+}

@@ -27,7 +27,7 @@ export const SPECTRUM_TABS: SpectrumTab[] = [
   { id: 'raman', issue: null },
   { id: 'ftir', issue: null },
   { id: 'uvvis', issue: null },
-  { id: 'pl', issue: 21 },
+  { id: 'pl', issue: null },
   { id: 'xps', issue: 22 },
   { id: 'eds', issue: 23 },
   { id: 'xas', issue: 24 },

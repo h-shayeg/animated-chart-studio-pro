@@ -6,6 +6,27 @@ The changes of each release are written down here. The format follows
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-13
+
+Photoluminescence.
+
+### Added
+
+- PL analysis on its own tab, for the professional plan: spike removal, the dark level or a background taken off, and Gaussian or Lorentzian bands fitted at the peaks.
+- The bands are fitted on the photon-energy axis after the Jacobian conversion, I(E) = I(λ)·λ²/hc (Mooney and Kambhampati, 2013), or on the wavelength axis if chosen. Each band has its position and width in nm and eV, its height and its share of the emission.
+- Given the excitation wavelength, the scattered excitation line and its second order at twice the wavelength are named, shaded on the chart and kept out of the fit.
+- The main emission and the integrated emission; three views (as measured, the bands in nm, the bands in eV); the bands as CSV.
+- `POST /api/v1/pl/analyze`.
+- PL work is saved and opened again like the other tools.
+- A synthetic ZnO-like sample in `samples/`, and ADR 0011.
+
+### Changed
+
+- The constant h·c moved into the shared spectrum engine, for UV-Vis and PL.
+- The shared workspace no longer needs a list of peaks in every result; only tools that identify materials use one.
+- Charts can shade a range of the x axis.
+
+
 ## [2.2.0] - 2026-12-13
 
 UV-Vis: the band gap and the concentration.
@@ -146,6 +167,7 @@ The first release: animated charts, statistics and XRD analysis.
 - `docker compose up --build` starts the whole app on http://localhost:8080.
 - Each release publishes two Docker images, `ghcr.io/h-shayeg/animated-chart-studio-backend` and `ghcr.io/h-shayeg/animated-chart-studio-frontend`.
 
+[2.3.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.3.0
 [2.2.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.2.0
 [2.1.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.1.0
 [2.0.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.0.0

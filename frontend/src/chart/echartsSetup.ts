@@ -3,6 +3,7 @@ import {
   DataZoomComponent,
   GridComponent,
   LegendComponent,
+  MarkAreaComponent,
   TitleComponent,
   TooltipComponent,
   VisualMapComponent,
@@ -22,6 +23,8 @@ echarts.use([
   DataZoomComponent,
   GridComponent,
   LegendComponent,
+  // Shades a range of the x axis, such as the excitation light of a PL spectrum.
+  MarkAreaComponent,
   TitleComponent,
   TooltipComponent,
   VisualMapComponent,
