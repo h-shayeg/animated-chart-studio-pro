@@ -1,8 +1,8 @@
 # Chart Studio API
 
 The backend of [Animated Chart Studio](../README.md): a FastAPI service that reads uploaded files,
-works out their statistics and analyses X-ray diffraction (XRD) patterns, Raman spectra and
-infrared (FTIR) spectra. It keeps accounts, plans, payments and saved work in a database.
+works out their statistics and analyses X-ray diffraction (XRD) patterns, Raman spectra,
+infrared (FTIR) spectra and UV-Vis spectra. It keeps accounts, plans, payments and saved work in a database.
 
 ## Run it
 
@@ -77,12 +77,13 @@ http://localhost:8000/docs. To run it in Docker together with the frontend, use
 | `POST /api/v1/raman/analyze` | JSON with `shift`, `intensity` and settings | the despiked, smoothed, baseline, corrected and fitted curves, the peaks, the number of spikes removed and, for a carbon, its bands |
 | `POST /api/v1/raman/identify` | JSON with the peaks, `shift_min`, `shift_max` and `tolerance` | the matching materials and the material of each peak |
 | `POST /api/v1/ftir/analyze` | JSON with `wavenumber`, `intensity`, `y_kind` and settings | the absorbance, smoothed, baseline and corrected curves, the peaks with the groups that could explain each, the groups named, and the points that let no light through |
+| `POST /api/v1/uvvis/analyze` | JSON with `wavelength`, `intensity`, `y_kind`, `transition` and settings | the absorbance or F(R), the peaks, the Tauc plot with its line and band gap (and the band gap corrected for absorption below the edge), and the concentration when ε is given |
 
 Input that cannot be used gets status 422 with the reason in `detail`. A file over the size limit
 or a table over the row limit gets status 413. Too many attempts at signing in, signing up or
 asking for emails, and too many files read, analyses run, saves or payments opened, get status 429
-with a `Retry-After` header (the limits are in `api/auth.py` and `api/limits.py`). The Raman and
-FTIR endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
+with a `Retry-After` header (the limits are in `api/auth.py` and `api/limits.py`). The Raman, FTIR
+and UV-Vis endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
 the tool. A request that changes something
 and comes from another site gets 403.
 
@@ -120,7 +121,7 @@ repeated angle.
 The steps every tool shares (checks, smoothing, spikes, baselines, peaks, band fits and the
 matching of a library) are in `services/spectrum.py`, each a plain function tested on spectra
 whose answers are known ([ADR 0008](../docs/adr/0008-shared-spectrum-engine.md)). The XRD and
-Raman and FTIR modules chain them and add what belongs to their technique.
+Raman, FTIR and UV-Vis modules chain them and add what belongs to their technique.
 
 1. The points are sorted by angle and checked.
 2. The intensity is smoothed with a Savitzky-Golay filter.
@@ -213,6 +214,66 @@ high to low.
 
 The group ranges overlap, so the groups of a peak are candidates and not an identification; a
 group is confirmed by its other bands and by other data. The page says so next to the groups.
+
+### UV-Vis settings
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `y_kind` | `absorbance` | what the intensity is: `absorbance`, `transmittance_percent`, `transmittance` (0–1), `reflectance_percent` or `reflectance` (0–1) |
+| `smoothing_window` | `7` | points in the smoothing window; `0` switches smoothing off |
+| `min_prominence` | `5` | smallest peak, in percent of the tallest one |
+| `min_distance` | `10` | smallest gap between two peaks in nm |
+| `transition` | `direct` | the kind of transition across the band gap: `direct` plots (F hν)², `indirect` plots (F hν)^½ |
+| `fit_low`, `fit_high` | empty | the photon energies (eV) between which the Tauc line is fitted; both empty to find the straight part automatically |
+| `epsilon` | empty | the molar absorption coefficient in L mol⁻¹ cm⁻¹; no concentration without it |
+| `path_length` | `1` | the path length of the cell in cm |
+| `concentration_wavelength` | empty | where the concentration is worked out, in nm; the tallest peak when empty |
+
+A spectrum needs between 20 and 200 000 points, with wavelengths between 100 and 3500 nm and no
+repeated wavelength, in either order.
+
+## How the UV-Vis analysis works
+
+1. The points are sorted by wavelength and checked. Transmittance becomes absorbance,
+   `A = −log10(T)`. A diffuse reflectance becomes the Kubelka–Munk function
+   `F(R) = (1 − R)² / 2R`, which follows the absorption of a powder as absorbance does for a
+   solution. Points that cannot be measured (no light through, or a reflectance of 0 or below,
+   or above 100 %) are held at the edge of the range and counted.
+2. The values are smoothed and the peaks found by their prominence; each peak gets its photon
+   energy, `E = 1239.84 / λ` eV.
+3. **The Tauc plot**: `(F hν)^n` against `hν`, with `n = 2` for a direct transition and
+   `n = 1/2` for an indirect one, scaled so the largest is 1. Above the band gap a straight part
+   of it meets zero at the band gap.
+4. **The straight part is found automatically** when no range is given:
+   - The steepest point of the first rise is read on an even energy grid, as the slope of a line
+     fitted over 0.1 eV around each point. The first rise runs up to where the plot first reaches
+     half its top, because an analyst draws the line through the first rise, not a later one.
+   - Each slope is compared after taking off three times its uncertainty, which grows with the
+     noise, so a noisy stretch cannot win by a random bump. Where the plot is about as steep over
+     a stretch, the line starts at the beginning of it.
+   - From there the line takes in its neighbours, one at a time on the side that fits better. The
+     next five points on a side are judged together: the line goes on while their mean distance
+     from it is within three times the uncertainty of that distance. A bend moves several points
+     to the same side of the line, and noise does not.
+   - The noise of each point is measured from second differences of the unsmoothed plot, with
+     its sign kept, so a curve does not count as noise and noise around zero is not hidden.
+   - The line is fitted to the measured points; smoothing only shapes the plot that is drawn.
+   - A line found this way must fit with R² of at least 0.8, rise across its points by at least
+     twelve times their noise, and meet zero inside the measured spectrum. Otherwise no band gap
+     is given: noise, or a spectrum without an edge, has none.
+5. **Absorption below the edge.** A modified semiconductor (doped, with a co-catalyst, with
+   defects) also absorbs below its band gap, which pulls the Tauc line down. A line is fitted
+   through the half electronvolt that ends 0.1 eV below the band gap; when that absorption is
+   more than 1 % of the plot's top, the point where the Tauc line meets it is given as the
+   corrected band gap (Makuła, Pacia and Macyk, J. Phys. Chem. Lett. 2018, 9, 6814,
+   doi:10.1021/acs.jpclett.8b02892).
+6. **Beer–Lambert**: with ε given, `c = A / (ε l)` at the chosen wavelength or the tallest peak.
+   A reflectance gives no concentration.
+
+On synthetic powders with gaps of 2.4, 3.2 and 3.8 eV, direct and indirect, with and without
+stray light, the band gap comes back within 0.02 eV; in steps of 5 nm, or with three times the
+usual noise, within 0.05 eV. No band gap is given for any of 200 spectra of pure noise. The tests
+are in `tests/test_uvvis.py`.
 
 ## The reference libraries
 
@@ -475,7 +536,7 @@ src/chart_studio_api/
   observability.py  request ids and log lines
   cli.py         the chart-studio-admin command
   services/      the work itself: reading files, statistics, the steps every spectrum tool shares
-                 (spectrum.py), XRD, Raman and FTIR analysis and identification,
+                 (spectrum.py), XRD, Raman, FTIR and UV-Vis analysis and identification,
                  accounts, passwords, emails, rate limits, payments, saved work, the file store,
                  admin work, the audit log and reminders
   data/          the XRD and Raman reference libraries and the FTIR group table

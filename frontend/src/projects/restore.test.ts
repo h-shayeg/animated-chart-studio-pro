@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Dataset } from '../api'
 import { FTIR_INITIAL_CHOICES, FTIR_INITIAL_VALUES } from '../chart/ftirOptions'
+import { UVVIS_INITIAL_CHOICES, UVVIS_INITIAL_VALUES } from '../chart/uvvisOptions'
 import { RAMAN_INITIAL_CHOICES, RAMAN_INITIAL_VALUES } from '../chart/ramanOptions'
 import { defaultConfig } from '../chart/types'
 import { INITIAL_VALUES } from '../chart/xrdOptions'
@@ -9,11 +10,14 @@ import {
   SETTINGS_VERSION,
   chartSettings,
   ftirSettings,
+  uvvisSettings,
   ramanSettings,
   restoreChartConfig,
   restoreColumns,
   restoreFtirResult,
   restoreFtirSettings,
+  restoreUvVisResult,
+  restoreUvVisSettings,
   restoreRamanResult,
   restoreRamanSettings,
   restoreValues,
@@ -210,6 +214,56 @@ describe('FTIR', () => {
       { ...outcome.result, wavenumber: ['a'] },
     ]) {
       expect(restoreFtirResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
+    }
+  })
+})
+
+describe('UV-Vis', () => {
+  const outcome = {
+    result: {
+      y_kind: 'reflectance_percent',
+      wavelength: [300, 301],
+      smoothed: [1, 2],
+      peaks: [],
+      tauc: { energy: [4.12, 4.13], values: [0.5, 1] },
+    },
+    raw: [20, 10],
+  }
+
+  it('saves and restores the columns, the choices and the typed values', () => {
+    const state = {
+      columns: { wavelength: 'two_theta', intensity: 'intensity' },
+      choices: { yKind: 'reflectance_percent' as const, transition: 'indirect' as const },
+      values: { ...UVVIS_INITIAL_VALUES, fitLow: '3.2', fitHigh: '3.4' },
+    }
+
+    expect(restoreUvVisSettings(uvvisSettings(state, true), dataset)).toEqual(state)
+  })
+
+  it('opens an old or damaged save with the defaults', () => {
+    expect(restoreUvVisSettings({ choices: { transition: 'sideways' } }, dataset)).toEqual({
+      columns: null,
+      choices: UVVIS_INITIAL_CHOICES,
+      values: UVVIS_INITIAL_VALUES,
+    })
+  })
+
+  it('restores a saved result, which never has a second identification', () => {
+    expect(restoreUvVisResult({ outcome, identification: null })).toEqual({
+      outcome,
+      identification: null,
+    })
+  })
+
+  it('ignores a result that is not one', () => {
+    expect(restoreUvVisResult(null)).toBeNull()
+    for (const broken of [
+      { ...outcome.result, y_kind: 'counts' },
+      { ...outcome.result, tauc: null },
+      { ...outcome.result, tauc: { energy: [1], values: ['a'] } },
+      { ...outcome.result, smoothed: undefined },
+    ]) {
+      expect(restoreUvVisResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
     }
   })
 })

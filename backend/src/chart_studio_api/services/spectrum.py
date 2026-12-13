@@ -74,6 +74,31 @@ def prepare(axis: Axis, xs: Sequence[float], ys: Sequence[float]) -> tuple[Array
     return x, y
 
 
+# A transmittance of zero or less has no absorbance; it is read as this much: 0.01 % of the
+# light through.
+MAX_ABSORBANCE = 4.0
+
+
+@dataclass(frozen=True)
+class Absorbance:
+    values: Array
+    # Points whose transmittance was zero or less.
+    clipped: int
+
+
+def to_absorbance(y: Array, kind: str) -> Absorbance:
+    """The data as absorbance, A = -log10(T), with T as a fraction.
+
+    `kind` is "absorbance", "transmittance" (from 0 to 1) or "transmittance_percent".
+    """
+    if kind == "absorbance":
+        return Absorbance(y.copy(), 0)
+    fraction = y / 100 if kind == "transmittance_percent" else y.copy()
+    dark = fraction <= 10**-MAX_ABSORBANCE
+    safe = np.where(dark, 10**-MAX_ABSORBANCE, fraction)
+    return Absorbance(np.asarray(-np.log10(safe), dtype=np.float64), int(dark.sum()))
+
+
 def step(x: Array) -> float:
     """The usual distance between two points on the x axis."""
     return float(np.median(np.diff(x)))

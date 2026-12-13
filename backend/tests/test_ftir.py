@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from chart_studio_api.schemas import FtirRequest, FtirResult
-from chart_studio_api.services import ftir
+from chart_studio_api.services import ftir, spectrum
 from conftest import sign_in
 
 URL = "/api/v1/ftir/analyze"
@@ -45,14 +45,14 @@ def gaussian(x: np.ndarray, centre: float, height: float, fwhm: float) -> np.nda
 def test_transmittance_becomes_absorbance(
     kind: str, values: list[float], absorbance: list[float]
 ) -> None:
-    result = ftir.to_absorbance(np.array(values), kind)
+    result = spectrum.to_absorbance(np.array(values), kind)
 
     assert result.values == pytest.approx(absorbance)
     assert result.clipped == 0
 
 
 def test_no_light_through_is_read_as_an_absorbance_of_four_and_counted() -> None:
-    result = ftir.to_absorbance(np.array([50.0, 0.0, -0.3]), "transmittance_percent")
+    result = spectrum.to_absorbance(np.array([50.0, 0.0, -0.3]), "transmittance_percent")
 
     assert result.values[1:] == pytest.approx([4.0, 4.0])
     assert result.clipped == 2

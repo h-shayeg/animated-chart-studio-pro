@@ -23,7 +23,7 @@ const CATALOG: PlanCatalog = {
       code: 'pro',
       name_en: 'Professional',
       name_fa: 'حرفه‌ای',
-      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis'],
+      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl'],
       prices: [],
       max_projects: null,
       max_storage_mb: 2048,
@@ -35,6 +35,7 @@ const CATALOG: PlanCatalog = {
     { code: 'raman', name_en: 'Raman spectroscopy', name_fa: 'طیف‌سنجی رامان' },
     { code: 'ftir', name_en: 'Infrared spectroscopy (FTIR)', name_fa: 'طیف‌سنجی فروسرخ (FTIR)' },
     { code: 'uvvis', name_en: 'UV-Vis spectroscopy', name_fa: 'طیف‌سنجی UV-Vis' },
+    { code: 'pl', name_en: 'Photoluminescence (PL)', name_fa: 'فوتولومینسانس (PL)' },
   ],
   payments_open: false,
   refund_days: 7,
@@ -82,7 +83,11 @@ it('says that prices come soon, and that buying is not open yet', async () => {
 it('shows the prices in tomans and Persian, and marks the plan the user has', async () => {
   await i18n.changeLanguage('fa')
   useAccessStore.setState({
-    access: { plan: { code: 'pro', name_en: 'Professional', name_fa: 'حرفه‌ای' }, ends_at: null, features: [] },
+    access: {
+      plan: { code: 'pro', name_en: 'Professional', name_fa: 'حرفه‌ای' },
+      ends_at: null,
+      features: [],
+    },
     status: 'ready',
   })
   const priced = structuredClone(CATALOG)
@@ -115,10 +120,10 @@ it('marks the tools that are not built yet as coming soon', async () => {
 
   const pro = await screen.findByRole('article', { name: 'Professional' })
 
-  expect(within(pro).getByText('UV-Vis spectroscopy')).toHaveTextContent(
-    'UV-Vis spectroscopycoming soon',
+  expect(within(pro).getByText('Photoluminescence (PL)')).toHaveTextContent(
+    'Photoluminescence (PL)coming soon',
   )
-  expect(within(pro).getByText('Infrared spectroscopy (FTIR)')).not.toHaveTextContent('coming soon')
+  expect(within(pro).getByText('UV-Vis spectroscopy')).not.toHaveTextContent('coming soon')
 })
 
 function onSale(): PlanCatalog {
@@ -148,7 +153,10 @@ it('asks for a confirmed email address before buying', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Buy' }))
 
   expect(screen.getByRole('alert')).toHaveTextContent('Confirm your email address before buying.')
-  expect(screen.getByRole('link', { name: 'Go to your account' })).toHaveAttribute('href', '/account')
+  expect(screen.getByRole('link', { name: 'Go to your account' })).toHaveAttribute(
+    'href',
+    '/account',
+  )
   expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/v1/plans'])
 })
 
@@ -176,5 +184,7 @@ it('says when three payments are already waiting', async () => {
 
   fireEvent.click(await screen.findByRole('button', { name: 'Buy' }))
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('You already have three payments waiting.')
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'You already have three payments waiting.',
+  )
 })

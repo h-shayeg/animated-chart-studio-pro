@@ -84,7 +84,7 @@ beforeEach(() => {
   useDatasetStore.getState().reset()
   useAuthStore.setState({ user: USER, status: 'signed-in' })
   useAccessStore.setState({
-    access: { plan: null, ends_at: null, features: ['chart', 'xrd', 'raman', 'ftir'] },
+    access: { plan: null, ends_at: null, features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis'] },
     status: 'ready',
   })
 })
@@ -259,6 +259,81 @@ it('opens a saved FTIR analysis in its own unit, without analysing again', async
   expect(screen.getByRole('button', { name: 'Absorbance' })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getByRole('button', { name: 'Keep' })).toHaveAttribute('aria-pressed', 'true')
   expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/ftir/analyze')).toBe(false)
+})
+
+it('opens a saved UV-Vis analysis with its band gap, without analysing again', async () => {
+  const uvvis: SavedAnalysisDetail = {
+    ...XRD_ANALYSIS,
+    id: 'a5',
+    dataset_filename: 'powder.csv',
+    tool: 'uvvis',
+    name: 'Powder',
+    settings: {
+      version: 1,
+      header: true,
+      columns: { wavelength: 'wavelength', intensity: 'reflectance' },
+      choices: { yKind: 'reflectance_percent', transition: 'indirect' },
+      values: {},
+    },
+    result: {
+      outcome: {
+        result: {
+          y_kind: 'reflectance_percent',
+          quantity: 'kubelka_munk',
+          wavelength: [300, 400, 500],
+          values: [3, 0.5, 0.01],
+          smoothed: [3, 0.5, 0.01],
+          clipped: 0,
+          peaks: [],
+          tauc: {
+            transition: 'indirect',
+            exponent: 0.5,
+            energy: [2.48, 3.1, 4.13],
+            values: [0.05, 0.4, 1],
+            fit: {
+              low: 3.2,
+              high: 3.4,
+              points: 12,
+              slope: 2,
+              intercept: -6.2,
+              r_squared: 0.998,
+              band_gap: 3.1,
+              edge_wavelength: 400,
+              automatic: true,
+            },
+            baseline: null,
+          },
+          beer_lambert: null,
+        },
+        raw: [10, 40, 90],
+      },
+      identification: null,
+    },
+  }
+  const spectrum: Dataset = {
+    filename: 'powder.csv',
+    rows: 2,
+    columns: [
+      { name: 'wavelength', kind: 'numeric', missing: 0 },
+      { name: 'reflectance', kind: 'numeric', missing: 0 },
+    ],
+    data: [
+      { wavelength: 300, reflectance: 10 },
+      { wavelength: 500, reflectance: 90 },
+    ],
+  }
+  const fetchMock = stubApi({
+    'GET /api/v1/analyses/a5': () => jsonResponse(uvvis),
+    'GET /api/v1/datasets/d1/file': () => new Response('wavelength,reflectance\n'),
+    'POST /api/v1/datasets/parse': () => jsonResponse(spectrum),
+  })
+  renderPage(<StudioPage />, '/?open=a5', '/')
+
+  expect(await screen.findByText(/= 3.10 eV/)).toBeInTheDocument()
+  expect(selected('UV-Vis')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'R (%)' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: 'Indirect' })).toHaveAttribute('aria-pressed', 'true')
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/uvvis/analyze')).toBe(false)
 })
 
 it('opens a saved chart with its own settings', async () => {

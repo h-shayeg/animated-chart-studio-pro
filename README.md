@@ -9,7 +9,8 @@
 A studio for animated, interactive charts, with analysis tools for materials-characterization
 data. Load a table or the file an instrument wrote, turn it into an animated chart, read its
 statistics, and analyse X-ray diffraction (XRD) patterns and Raman spectra down to the name of
-the material, and infrared (FTIR) spectra down to their functional groups.
+the material, infrared (FTIR) spectra down to their functional groups, and UV-Vis spectra down to
+their band gap and concentration.
 The interface is in English and Persian (right to left), with a light and a dark theme.
 
 Version 2 is becoming a subscription site: the animated charts and the XRD analysis stay free,
@@ -93,6 +94,19 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 - The chart reads from high to low wavenumbers, as measured or as absorbance without the
   baseline. The peak table downloads as CSV and the chart saves as a PNG, JPEG or SVG picture.
 
+**UV-Vis analysis**
+
+- Import with checks, and the kind of intensity (absorbance, transmittance or diffuse
+  reflectance, in percent or from 0 to 1) guessed from the column. Reflectance becomes the
+  Kubelka–Munk function F(R).
+- Peaks (λmax) with their wavelength, photon energy, height and width.
+- The band gap from the Tauc plot, for a direct or an indirect transition. The straight part of
+  the absorption edge is found automatically, or between the energies you give. When the sample
+  also absorbs below the edge, the band gap corrected for it is given too (Makuła et al., 2018).
+- The concentration from the Beer–Lambert law, given ε and the path length.
+- Three views (as measured, the spectrum, the Tauc plot with its line and band gap), the peaks
+  and the Tauc plot as CSV, and the chart as a PNG, JPEG or SVG picture.
+
 **Accounts**
 
 - Sign up and sign in with an email address and a password, sign out, and an account page for
@@ -102,7 +116,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 
 **Plans**
 
-- Charts and XRD are free for everyone. Raman, FTIR and every analysis tool to come need the
+- Charts and XRD are free for everyone. Raman, FTIR, UV-Vis and every analysis tool to come need the
   professional plan; its tab shows a lock and an offer to sign up or see the plans.
 - A pricing page (`/pricing`) lists the plans, what each includes and their prices.
 - Buying by card-to-card transfer: each purchase gets a unique amount (the price plus a few
@@ -137,7 +151,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 **Interface**
 
 - English and Persian, light and dark.
-- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman and FTIR are built; the
+- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman, FTIR and UV-Vis are built; the
   others are on the [roadmap](#roadmap).
 
 ## Screenshots
@@ -153,6 +167,10 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 | Raman analysis | FTIR analysis |
 | --- | --- |
 | ![The Raman tab: anatase identified, five bands fitted](docs/images/raman.png) | ![The FTIR tab: an ester spectrum with its functional groups and the CO₂ of the air](docs/images/ftir.png) |
+
+| UV-Vis analysis |
+| --- |
+| ![The UV-Vis tab: the band gap of a powder from its Tauc plot](docs/images/uvvis.png) |
 
 ## Quick start
 
@@ -262,6 +280,25 @@ FTIR needs the professional plan too; give your account the plan as for Raman.
 The group ranges overlap and move with the surroundings of a bond, so the groups are candidates:
 confirm a group with its other bands (an ester has its C=O near 1740 cm⁻¹ and two C–O bands
 between 1000 and 1300 cm⁻¹) and with other data.
+
+### UV-Vis analysis
+
+UV-Vis needs the professional plan too; give your account the plan as for Raman.
+
+1. Open the **UV-Vis** tab and press **Import data**. Two samples are in `samples/`:
+   `uvvis-tio2-reflectance-synthetic.csv`, a TiO₂-like powder in diffuse reflectance with a
+   direct band gap of 3.20 eV, and `uvvis-dye-absorbance-synthetic.csv`, a dye in solution at
+   10 µmol/L whose ε at 664 nm is 74 000 L mol⁻¹ cm⁻¹.
+2. The kind of intensity is guessed from the column (**R (%)** for the powder, **Absorbance**
+   for the dye), and the analysis runs at once. A reflectance opens on the **Tauc plot**.
+3. The **Band gap** card gives Eg, the edge wavelength, and the line it came from. Choose
+   **Direct** or **Indirect** in the ribbon from what you know about the material, and press
+   **Analyze**. To fit a range of your own, fill in **Fit from** and **Fit to** in eV.
+4. For a solution, type **ε** (and the path length if it is not 1 cm) and press **Analyze**: the
+   **Concentration** card gives c = A / (ε·l) at the tallest peak, or at the wavelength you give.
+
+The powder gives 3.19 eV for a direct transition; the dye 10.0 µmol/L. A Tauc band gap is usually
+trusted to about 0.05 eV, and depends on choosing the right kind of transition.
 
 ## Saving work
 
@@ -384,6 +421,7 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | `POST /api/v1/raman/analyze` | Removes spikes, smooths a Raman spectrum, removes its baseline, fits the bands and returns the curves, the peaks and the carbon bands. |
 | `POST /api/v1/raman/identify` | Matches Raman bands against the reference library and returns the materials. |
 | `POST /api/v1/ftir/analyze` | Turns an infrared spectrum into absorbance, smooths it, removes its baseline, finds the bands and returns them with the functional groups that could explain each. |
+| `POST /api/v1/uvvis/analyze` | Turns a UV-Vis spectrum into absorbance or F(R), finds its peaks, reads the band gap from the Tauc plot and works out the concentration. |
 
 For example:
 
@@ -425,9 +463,9 @@ in `frontend/nginx.conf` together with `CHART_STUDIO_MAX_UPLOAD_BYTES`.
 ## Project structure
 
 ~~~text
-backend/    FastAPI service: file reading, summaries, XRD, Raman and FTIR analysis, accounts, plans,
+backend/    FastAPI service: file reading, summaries, XRD, Raman, FTIR and UV-Vis analysis, accounts, plans,
             payments, saved work and the file store, the database
-frontend/   React app: chart studio, summary panel, XRD, Raman and FTIR workspaces, account, plans and
+frontend/   React app: chart studio, summary panel, XRD, Raman, FTIR and UV-Vis workspaces, account, plans and
             project pages; served by nginx in Docker
 deploy/     The site on its server: the production stack, Caddy, and the scripts that set up the
             server, deploy, back up and restore
@@ -474,8 +512,8 @@ Version 2 comes in two milestones, described step by step in [docs/roadmap.md](d
 
 1. **The subscription platform:** accounts, plans and access, payments, saved work, admin pages
    and the launch as version 2.0.0, with charts and XRD free and Raman paid.
-2. **The paid analysis tools**, one at a time: FTIR (in 2.1.0), then UV-Vis, photoluminescence,
-   XPS, EDS, XAS, NMR, mass spectra, TGA and DSC, and TPD and TPR.
+2. **The paid analysis tools**, one at a time: FTIR (in 2.1.0), UV-Vis (in 2.2.0), then
+   photoluminescence, XPS, EDS, XAS, NMR, mass spectra, TGA and DSC, and TPD and TPR.
 
 Security problems are reported to the owner directly, see [SECURITY.md](SECURITY.md).
 

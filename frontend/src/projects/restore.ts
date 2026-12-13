@@ -2,9 +2,24 @@
 // server is checked field by field: a field that is missing, of the wrong kind, or names a column
 // the file does not have falls back to the tool's own default, so an old or damaged save still
 // opens.
-import type { Dataset, FtirYKind, RamanIdentifyResult, XrdIdentifyResult } from '../api'
+import type {
+  Dataset,
+  FtirYKind,
+  RamanIdentifyResult,
+  UvVisTransition,
+  UvVisYKind,
+  XrdIdentifyResult,
+} from '../api'
 import type { FtirOutcome } from '../chart/ftir'
 import type { FtirColumns } from '../chart/ftirData'
+import type { UvVisOutcome } from '../chart/uvvis'
+import type { UvVisColumns } from '../chart/uvvisData'
+import {
+  UVVIS_INITIAL_CHOICES,
+  UVVIS_INITIAL_VALUES,
+  type UvVisChoices,
+  type UvVisFieldId,
+} from '../chart/uvvisOptions'
 import {
   FTIR_INITIAL_CHOICES,
   FTIR_INITIAL_VALUES,
@@ -255,4 +270,68 @@ export function restoreFtirResult(saved: Json | null): FtirSavedResult | null {
     return null
   }
   return { outcome: outcome as unknown as FtirOutcome, identification: null }
+}
+
+// UV-Vis.
+
+export interface UvVisState {
+  columns: UvVisColumns | null
+  choices: UvVisChoices
+  values: Record<UvVisFieldId, string>
+}
+
+// UV-Vis reads its band gap and concentration in the analysis itself, so it has nothing to
+// identify afterwards.
+export interface UvVisSavedResult {
+  outcome: UvVisOutcome
+  identification: null
+}
+
+const UVVIS_COLUMN_KEYS = ['wavelength', 'intensity'] as const
+export const UVVIS_Y_KINDS: readonly UvVisYKind[] = [
+  'absorbance',
+  'transmittance_percent',
+  'transmittance',
+  'reflectance_percent',
+  'reflectance',
+]
+export const UVVIS_TRANSITIONS: readonly UvVisTransition[] = ['direct', 'indirect']
+
+export function uvvisSettings(state: UvVisState, header: boolean): Json {
+  return { version: SETTINGS_VERSION, header, ...state }
+}
+
+export function restoreUvVisSettings(saved: Json | null, dataset: Dataset | null): UvVisState {
+  const choices = isRecord(saved?.choices) ? saved.choices : {}
+  return {
+    columns: dataset ? restoreColumns(saved?.columns, dataset, UVVIS_COLUMN_KEYS) : null,
+    choices: {
+      yKind: restoreChoice(choices.yKind, UVVIS_Y_KINDS, UVVIS_INITIAL_CHOICES.yKind),
+      transition: restoreChoice(
+        choices.transition,
+        UVVIS_TRANSITIONS,
+        UVVIS_INITIAL_CHOICES.transition,
+      ),
+    },
+    values: restoreValues(saved?.values, UVVIS_INITIAL_VALUES),
+  }
+}
+
+export function restoreUvVisResult(saved: Json | null): UvVisSavedResult | null {
+  const outcome = saved?.outcome
+  if (!isRecord(outcome) || !isRecord(outcome.result) || !isNumberArray(outcome.raw)) return null
+  const result = outcome.result
+  const tauc = result.tauc
+  if (
+    !isNumberArray(result.wavelength) ||
+    !isNumberArray(result.smoothed) ||
+    !Array.isArray(result.peaks) ||
+    !UVVIS_Y_KINDS.includes(result.y_kind as UvVisYKind) ||
+    !isRecord(tauc) ||
+    !isNumberArray(tauc.energy) ||
+    !isNumberArray(tauc.values)
+  ) {
+    return null
+  }
+  return { outcome: outcome as unknown as UvVisOutcome, identification: null }
 }
