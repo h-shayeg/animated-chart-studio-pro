@@ -20,6 +20,7 @@ a new record replaces it and the old one is marked "Replaced by".
 | [0012](0012-xps-library-and-quantification.md) | XPS: a line library built from Scofield and NIST, and how elements are found and quantified | Accepted |
 | [0013](0013-eds-top-hat-and-standardless-quantification.md) | EDS: the top-hat filter, a self-corrected calibration, and standardless quantification | Accepted |
 | [0014](0014-xas-normalization-and-autobk.md) | XAS: normalization as Athena does it, AUTOBK, and no path fitting | Accepted |
+| [0015](0015-nmr-multiplets-and-integrals.md) | NMR: first-order multiplets by peeling couplings, integrals against one signal, and JCAMP-DX | Accepted |
 
 ## Writing a new one
 

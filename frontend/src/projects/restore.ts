@@ -11,6 +11,11 @@ import type {
   UvVisTransition,
   UvVisYKind,
   EdsUnit,
+  NmrBaseline,
+  NmrNucleus,
+  NmrReference,
+  NmrSolvent,
+  NmrUnit,
   XasUnit,
   XpsAxis,
   XpsBackground,
@@ -38,6 +43,15 @@ import {
   type EdsChoices,
   type EdsFieldId,
 } from '../chart/edsOptions'
+import type { NmrOutcome } from '../chart/nmr'
+import type { NmrColumns } from '../chart/nmrData'
+import {
+  NMR_INITIAL_CHOICES,
+  NMR_INITIAL_VALUES,
+  NMR_SOLVENTS,
+  type NmrChoices,
+  type NmrFieldId,
+} from '../chart/nmrOptions'
 import type { XasOutcome } from '../chart/xas'
 import type { XasColumns } from '../chart/xasData'
 import {
@@ -606,4 +620,62 @@ export function restoreXasResult(saved: Json | null): XasSavedResult | null {
     return null
   }
   return { outcome: outcome as unknown as XasOutcome, identification: null }
+}
+
+// Nuclear magnetic resonance.
+
+export interface NmrState {
+  columns: NmrColumns | null
+  choices: NmrChoices
+  values: Record<NmrFieldId, string>
+}
+
+// NMR has nothing to identify after its analysis.
+export interface NmrSavedResult {
+  outcome: NmrOutcome
+  identification: null
+}
+
+const NMR_COLUMN_KEYS = ['shift', 'intensity'] as const
+const NMR_NUCLEI: readonly NmrNucleus[] = ['1h', '13c', '19f', '31p']
+const NMR_UNITS: readonly NmrUnit[] = ['ppm', 'hz']
+const NMR_REFERENCES: readonly NmrReference[] = ['solvent', 'standard', 'none']
+const NMR_BASELINES: readonly NmrBaseline[] = ['auto', 'none']
+const NMR_SOLVENT_CODES: readonly NmrSolvent[] = NMR_SOLVENTS
+
+export function nmrSettings(state: NmrState, header: boolean): Json {
+  return { version: SETTINGS_VERSION, header, ...state }
+}
+
+export function restoreNmrSettings(saved: Json | null, dataset: Dataset | null): NmrState {
+  const choices = isRecord(saved?.choices) ? saved.choices : {}
+  return {
+    columns: dataset ? restoreColumns(saved?.columns, dataset, NMR_COLUMN_KEYS) : null,
+    choices: {
+      nucleus: restoreChoice(choices.nucleus, NMR_NUCLEI, NMR_INITIAL_CHOICES.nucleus),
+      unit: restoreChoice(choices.unit, NMR_UNITS, NMR_INITIAL_CHOICES.unit),
+      solvent: restoreChoice(choices.solvent, NMR_SOLVENT_CODES, NMR_INITIAL_CHOICES.solvent),
+      reference: restoreChoice(choices.reference, NMR_REFERENCES, NMR_INITIAL_CHOICES.reference),
+      baseline: restoreChoice(choices.baseline, NMR_BASELINES, NMR_INITIAL_CHOICES.baseline),
+    },
+    values: restoreValues(saved?.values, NMR_INITIAL_VALUES),
+  }
+}
+
+export function restoreNmrResult(saved: Json | null): NmrSavedResult | null {
+  const outcome = saved?.outcome
+  if (!isRecord(outcome) || !isRecord(outcome.result) || !isNumberArray(outcome.raw)) return null
+  const result = outcome.result
+  if (
+    typeof result.data_line !== 'string' ||
+    typeof result.frequency !== 'number' ||
+    !isNumberArray(result.shift) ||
+    !isNumberArray(result.intensity) ||
+    !isNumberArray(result.baseline) ||
+    !Array.isArray(result.signals) ||
+    !Array.isArray(result.lines)
+  ) {
+    return null
+  }
+  return { outcome: outcome as unknown as NmrOutcome, identification: null }
 }

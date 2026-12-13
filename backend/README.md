@@ -3,7 +3,8 @@
 The backend of [Animated Chart Studio](../README.md): a FastAPI service that reads uploaded files,
 works out their statistics and analyses X-ray diffraction (XRD) patterns, Raman spectra,
 infrared (FTIR) spectra, UV-Vis spectra, photoluminescence (PL) spectra, X-ray photoelectron
-spectra (XPS), energy-dispersive X-ray spectra (EDS) and X-ray absorption spectra (XAS). It keeps accounts, plans, payments and saved work in a database.
+spectra (XPS), energy-dispersive X-ray spectra (EDS), X-ray absorption spectra (XAS) and nuclear
+magnetic resonance (NMR) spectra. It keeps accounts, plans, payments and saved work in a database.
 
 ## Run it
 
@@ -84,13 +85,14 @@ the registry as the build argument `REGISTRY` and installs uv from PyPI.
 | `POST /api/v1/pl/analyze` | JSON with `wavelength`, `intensity`, `band_shape`, `fit_axis`, `excitation_wavelength` and settings | the emission bands with positions and widths in nm and eV, the fit on both axes, the excitation light named, and the integrated emission |
 | `POST /api/v1/xps/analyze` | JSON with `energy`, `intensity`, `mode` (`survey` or `region`) and settings | the charge-corrected binding energies; for a survey the peaks with their lines, the elements with their windows, backgrounds and atomic percent; for a region the background, the fitted components and the possible chemical states of each |
 | `POST /api/v1/xas/analyze` | JSON with `energy`, `mu` and settings | μ(E) with its pre-edge line, post-edge curve, normalized and flattened spectra, E0, the edge step, the white line and the edges near E0; above the edge the AUTOBK background, χ(k), its weighting and window, and χ(R) with its peaks |
+| `POST /api/v1/nmr/analyze` | JSON with `shift`, `intensity`, `nucleus`, `frequency` and settings | the referenced spectrum less its baseline, the offset applied, the lines, the signals with their multiplicity, couplings, integral, number of nuclei, concentration and kind (sample, solvent, water, standard, ¹³C satellite), and the data line |
 | `POST /api/v1/eds/analyze` | JSON with `energy`, `counts`, `beam_energy` and settings | the corrected energies, background and fit, the calibration and resolution used, the peaks with their lines (escape and sum peaks marked), and each element with its family, counts and uncertainty, absorption correction, weight and atomic percent and its fitted lines |
 
 Input that cannot be used gets status 422 with the reason in `detail`. A file over the size limit
 or a table over the row limit gets status 413. Too many attempts at signing in, signing up or
 asking for emails, and too many files read, analyses run, saves or payments opened, get status 429
 with a `Retry-After` header (the limits are in `api/auth.py` and `api/limits.py`). The Raman, FTIR,
-UV-Vis, PL, XPS, EDS and XAS endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
+UV-Vis, PL, XPS, EDS, XAS and NMR endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
 the tool. A request that changes something
 and comes from another site gets 403.
 
@@ -128,7 +130,7 @@ repeated angle.
 The steps every tool shares (checks, smoothing, spikes, baselines, peaks, band fits and the
 matching of a library) are in `services/spectrum.py`, each a plain function tested on spectra
 whose answers are known ([ADR 0008](../docs/adr/0008-shared-spectrum-engine.md)). The XRD and
-Raman, FTIR, UV-Vis, PL, XPS, EDS and XAS modules chain them and add what belongs to their technique.
+Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS and NMR modules chain them and add what belongs to their technique.
 
 1. The points are sorted by angle and checked.
 2. The intensity is smoothed with a Savitzky-Golay filter.
@@ -517,6 +519,69 @@ phase that moves the peaks 0.35 Å short). `tests/test_xas.py` also checks a mod
 shift (peaks at the distances), a XANES scan, keV energies, a typed E0, the window and transform,
 and what cannot be analysed.
 
+### NMR settings
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `nucleus` | `1h` | `1h`, `13c`, `19f` or `31p` |
+| `shift_unit` | `ppm` | `ppm` or `hz`; Hz are divided by the frequency |
+| `frequency` | `400` | the frequency of the observed nucleus (MHz): 400 for ¹H on a 400 MHz magnet, 101 for ¹³C |
+| `solvent` | `none` | `cdcl3`, `acetone-d6`, `dmso-d6`, `c6d6`, `cd3cn`, `cd3od`, `d2o`, `cd2cl2` or `none` |
+| `reference` | `solvent` | move the solvent's residual signal (`solvent`) or the standard at 0 ppm (`standard`: TMS, CFCl3, H3PO4) to its place, or keep the axis (`none`) |
+| `baseline` | `auto` | `auto` takes an arPLS baseline away; `none` keeps the spectrum |
+| `max_coupling` | `20` | lines closer than this (Hz) are one signal |
+| `min_integral` | `1` | signals of the sample below this share (%) of the largest are left out |
+| `integral_reference`, `reference_count` | empty, `1` | the signal at this shift (ppm) holds this many nuclei; empty takes the smallest signal as 1, 2 or 3 |
+| `standard_concentration` | empty | mM of the internal standard whose signal is the typed reference; each signal then gets the mM of its nuclei |
+
+A spectrum needs between 100 and 131 072 points, in either order, with no repeated shift.
+
+## How the NMR analysis works
+
+1. **The spectrum.** It comes processed by the instrument's software: Fourier transformed and
+   phased. Shifts in Hz are divided by the frequency. An arPLS baseline, stiff over about 0.5 ppm
+   for ¹H (5 ppm for the others), is taken away.
+2. **Lines.** Peaks stand at least five noise deviations above zero (the noise from the jumps
+   between points) and are at least 0.2 Hz apart; their tops come from a parabola through three
+   points. A line narrower than 40 % of the usual one is noise on the tail of a large line.
+3. **Referencing.** The residual signals of the solvents and their water are those of
+   Fulmer et al. (Organometallics 29 (2010) 2176). Within 0.25 ppm (¹H, 2.5 ppm otherwise) of where
+   the reference belongs, the line nearest to it anchors it; the lines of its multiplet (couplings
+   to deuterium: the quintet of DMSO-d5, the 1:1:1 triplet of CDCl3 in ¹³C) are gathered and its
+   centre is the middle of the outermost. Every shift moves by the difference.
+4. **Signals.** Lines chained by gaps of at most `max_coupling` are one signal, integrated from
+   eight line widths below its lowest line to eight above its highest (about 96 % of a Lorentzian),
+   never past the middle to the next signal.
+5. **Multiplets.** Overlapping lines lift each other, so the heights are first unfolded into each
+   line's own amplitude (non-negative least squares with Lorentzians of the usual width), and
+   mirror lines are averaged to undo the roof effect. For m couplings the amplitudes, scaled to
+   sum to 2^m, must be near whole numbers. The couplings are then peeled off one at a time
+   (Hoye et al., J. Org. Chem. 59 (1994) 4096): the first two lines are one smallest coupling apart;
+   each line pairs with one that coupling higher, which loses as much weight, and the pairs'
+   middles carry the pattern on. The pattern of the couplings found must put lines where they are.
+   Equal couplings are named together (d, t, q, quint, sext, sept, and dd, dt, td, ddd ...);
+   anything else is m, reported with its range. A single line 2.5 times wider than usual is br s
+   ([ADR 0015](../docs/adr/0015-nmr-multiplets-and-integrals.md)).
+6. **What each signal is.** The solvent's signals, the water's (¹H, a single line within 0.08 ppm),
+   a single line at 0 ppm (the standard), and pairs of small signals (under 1.5 %) standing 55 to
+   130 Hz to either side of a large one (¹³C satellites) are marked and left out of the counts.
+7. **Integrals.** Counted against the typed signal, or against the smallest signal of the sample
+   taken as 1, 2 or 3 nuclei: the first that brings every signal near a whole number. With
+   `standard_concentration`, each signal gets count × concentration: the mM of its nuclei.
+8. **The data line.** The signals of the sample, highest shift first, as journals print them:
+   "¹H NMR (400 MHz, CDCl3) δ 7.64 (d, J = 16.0 Hz, 1H), …". ¹³C and ³¹P lines give shifts only.
+
+The spectrum comes back with shifts to 10⁻⁷ ppm and intensities to six figures, so a saved
+64k-point analysis takes about 1.5 MB of the 5 MB a saved analysis may hold; one of more than about
+150 000 points needs `CHART_STUDIO_MAX_ANALYSIS_BYTES` raised to be saved.
+
+On the sample the analysis moves the axis by −0.025 ppm and gives 7.64 (d, J = 16.0 Hz, 1H),
+7.47 (d, J = 8.7 Hz, 2H), 6.90 (d, J = 8.7 Hz, 2H), 6.31 (d, J = 16.0 Hz, 1H), 4.25 (q, J = 7.1 Hz,
+2H), 3.83 (s, 3H) and 1.33 (t, J = 7.1 Hz, 3H), with CHCl3, water, TMS and both ¹³C satellites of
+OCH3 marked. `tests/test_nmr.py` also checks dd, dt, td, ddd, quint and sept; overlapping signals
+as m; the DMSO-d5 quintet and the ¹³C triplet of CDCl3 as references; concentrations against DMSO
+in water; spectra in Hz; 128k points; and what cannot be analysed.
+
 ## The reference libraries
 
 `src/chart_studio_api/data/xrd_references.json` holds the reflections of 49 common materials,
@@ -758,8 +823,9 @@ Why it works this way is in [ADR 0006](../docs/adr/0006-admin-and-operations.md)
 
 ## How files are read
 
-`.xlsx` and plain `.csv` files are read as tables with pandas. EMSA spectra (`.msa`, `.emsa`)
-have a reader of their own, described below. Text files from instruments (`.xy`,
+`.xlsx` and plain `.csv` files are read as tables with pandas. EMSA spectra (`.msa`, `.emsa`),
+JCAMP-DX files (`.jdx`, `.dx`, `.jcamp`) and TopSpin's text have readers of their own, described
+below. Text files from instruments (`.xy`,
 `.xye`, `.dat`, `.asc`, `.txt`, `.tsv`, and `.csv` files with notes at the top) go through
 `services/numeric_block.py` first. It finds the longest run of lines made only of numbers and
 takes that as the data. Lines above it are notes, and the line right above it gives the column
@@ -793,6 +859,20 @@ EMSA/MAS spectra (`.msa`, `.emsa`) are read by `services/emsa.py`: the `#KEYWORD
 then the channels between `#SPECTRUM` and `#ENDOFDATA`, as x, y pairs or as counts spaced by
 `XPERCHAN` from `OFFSET`. The energy column is named with `XUNITS` ("Energy (keV)").
 
+JCAMP-DX files are read by `services/jcamp.py`. The file is a list of `##LABEL=value` records,
+and the first spectrum in it is read: `##XYDATA=(X++(Y..Y))` (ordinates spaced from `FIRSTX` to
+`LASTX`, times `YFACTOR`), `##XYPOINTS` or `##PEAK TABLE` (pairs), or the first page of an
+`##NTUPLES` block (`##DATA TABLE=(X++(R..R)), XYDATA`, with `SYMBOL`, `FIRST`, `LAST` and `FACTOR`
+lists), as TopSpin writes NMR spectra. Compressed data (ASDF) is decoded: SQZ letters start a
+value, DIF letters add a difference, DUP letters repeat, and a line ending in a difference repeats
+its last ordinate on the next line as a check. The columns are named from `XUNITS` and `YUNITS`
+("Wavenumber (cm-1)", "Absorbance"); NMR shifts in Hz become ppm, divided by `$SF` or
+`.OBSERVE FREQUENCY`, which the column keeps: "Chemical shift (ppm, 400.13 MHz)".
+
+TopSpin's `totxt` text (`services/topspin.py`) is a column of intensities under `#` notes; the
+note `LEFT = … ppm. RIGHT = … ppm.` gives the ends of the axis, and the shifts are spaced evenly
+between them.
+
 ## Layout
 
 ~~~text
@@ -806,7 +886,8 @@ src/chart_studio_api/
   observability.py  request ids and log lines
   cli.py         the chart-studio-admin command
   services/      the work itself: reading files, statistics, the steps every spectrum tool shares
-                 (spectrum.py), XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS and XAS analysis and identification,
+                 (spectrum.py), XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS and NMR analysis and
+                 identification, the JCAMP-DX and TopSpin readers,
                  accounts, passwords, emails, rate limits, payments, saved work, the file store,
                  admin work, the audit log and reminders
   data/          the XRD and Raman reference libraries, the FTIR group table, the XPS line and

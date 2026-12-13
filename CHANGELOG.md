@@ -6,6 +6,27 @@ The changes of each release are written down here. The format follows
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-14
+
+Nuclear magnetic resonance, and JCAMP-DX files.
+
+### Added
+
+- NMR analysis on its own tab, for the professional plan, for ¹H, ¹³C, ¹⁹F and ³¹P spectra as the instrument's software processed them, in ppm or Hz.
+- Referencing to the residual signal of eight deuterated solvents (Fulmer 2010) or to the standard at 0 ppm, with the offset shown.
+- Signals with their first-order multiplets (s, d, t, q, quint, sext, sept, dd, dt, td, ddd …) and couplings in Hz, read by peeling the couplings off; anything else is m with its range.
+- Integrals as numbers of nuclei, counted against a typed signal or the smallest one; with an internal standard's concentration, the mM of each signal's nuclei.
+- The solvent, water, the standard and ¹³C satellites marked and left out of the counts.
+- The data line as journals print it, ready to copy; the signals and the spectrum as CSV, and the chart with its integral curves as a picture.
+- JCAMP-DX files (`.jdx`, `.dx`, `.jcamp`), plain or compressed, and TopSpin's `totxt` text are read as uploads, for every tool; an NMR file gives its frequency.
+- `POST /api/v1/nmr/analyze`.
+- NMR work is saved and opened again like the other tools.
+- A synthetic ¹H spectrum of ethyl (E)-4-methoxycinnamate as a JCAMP-DX file in `samples/`, and ADR 0015.
+
+### Changed
+
+- A table may have up to 131 072 rows (was 50 000), as NMR spectra are usually 64k points.
+
 ## [2.6.0] - 2026-12-14
 
 X-ray absorption spectroscopy.
@@ -227,6 +248,7 @@ The first release: animated charts, statistics and XRD analysis.
 - `docker compose up --build` starts the whole app on http://localhost:8080.
 - Each release publishes two Docker images, `ghcr.io/h-shayeg/animated-chart-studio-backend` and `ghcr.io/h-shayeg/animated-chart-studio-frontend`.
 
+[2.7.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.7.0
 [2.6.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.6.0
 [2.5.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.5.0
 [2.4.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.4.0

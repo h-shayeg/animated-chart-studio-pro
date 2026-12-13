@@ -1174,3 +1174,105 @@ class XasResult(BaseModel):
     kmin: float
     kmax: float
     dk: float
+
+
+# NMR spectra are usually 32k or 64k points, sometimes 128k.
+MAX_NMR_POINTS = 131_072
+
+NmrNucleus = Literal["1h", "13c", "19f", "31p"]
+NmrUnit = Literal["ppm", "hz"]
+NmrSolvent = Literal[
+    "none", "cdcl3", "acetone-d6", "dmso-d6", "c6d6", "cd3cn", "cd3od", "d2o", "cd2cl2"
+]
+# "standard" is the compound at 0 ppm: TMS for 1H and 13C, CFCl3 for 19F, H3PO4 for 31P.
+NmrReference = Literal["solvent", "standard", "none"]
+NmrBaseline = Literal["auto", "none"]
+NmrSignalKind = Literal["sample", "solvent", "water", "standard", "satellite"]
+
+
+class NmrRequest(BaseModel):
+    # Chemical shifts in ppm (or Hz, see shift_unit), in any order, and the real spectrum as the
+    # instrument's software processed it: Fourier transformed and phased.
+    shift: list[float] = Field(min_length=100, max_length=MAX_NMR_POINTS)
+    intensity: list[float] = Field(min_length=100, max_length=MAX_NMR_POINTS)
+    nucleus: NmrNucleus = "1h"
+    shift_unit: NmrUnit = "ppm"
+    # The frequency of the observed nucleus (MHz): 400 for 1H on a 400 MHz magnet, 101 for 13C.
+    frequency: float = Field(default=400.0, gt=1, le=1500)
+    solvent: NmrSolvent = "none"
+    reference: NmrReference = "solvent"
+    baseline: NmrBaseline = "auto"
+    # Lines closer than this (Hz) belong to one signal; it is also the largest coupling found.
+    max_coupling: float = Field(default=20.0, ge=0, le=500)
+    # Signals of the sample smaller than this share (%) of the largest one are left out.
+    min_integral: float = Field(default=1.0, ge=0, le=50)
+    # The signal at this shift (ppm) holds reference_count nuclei. Empty: the smallest signal of
+    # the sample holds 1, 2 or 3, whichever makes every signal nearest a whole number.
+    integral_reference: float | None = Field(default=None, ge=-1000, le=1000)
+    reference_count: float = Field(default=1.0, gt=0, le=1000)
+    # The concentration (mM) of the compound whose signal is the integral reference, when it is
+    # an internal standard: each signal then gets the concentration of its nuclei.
+    standard_concentration: float | None = Field(default=None, gt=0, le=1_000_000)
+
+
+class NmrLine(BaseModel):
+    # ppm, after referencing.
+    shift: float
+    height: float
+    # Full width at half height (Hz).
+    width: float
+    # The index of its signal in NmrResult.signals; None for a line left out with its signal.
+    signal: int | None
+
+
+class NmrSignal(BaseModel):
+    # The centre of the multiplet (ppm).
+    shift: float
+    # The integration range and the outermost lines (ppm), low before high.
+    start: float
+    end: float
+    low: float
+    high: float
+    # "s", "br s", "d", "t", "q", "quint", "sext", "sept", combinations such as "dt", or "m".
+    multiplicity: str
+    # Hz, largest first, one for each letter of the multiplicity.
+    couplings: list[float]
+    lines: int
+    integral: float
+    # How many nuclei the integral holds, against the reference; and that number rounded.
+    count: float | None
+    rounded: int | None
+    # mM of these nuclei (divide by their number in the molecule), with an internal standard.
+    concentration: float | None
+    kind: NmrSignalKind
+
+
+class NmrResult(BaseModel):
+    # ppm after referencing, rising; the spectrum less its baseline, and the baseline.
+    shift: list[float]
+    intensity: list[float]
+    baseline: list[float]
+    nucleus: NmrNucleus
+    frequency: float
+    solvent: NmrSolvent
+    reference: NmrReference
+    # Where the reference signal belongs (ppm), whether it was found, and what was added to every
+    # shift to put it there.
+    reference_expected: float | None
+    reference_found: bool
+    offset: float
+    noise: float
+    lines: list[NmrLine]
+    # Highest shift first, as they are reported.
+    signals: list[NmrSignal]
+    # The shift of the signal the integrals are counted against, and how many nuclei it holds.
+    integral_reference: float | None
+    reference_count: float
+    # 1, 2 or 3 when the smallest signal was taken as the reference; None when it was typed.
+    auto_count: int | None
+    standard_concentration: float | None
+    max_coupling: float
+    min_integral: float
+    # The signals as a journal reports them:
+    # "1H NMR (400 MHz, CDCl3) delta 7.26 (d, J = 8.4 Hz, 2H), ...".
+    data_line: str

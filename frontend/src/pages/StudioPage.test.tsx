@@ -87,7 +87,7 @@ beforeEach(() => {
     access: {
       plan: null,
       ends_at: null,
-      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps', 'eds', 'xas'],
+      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps', 'eds', 'xas', 'nmr'],
     },
     status: 'ready',
   })
@@ -682,6 +682,80 @@ it('opens a saved XAS analysis with its edge, without analysing again', async ()
   expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/xas/analyze')).toBe(false)
 })
 
+it('opens a saved NMR analysis with its data line, without analysing again', async () => {
+  const saved: SavedAnalysisDetail = {
+    ...XRD_ANALYSIS,
+    id: 'a10',
+    dataset_filename: 'cinnamate.jdx',
+    tool: 'nmr',
+    name: 'Cinnamate',
+    settings: {
+      version: 1,
+      header: true,
+      columns: { shift: 'ppm', intensity: 'Intensity' },
+      choices: {
+        nucleus: '1h',
+        unit: 'ppm',
+        solvent: 'cdcl3',
+        reference: 'solvent',
+        baseline: 'auto',
+      },
+      values: { frequency: '400.13' },
+    },
+    result: {
+      outcome: {
+        result: {
+          shift: [0, 5, 10],
+          intensity: [0, 1, 0],
+          baseline: [0, 0, 0],
+          nucleus: '1h',
+          frequency: 400.13,
+          solvent: 'cdcl3',
+          reference: 'solvent',
+          reference_expected: 7.26,
+          reference_found: true,
+          offset: -0.025,
+          noise: 0.6,
+          lines: [],
+          signals: [],
+          integral_reference: null,
+          reference_count: 1,
+          auto_count: null,
+          standard_concentration: null,
+          max_coupling: 20,
+          min_integral: 1,
+          data_line: '¹H NMR (400 MHz, CDCl3) δ 3.83 (s, 3H).',
+        },
+        raw: [0, 1, 0],
+      },
+      identification: null,
+    },
+  }
+  const spectrum: Dataset = {
+    filename: 'cinnamate.jdx',
+    rows: 2,
+    columns: [
+      { name: 'ppm', kind: 'numeric', missing: 0 },
+      { name: 'Intensity', kind: 'numeric', missing: 0 },
+    ],
+    data: [
+      { ppm: 10, Intensity: 0 },
+      { ppm: 0, Intensity: 1 },
+    ],
+  }
+  const fetchMock = stubApi({
+    'GET /api/v1/analyses/a10': () => jsonResponse(saved),
+    'GET /api/v1/datasets/d1/file': () => new Response('x'),
+    'POST /api/v1/datasets/parse': () => jsonResponse(spectrum),
+  })
+  renderPage(<StudioPage />, '/?open=a10', '/')
+
+  expect(await screen.findByText('¹H NMR (400 MHz, CDCl3) δ 3.83 (s, 3H).')).toBeInTheDocument()
+  expect(selected('NMR')).toBeInTheDocument()
+  expect(screen.getByLabelText('Frequency (MHz)')).toHaveValue(400.13)
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/nmr/analyze')).toBe(false)
+})
+
 it('opens a saved chart with its own settings', async () => {
   const sales: Dataset = {
     filename: 'sales.csv',
@@ -749,7 +823,7 @@ it('says so when saved work cannot be opened', async () => {
 
 it('ignores a file to open in a tool it does not know', () => {
   stubApi({})
-  renderPage(<StudioPage />, '/?file=d1&tool=nmr', '/')
+  renderPage(<StudioPage />, '/?file=d1&tool=ms', '/')
 
   expect(screen.queryByText('Opening your saved work…')).not.toBeInTheDocument()
   expect(selected('Charts')).toBeInTheDocument()

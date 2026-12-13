@@ -11,6 +11,7 @@ import { LockedTool } from '../components/LockedTool'
 import { FtirWorkspace } from '../components/FtirWorkspace'
 import { RamanWorkspace } from '../components/RamanWorkspace'
 import { UvVisWorkspace } from '../components/UvVisWorkspace'
+import { NmrWorkspace } from '../components/NmrWorkspace'
 import { PlWorkspace } from '../components/PlWorkspace'
 import { XpsWorkspace } from '../components/XpsWorkspace'
 import { EdsWorkspace } from '../components/EdsWorkspace'
@@ -69,7 +70,9 @@ export function StudioPage() {
   const openedChart = useDatasetStore((state) => state.opened)
   const [tab, setTab] = useState<TabId>('chart')
   const [opened, setOpened] = useState<
-    Partial<Record<'xrd' | 'raman' | 'ftir' | 'uvvis' | 'pl' | 'xps' | 'eds' | 'xas', OpenedWork>>
+    Partial<
+      Record<'xrd' | 'raman' | 'ftir' | 'uvvis' | 'pl' | 'xps' | 'eds' | 'xas' | 'nmr', OpenedWork>
+    >
   >({})
   const onOpened = useCallback((work: OpenedWork) => {
     if (work.tool === 'chart') void useDatasetStore.getState().openSaved(work)
@@ -169,6 +172,9 @@ export function StudioPage() {
         </div>
         <div hidden={tab !== 'xas'}>
           {tool('xas', <XasWorkspace key={opened.xas?.token ?? 0} opened={opened.xas} />)}
+        </div>
+        <div hidden={tab !== 'nmr'}>
+          {tool('nmr', <NmrWorkspace key={opened.nmr?.token ?? 0} opened={opened.nmr} />)}
         </div>
         {soon}
       </main>
