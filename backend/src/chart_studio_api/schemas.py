@@ -861,3 +861,140 @@ class PlResult(BaseModel):
     integrated: float
     # The ranges (nm) taken as excitation light.
     excluded: list[list[float]]
+
+
+# XPS ---------------------------------------------------------------------------------------------
+
+XpsMode = Literal["survey", "region"]
+XpsSource = Literal["al", "mg"]
+XpsAxis = Literal["binding", "kinetic"]
+XpsCharge = Literal["auto", "manual", "none"]
+XpsBackground = Literal["shirley", "linear", "none"]
+
+
+class XpsRequest(BaseModel):
+    # Energies in eV, in any order: binding energies, or kinetic energies (see energy_axis).
+    energy: list[float] = Field(min_length=20, max_length=200_000)
+    intensity: list[float] = Field(min_length=20, max_length=200_000)
+    energy_axis: XpsAxis = "binding"
+    # The X-ray line: Al K-alpha (1486.6 eV) or Mg K-alpha (1253.6 eV).
+    source: XpsSource = "al"
+    # A survey (wide scan: elements and atomic percent) or a region (narrow scan of one line:
+    # its components and their chemical states).
+    mode: XpsMode = "survey"
+    # "auto" moves the C 1s peak found in the data to 284.8 eV; "manual" moves the C 1s position
+    # given in c1s_measured there; "none" keeps the energies as measured.
+    charge_reference: XpsCharge = "auto"
+    c1s_measured: float | None = Field(default=None, gt=270, lt=310)
+    smoothing_window: int = Field(default=5, ge=0, le=201)
+    background: XpsBackground = "shirley"
+    # In percent of the tallest peak.
+    min_prominence: float = Field(default=2.0, gt=0, le=100)
+    # Survey: how far (eV) outside the usual range of a line a peak may lie and still be it.
+    tolerance: float = Field(default=1.0, ge=0, le=5)
+    # Survey: the elements to quantify, by symbol, in place of those found in the data.
+    elements: list[str] | None = Field(default=None, max_length=30)
+    # Survey: the power of the kinetic energy in each sensitivity (escape depth and analyser
+    # transmission together); 0 uses Scofield's cross sections as they are.
+    ke_exponent: float = Field(default=0.6, ge=0, le=1.5)
+    # Region: the Lorentzian share, in percent, of the Gaussian-Lorentzian product line shape
+    # (GL(30) in CasaXPS terms).
+    lorentzian_percent: float = Field(default=30.0, ge=0, le=100)
+    # Region: where to start the components, in eV after the charge correction; when not given
+    # they are found in the data, shoulders included.
+    positions: list[float] | None = Field(default=None, min_length=1, max_length=12)
+    # Region: how far (eV) outside the range of a chemical state a component may lie and still
+    # be offered that state.
+    state_tolerance: float = Field(default=0.5, ge=0, le=3)
+
+
+class XpsLineMatch(BaseModel):
+    # "2p", and its main component "2p3/2".
+    line: str
+    main: str
+    # The usual binding energy of the main component, from the library.
+    be: float
+    # Where the peak of this line was found, after the charge correction; none when not seen.
+    observed: float | None
+
+
+class XpsElement(BaseModel):
+    symbol: str
+    # The line the element was quantified with.
+    line: str
+    main: str
+    # Scofield's cross section relative to C 1s, and the sensitivity used: it times the kinetic
+    # energy (relative to that of C 1s) to the power ke_exponent.
+    rsf: float
+    sensitivity: float
+    # The range of binding energies integrated, and the area above its background there.
+    window: list[float]
+    area: float
+    atomic_percent: float
+    # The background under the window, as [binding energy, intensity] pairs.
+    background: list[list[float]]
+    lines: list[XpsLineMatch]
+    # False when the element was asked for rather than found.
+    found: bool
+    # Elements whose windows overlap this one: their areas are not apart.
+    overlaps: list[str]
+
+
+class XpsPeak(BaseModel):
+    position: float
+    height: float
+    fwhm: float
+    # "O 1s", "Ti 2p3/2", "O KLL"; none when no line of the elements found explains it.
+    label: str | None
+
+
+class XpsState(BaseModel):
+    element: str
+    # The component of the line: "2p3/2".
+    line: str
+    # A formula ("TiO2"), the element itself ("Ti"), or a group ("C-O, C-N").
+    label: str
+    kind: Literal["element", "compound", "group"]
+    be: float
+    low: float
+    high: float
+    # How far the component lies from the state, in eV.
+    delta: float
+
+
+class XpsComponent(BaseModel):
+    center: float
+    height: float
+    fwhm: float
+    area: float
+    area_percent: float
+    # The chemical states that could explain it, the closest first.
+    states: list[XpsState]
+
+
+class XpsResult(BaseModel):
+    mode: XpsMode
+    source: XpsSource
+    photon_energy: float
+    # Binding energies after the charge correction, from low to high, and the counts.
+    energy: list[float]
+    intensity: list[float]
+    smoothed: list[float]
+    # Survey: the baseline under which peaks are looked for. Region: the chosen background.
+    background: list[float]
+    charge_reference: XpsCharge
+    # Where C 1s was before the correction, and the shift added to every binding energy.
+    c1s_position: float | None
+    shift: float
+    # Survey.
+    peaks: list[XpsPeak]
+    elements: list[XpsElement]
+    ke_exponent: float
+    # Region: the envelope and each component, on top of the background; empty for a survey.
+    fit: list[float]
+    components: list[list[float]]
+    bands: list[XpsComponent]
+    r_squared: float | None
+    lorentzian_percent: float
+    # Region: the core level it is of, as "Ti 2p"; none when no line of the library holds it.
+    region: str | None

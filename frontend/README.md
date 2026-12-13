@@ -1,7 +1,7 @@
 # Chart Studio frontend
 
 The page of [Animated Chart Studio](../README.md): a React app with a chart studio, a statistical
-summary, XRD, Raman, FTIR, UV-Vis and PL workspaces, the account pages, and the pages of saved work. It talks to the [backend](../backend/README.md) for reading files
+summary, XRD, Raman, FTIR, UV-Vis, PL and XPS workspaces, the account pages, and the pages of saved work. It talks to the [backend](../backend/README.md) for reading files
 and for the analysis.
 
 ## Run it
@@ -48,10 +48,10 @@ src/
                  audit log (/admin/...); the terms, privacy and refund pages (/terms, /privacy,
                  /refunds) and the contact page (/contact), in LegalPage.tsx
   chart/         functions that turn data and settings into a chart: options, colour ranges,
-                 magnifier, XRD, Raman, FTIR, UV-Vis and PL charts, export
+                 magnifier, XRD, Raman, FTIR, UV-Vis, PL and XPS charts, export
   components/    the parts of the page: the workspace every spectrum tool runs in, with its
                  controls (spectrum/), chart studio, summary panel, data table, upload panel,
-                 ribbon, XRD, Raman, FTIR, UV-Vis and PL workspaces and results, the save button (SaveWork), the
+                 ribbon, XRD, Raman, FTIR, UV-Vis, PL and XPS workspaces and results, the save button (SaveWork), the
                  usage meter, the pieces of the project pages, and the footer
   i18n/          the texts, in English and Persian
   spectra/       the list of spectrum tabs
@@ -150,7 +150,9 @@ only what is its own, as `components/RamanWorkspace.tsx` does:
 
 ## In Docker
 
-`Dockerfile` builds the page with Node and serves `dist/` with nginx on port 8080. `nginx.conf`
+`Dockerfile` builds the page with Node and serves `dist/` with nginx on port 8080. Its base images
+come from Docker Hub, or from the mirror named by the build argument `REGISTRY`, which
+`docker compose` takes from `DOCKER_REGISTRY` in `.env` (see the main README). `nginx.conf`
 passes `/api`, `/health`, `/docs` and `/openapi.json` on to the backend service, and includes
 `security-headers.conf` in each place that serves the page. Start both parts
 with `docker compose up --build` in the folder above.

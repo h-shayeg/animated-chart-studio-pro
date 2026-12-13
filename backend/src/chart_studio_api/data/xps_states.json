@@ -1,0 +1,4345 @@
+{
+ "source": "Compounds and elements: the median binding energy of the entries for the strongest line in the NIST X-ray Photoelectron Spectroscopy Database (SRD 20, doi:10.18434/T4T88K), for formulas with at least three entries. Carbon and oxygen groups: Thermo Fisher Scientific, XPS reference table of elements (carbon and oxygen pages), charge referenced to C 1s at 284.8 eV.",
+ "states": [
+  {
+   "element": "Li",
+   "line": "1s",
+   "label": "LiClO4",
+   "kind": "compound",
+   "be": 56.5,
+   "low": 56.5,
+   "high": 56.5,
+   "entries": 12
+  },
+  {
+   "element": "Li",
+   "line": "1s",
+   "label": "Li",
+   "kind": "element",
+   "be": 54.9,
+   "low": 54.9,
+   "high": 54.9,
+   "entries": 10
+  },
+  {
+   "element": "Li",
+   "line": "1s",
+   "label": "LiF",
+   "kind": "compound",
+   "be": 55.7,
+   "low": 55.7,
+   "high": 55.7,
+   "entries": 10
+  },
+  {
+   "element": "Li",
+   "line": "1s",
+   "label": "LiBO2",
+   "kind": "compound",
+   "be": 55.0,
+   "low": 55.0,
+   "high": 55.0,
+   "entries": 8
+  },
+  {
+   "element": "Li",
+   "line": "1s",
+   "label": "Li2WO4",
+   "kind": "compound",
+   "be": 55.0,
+   "low": 55.0,
+   "high": 55.0,
+   "entries": 6
+  },
+  {
+   "element": "Li",
+   "line": "1s",
+   "label": "LiCl",
+   "kind": "compound",
+   "be": 56.1,
+   "low": 56.1,
+   "high": 56.1,
+   "entries": 6
+  },
+  {
+   "element": "Li",
+   "line": "1s",
+   "label": "Li2CO3",
+   "kind": "compound",
+   "be": 55.2,
+   "low": 55.2,
+   "high": 55.2,
+   "entries": 4
+  },
+  {
+   "element": "Li",
+   "line": "1s",
+   "label": "Li4P2O7",
+   "kind": "compound",
+   "be": 55.5,
+   "low": 55.5,
+   "high": 55.5,
+   "entries": 4
+  },
+  {
+   "element": "Be",
+   "line": "1s",
+   "label": "Be",
+   "kind": "element",
+   "be": 111.7,
+   "low": 111.7,
+   "high": 111.7,
+   "entries": 8
+  },
+  {
+   "element": "Be",
+   "line": "1s",
+   "label": "BeO",
+   "kind": "compound",
+   "be": 113.7,
+   "low": 113.7,
+   "high": 113.7,
+   "entries": 8
+  },
+  {
+   "element": "Be",
+   "line": "1s",
+   "label": "BeF2",
+   "kind": "compound",
+   "be": 115.7,
+   "low": 115.7,
+   "high": 115.7,
+   "entries": 4
+  },
+  {
+   "element": "B",
+   "line": "1s",
+   "label": "BN",
+   "kind": "compound",
+   "be": 190.7,
+   "low": 190.7,
+   "high": 190.7,
+   "entries": 26
+  },
+  {
+   "element": "B",
+   "line": "1s",
+   "label": "B2O3",
+   "kind": "compound",
+   "be": 193.4,
+   "low": 193.4,
+   "high": 193.4,
+   "entries": 16
+  },
+  {
+   "element": "B",
+   "line": "1s",
+   "label": "B",
+   "kind": "element",
+   "be": 187.3,
+   "low": 187.3,
+   "high": 187.3,
+   "entries": 10
+  },
+  {
+   "element": "B",
+   "line": "1s",
+   "label": "H3BO3",
+   "kind": "compound",
+   "be": 193.0,
+   "low": 193.0,
+   "high": 193.0,
+   "entries": 10
+  },
+  {
+   "element": "B",
+   "line": "1s",
+   "label": "LiBO2",
+   "kind": "compound",
+   "be": 191.8,
+   "low": 191.8,
+   "high": 191.8,
+   "entries": 8
+  },
+  {
+   "element": "B",
+   "line": "1s",
+   "label": "B20Fe80",
+   "kind": "compound",
+   "be": 187.6,
+   "low": 187.6,
+   "high": 187.6,
+   "entries": 8
+  },
+  {
+   "element": "B",
+   "line": "1s",
+   "label": "B4Cr15Ni81",
+   "kind": "compound",
+   "be": 188.0,
+   "low": 188.0,
+   "high": 188.0,
+   "entries": 6
+  },
+  {
+   "element": "B",
+   "line": "1s",
+   "label": "Na2B4O7",
+   "kind": "compound",
+   "be": 192.0,
+   "low": 192.0,
+   "high": 192.0,
+   "entries": 6
+  },
+  {
+   "element": "N",
+   "line": "1s",
+   "label": "Si3N4",
+   "kind": "compound",
+   "be": 397.9,
+   "low": 397.9,
+   "high": 397.9,
+   "entries": 48
+  },
+  {
+   "element": "N",
+   "line": "1s",
+   "label": "TiN",
+   "kind": "compound",
+   "be": 397.2,
+   "low": 397.2,
+   "high": 397.2,
+   "entries": 40
+  },
+  {
+   "element": "N",
+   "line": "1s",
+   "label": "NH4NO3",
+   "kind": "compound",
+   "be": 404.3,
+   "low": 404.3,
+   "high": 404.3,
+   "entries": 24
+  },
+  {
+   "element": "N",
+   "line": "1s",
+   "label": "C44H30N4",
+   "kind": "compound",
+   "be": 398.6,
+   "low": 398.6,
+   "high": 398.6,
+   "entries": 24
+  },
+  {
+   "element": "N",
+   "line": "1s",
+   "label": "BN",
+   "kind": "compound",
+   "be": 398.2,
+   "low": 398.2,
+   "high": 398.2,
+   "entries": 22
+  },
+  {
+   "element": "N",
+   "line": "1s",
+   "label": "C3N6H6",
+   "kind": "compound",
+   "be": 398.9,
+   "low": 398.9,
+   "high": 398.9,
+   "entries": 20
+  },
+  {
+   "element": "N",
+   "line": "1s",
+   "label": "NaN3",
+   "kind": "compound",
+   "be": 401.5,
+   "low": 401.5,
+   "high": 401.5,
+   "entries": 16
+  },
+  {
+   "element": "N",
+   "line": "1s",
+   "label": "C12H8N2",
+   "kind": "compound",
+   "be": 398.9,
+   "low": 398.9,
+   "high": 398.9,
+   "entries": 12
+  },
+  {
+   "element": "F",
+   "line": "1s",
+   "label": "CuF2",
+   "kind": "compound",
+   "be": 684.7,
+   "low": 684.7,
+   "high": 684.7,
+   "entries": 20
+  },
+  {
+   "element": "F",
+   "line": "1s",
+   "label": "SrF2",
+   "kind": "compound",
+   "be": 684.8,
+   "low": 684.8,
+   "high": 684.8,
+   "entries": 18
+  },
+  {
+   "element": "F",
+   "line": "1s",
+   "label": "CrF3",
+   "kind": "compound",
+   "be": 685.5,
+   "low": 685.5,
+   "high": 685.5,
+   "entries": 16
+  },
+  {
+   "element": "F",
+   "line": "1s",
+   "label": "LiF",
+   "kind": "compound",
+   "be": 685.0,
+   "low": 685.0,
+   "high": 685.0,
+   "entries": 12
+  },
+  {
+   "element": "F",
+   "line": "1s",
+   "label": "NaF",
+   "kind": "compound",
+   "be": 684.5,
+   "low": 684.5,
+   "high": 684.5,
+   "entries": 10
+  },
+  {
+   "element": "F",
+   "line": "1s",
+   "label": "CdF2",
+   "kind": "compound",
+   "be": 684.6,
+   "low": 684.6,
+   "high": 684.6,
+   "entries": 10
+  },
+  {
+   "element": "F",
+   "line": "1s",
+   "label": "CaF2",
+   "kind": "compound",
+   "be": 684.8,
+   "low": 684.8,
+   "high": 684.8,
+   "entries": 8
+  },
+  {
+   "element": "F",
+   "line": "1s",
+   "label": "MgF2",
+   "kind": "compound",
+   "be": 685.6,
+   "low": 685.6,
+   "high": 685.6,
+   "entries": 8
+  },
+  {
+   "element": "Ne",
+   "line": "1s",
+   "label": "Ne",
+   "kind": "element",
+   "be": 862.3,
+   "low": 862.3,
+   "high": 862.3,
+   "entries": 8
+  },
+  {
+   "element": "Na",
+   "line": "1s",
+   "label": "NaCl",
+   "kind": "compound",
+   "be": 1071.7,
+   "low": 1071.7,
+   "high": 1071.7,
+   "entries": 16
+  },
+  {
+   "element": "Na",
+   "line": "1s",
+   "label": "Na",
+   "kind": "element",
+   "be": 1071.6,
+   "low": 1071.6,
+   "high": 1071.6,
+   "entries": 8
+  },
+  {
+   "element": "Na",
+   "line": "1s",
+   "label": "NaF",
+   "kind": "compound",
+   "be": 1071.2,
+   "low": 1071.2,
+   "high": 1071.2,
+   "entries": 8
+  },
+  {
+   "element": "Na",
+   "line": "1s",
+   "label": "Na2CO3",
+   "kind": "compound",
+   "be": 1071.5,
+   "low": 1071.5,
+   "high": 1071.5,
+   "entries": 6
+  },
+  {
+   "element": "Na",
+   "line": "1s",
+   "label": "NaBr",
+   "kind": "compound",
+   "be": 1071.7,
+   "low": 1071.7,
+   "high": 1071.7,
+   "entries": 6
+  },
+  {
+   "element": "Na",
+   "line": "1s",
+   "label": "Na3PO4",
+   "kind": "compound",
+   "be": 1071.1,
+   "low": 1071.1,
+   "high": 1071.1,
+   "entries": 6
+  },
+  {
+   "element": "Na",
+   "line": "1s",
+   "label": "Na2SO4",
+   "kind": "compound",
+   "be": 1071.2,
+   "low": 1071.2,
+   "high": 1071.2,
+   "entries": 6
+  },
+  {
+   "element": "Na",
+   "line": "1s",
+   "label": "Na2SO3",
+   "kind": "compound",
+   "be": 1071.4,
+   "low": 1071.4,
+   "high": 1071.4,
+   "entries": 6
+  },
+  {
+   "element": "Mg",
+   "line": "1s",
+   "label": "Mg",
+   "kind": "element",
+   "be": 1303.2,
+   "low": 1303.2,
+   "high": 1303.2,
+   "entries": 16
+  },
+  {
+   "element": "Mg",
+   "line": "1s",
+   "label": "MgF2",
+   "kind": "compound",
+   "be": 1305.7,
+   "low": 1305.7,
+   "high": 1305.7,
+   "entries": 4
+  },
+  {
+   "element": "Al",
+   "line": "2p3/2",
+   "label": "Al2O3",
+   "kind": "compound",
+   "be": 74.3,
+   "low": 74.3,
+   "high": 74.3,
+   "entries": 74
+  },
+  {
+   "element": "Al",
+   "line": "2p3/2",
+   "label": "Al",
+   "kind": "element",
+   "be": 72.8,
+   "low": 72.8,
+   "high": 72.8,
+   "entries": 44
+  },
+  {
+   "element": "Al",
+   "line": "2p3/2",
+   "label": "Al25Ni75Ox",
+   "kind": "compound",
+   "be": 75.4,
+   "low": 75.4,
+   "high": 75.4,
+   "entries": 32
+  },
+  {
+   "element": "Al",
+   "line": "2p3/2",
+   "label": "AlSb",
+   "kind": "compound",
+   "be": 72.9,
+   "low": 72.9,
+   "high": 72.9,
+   "entries": 8
+  },
+  {
+   "element": "Al",
+   "line": "2p3/2",
+   "label": "Al2NiO4",
+   "kind": "compound",
+   "be": 74.3,
+   "low": 74.3,
+   "high": 74.3,
+   "entries": 8
+  },
+  {
+   "element": "Al",
+   "line": "2p3/2",
+   "label": "Y3Al5O12",
+   "kind": "compound",
+   "be": 73.8,
+   "low": 73.8,
+   "high": 73.8,
+   "entries": 6
+  },
+  {
+   "element": "Al",
+   "line": "2p3/2",
+   "label": "Al2OSiO4",
+   "kind": "compound",
+   "be": 74.7,
+   "low": 74.7,
+   "high": 74.7,
+   "entries": 6
+  },
+  {
+   "element": "Al",
+   "line": "2p3/2",
+   "label": "Al2CuO4",
+   "kind": "compound",
+   "be": 74.5,
+   "low": 74.5,
+   "high": 74.5,
+   "entries": 4
+  },
+  {
+   "element": "Si",
+   "line": "2p3/2",
+   "label": "Si",
+   "kind": "element",
+   "be": 99.4,
+   "low": 99.4,
+   "high": 99.4,
+   "entries": 96
+  },
+  {
+   "element": "Si",
+   "line": "2p3/2",
+   "label": "SiO2",
+   "kind": "compound",
+   "be": 103.5,
+   "low": 103.5,
+   "high": 103.5,
+   "entries": 84
+  },
+  {
+   "element": "Si",
+   "line": "2p3/2",
+   "label": "Si3N4",
+   "kind": "compound",
+   "be": 101.8,
+   "low": 101.8,
+   "high": 101.8,
+   "entries": 52
+  },
+  {
+   "element": "Si",
+   "line": "2p3/2",
+   "label": "SiC",
+   "kind": "compound",
+   "be": 100.7,
+   "low": 100.7,
+   "high": 100.7,
+   "entries": 16
+  },
+  {
+   "element": "Si",
+   "line": "2p3/2",
+   "label": "Al2OSiO4",
+   "kind": "compound",
+   "be": 102.7,
+   "low": 102.7,
+   "high": 102.7,
+   "entries": 8
+  },
+  {
+   "element": "Si",
+   "line": "2p3/2",
+   "label": "MoSi2",
+   "kind": "compound",
+   "be": 99.4,
+   "low": 99.4,
+   "high": 99.4,
+   "entries": 6
+  },
+  {
+   "element": "Si",
+   "line": "2p3/2",
+   "label": "Ni2Si",
+   "kind": "compound",
+   "be": 99.0,
+   "low": 99.0,
+   "high": 99.0,
+   "entries": 4
+  },
+  {
+   "element": "Si",
+   "line": "2p3/2",
+   "label": "Au81Si19",
+   "kind": "compound",
+   "be": 99.8,
+   "low": 99.8,
+   "high": 99.8,
+   "entries": 4
+  },
+  {
+   "element": "P",
+   "line": "2p3/2",
+   "label": "InP",
+   "kind": "compound",
+   "be": 128.8,
+   "low": 128.8,
+   "high": 128.8,
+   "entries": 48
+  },
+  {
+   "element": "P",
+   "line": "2p3/2",
+   "label": "P",
+   "kind": "element",
+   "be": 130.0,
+   "low": 130.0,
+   "high": 130.0,
+   "entries": 28
+  },
+  {
+   "element": "P",
+   "line": "2p3/2",
+   "label": "GaP",
+   "kind": "compound",
+   "be": 129.1,
+   "low": 129.1,
+   "high": 129.1,
+   "entries": 16
+  },
+  {
+   "element": "P",
+   "line": "2p3/2",
+   "label": "Na3PO4",
+   "kind": "compound",
+   "be": 132.5,
+   "low": 132.5,
+   "high": 132.5,
+   "entries": 12
+  },
+  {
+   "element": "P",
+   "line": "2p3/2",
+   "label": "Na4P2O7",
+   "kind": "compound",
+   "be": 133.3,
+   "low": 133.3,
+   "high": 133.3,
+   "entries": 12
+  },
+  {
+   "element": "P",
+   "line": "2p3/2",
+   "label": "P2O5",
+   "kind": "compound",
+   "be": 135.2,
+   "low": 135.2,
+   "high": 135.2,
+   "entries": 10
+  },
+  {
+   "element": "P",
+   "line": "2p3/2",
+   "label": "NaPO3",
+   "kind": "compound",
+   "be": 134.4,
+   "low": 134.4,
+   "high": 134.4,
+   "entries": 8
+  },
+  {
+   "element": "P",
+   "line": "2p3/2",
+   "label": "NaH2PO2",
+   "kind": "compound",
+   "be": 132.8,
+   "low": 132.8,
+   "high": 132.8,
+   "entries": 8
+  },
+  {
+   "element": "S",
+   "line": "2p3/2",
+   "label": "S",
+   "kind": "element",
+   "be": 164.0,
+   "low": 164.0,
+   "high": 164.0,
+   "entries": 44
+  },
+  {
+   "element": "S",
+   "line": "2p3/2",
+   "label": "MoS2",
+   "kind": "compound",
+   "be": 162.4,
+   "low": 162.4,
+   "high": 162.4,
+   "entries": 38
+  },
+  {
+   "element": "S",
+   "line": "2p3/2",
+   "label": "FeS2",
+   "kind": "compound",
+   "be": 162.3,
+   "low": 162.3,
+   "high": 162.3,
+   "entries": 32
+  },
+  {
+   "element": "S",
+   "line": "2p3/2",
+   "label": "Cu2S",
+   "kind": "compound",
+   "be": 161.9,
+   "low": 161.9,
+   "high": 161.9,
+   "entries": 24
+  },
+  {
+   "element": "S",
+   "line": "2p3/2",
+   "label": "CdS",
+   "kind": "compound",
+   "be": 161.7,
+   "low": 161.7,
+   "high": 161.7,
+   "entries": 22
+  },
+  {
+   "element": "S",
+   "line": "2p3/2",
+   "label": "ZnS",
+   "kind": "compound",
+   "be": 161.6,
+   "low": 161.6,
+   "high": 161.6,
+   "entries": 20
+  },
+  {
+   "element": "S",
+   "line": "2p3/2",
+   "label": "NiS",
+   "kind": "compound",
+   "be": 162.1,
+   "low": 162.1,
+   "high": 162.1,
+   "entries": 16
+  },
+  {
+   "element": "S",
+   "line": "2p3/2",
+   "label": "Na2SO3",
+   "kind": "compound",
+   "be": 166.6,
+   "low": 166.6,
+   "high": 166.6,
+   "entries": 16
+  },
+  {
+   "element": "Cl",
+   "line": "2p3/2",
+   "label": "PdCl2",
+   "kind": "compound",
+   "be": 198.9,
+   "low": 198.9,
+   "high": 198.9,
+   "entries": 10
+  },
+  {
+   "element": "Cl",
+   "line": "2p3/2",
+   "label": "CuCl2",
+   "kind": "compound",
+   "be": 199.1,
+   "low": 199.1,
+   "high": 199.1,
+   "entries": 8
+  },
+  {
+   "element": "Cl",
+   "line": "2p3/2",
+   "label": "MoCl2",
+   "kind": "compound",
+   "be": 199.3,
+   "low": 199.3,
+   "high": 199.3,
+   "entries": 8
+  },
+  {
+   "element": "Cl",
+   "line": "2p3/2",
+   "label": "TiCl4",
+   "kind": "compound",
+   "be": 198.7,
+   "low": 198.7,
+   "high": 198.7,
+   "entries": 8
+  },
+  {
+   "element": "Cl",
+   "line": "2p3/2",
+   "label": "KCl",
+   "kind": "compound",
+   "be": 198.2,
+   "low": 198.2,
+   "high": 198.2,
+   "entries": 8
+  },
+  {
+   "element": "Cl",
+   "line": "2p3/2",
+   "label": "CuCl",
+   "kind": "compound",
+   "be": 198.4,
+   "low": 198.4,
+   "high": 198.4,
+   "entries": 6
+  },
+  {
+   "element": "Cl",
+   "line": "2p3/2",
+   "label": "SrCl2",
+   "kind": "compound",
+   "be": 199.1,
+   "low": 199.1,
+   "high": 199.1,
+   "entries": 6
+  },
+  {
+   "element": "Cl",
+   "line": "2p3/2",
+   "label": "ZnCl2",
+   "kind": "compound",
+   "be": 200.1,
+   "low": 200.1,
+   "high": 200.1,
+   "entries": 6
+  },
+  {
+   "element": "Ar",
+   "line": "2p3/2",
+   "label": "Ar",
+   "kind": "element",
+   "be": 241.1,
+   "low": 241.1,
+   "high": 241.1,
+   "entries": 16
+  },
+  {
+   "element": "K",
+   "line": "2p3/2",
+   "label": "KBr",
+   "kind": "compound",
+   "be": 292.9,
+   "low": 292.9,
+   "high": 292.9,
+   "entries": 8
+  },
+  {
+   "element": "K",
+   "line": "2p3/2",
+   "label": "KCl",
+   "kind": "compound",
+   "be": 292.8,
+   "low": 292.8,
+   "high": 292.8,
+   "entries": 8
+  },
+  {
+   "element": "K",
+   "line": "2p3/2",
+   "label": "KF",
+   "kind": "compound",
+   "be": 292.8,
+   "low": 292.8,
+   "high": 292.8,
+   "entries": 6
+  },
+  {
+   "element": "K",
+   "line": "2p3/2",
+   "label": "K2Cr2O7",
+   "kind": "compound",
+   "be": 292.5,
+   "low": 292.5,
+   "high": 292.5,
+   "entries": 4
+  },
+  {
+   "element": "K",
+   "line": "2p3/2",
+   "label": "K4P2O7",
+   "kind": "compound",
+   "be": 292.2,
+   "low": 292.2,
+   "high": 292.2,
+   "entries": 4
+  },
+  {
+   "element": "K",
+   "line": "2p3/2",
+   "label": "K2SO4",
+   "kind": "compound",
+   "be": 292.9,
+   "low": 292.9,
+   "high": 292.9,
+   "entries": 4
+  },
+  {
+   "element": "K",
+   "line": "2p3/2",
+   "label": "KClO3",
+   "kind": "compound",
+   "be": 292.9,
+   "low": 292.9,
+   "high": 292.9,
+   "entries": 4
+  },
+  {
+   "element": "K",
+   "line": "2p3/2",
+   "label": "KClO4",
+   "kind": "compound",
+   "be": 293.1,
+   "low": 293.1,
+   "high": 293.1,
+   "entries": 4
+  },
+  {
+   "element": "Ca",
+   "line": "2p3/2",
+   "label": "CaCO3",
+   "kind": "compound",
+   "be": 347.0,
+   "low": 347.0,
+   "high": 347.0,
+   "entries": 16
+  },
+  {
+   "element": "Ca",
+   "line": "2p3/2",
+   "label": "CaO",
+   "kind": "compound",
+   "be": 346.6,
+   "low": 346.6,
+   "high": 346.6,
+   "entries": 14
+  },
+  {
+   "element": "Ca",
+   "line": "2p3/2",
+   "label": "CaF2",
+   "kind": "compound",
+   "be": 348.1,
+   "low": 348.1,
+   "high": 348.1,
+   "entries": 10
+  },
+  {
+   "element": "Ca",
+   "line": "2p3/2",
+   "label": "CaCl2",
+   "kind": "compound",
+   "be": 348.2,
+   "low": 348.2,
+   "high": 348.2,
+   "entries": 8
+  },
+  {
+   "element": "Ca",
+   "line": "2p3/2",
+   "label": "CaHPO4",
+   "kind": "compound",
+   "be": 347.5,
+   "low": 347.5,
+   "high": 347.5,
+   "entries": 8
+  },
+  {
+   "element": "Ca",
+   "line": "2p3/2",
+   "label": "Ca",
+   "kind": "element",
+   "be": 345.9,
+   "low": 345.9,
+   "high": 345.9,
+   "entries": 6
+  },
+  {
+   "element": "Ca",
+   "line": "2p3/2",
+   "label": "Bi2Sr2CaCu2Ox",
+   "kind": "compound",
+   "be": 345.3,
+   "low": 345.3,
+   "high": 345.3,
+   "entries": 6
+  },
+  {
+   "element": "Sc",
+   "line": "2p3/2",
+   "label": "Sc2O3",
+   "kind": "compound",
+   "be": 401.9,
+   "low": 401.9,
+   "high": 401.9,
+   "entries": 8
+  },
+  {
+   "element": "Sc",
+   "line": "2p3/2",
+   "label": "Sc",
+   "kind": "element",
+   "be": 398.5,
+   "low": 398.5,
+   "high": 398.5,
+   "entries": 6
+  },
+  {
+   "element": "Ti",
+   "line": "2p3/2",
+   "label": "TiO2",
+   "kind": "compound",
+   "be": 458.6,
+   "low": 458.6,
+   "high": 458.6,
+   "entries": 182
+  },
+  {
+   "element": "Ti",
+   "line": "2p3/2",
+   "label": "TiN",
+   "kind": "compound",
+   "be": 455.2,
+   "low": 455.2,
+   "high": 455.2,
+   "entries": 36
+  },
+  {
+   "element": "Ti",
+   "line": "2p3/2",
+   "label": "Ti",
+   "kind": "element",
+   "be": 454.0,
+   "low": 454.0,
+   "high": 454.0,
+   "entries": 26
+  },
+  {
+   "element": "Ti",
+   "line": "2p3/2",
+   "label": "SrTiO3",
+   "kind": "compound",
+   "be": 458.1,
+   "low": 458.1,
+   "high": 458.1,
+   "entries": 12
+  },
+  {
+   "element": "Ti",
+   "line": "2p3/2",
+   "label": "TiOS",
+   "kind": "compound",
+   "be": 457.5,
+   "low": 457.5,
+   "high": 457.5,
+   "entries": 12
+  },
+  {
+   "element": "Ti",
+   "line": "2p3/2",
+   "label": "PbTiO3",
+   "kind": "compound",
+   "be": 458.6,
+   "low": 458.6,
+   "high": 458.6,
+   "entries": 10
+  },
+  {
+   "element": "Ti",
+   "line": "2p3/2",
+   "label": "TiCl4",
+   "kind": "compound",
+   "be": 459.1,
+   "low": 459.1,
+   "high": 459.1,
+   "entries": 8
+  },
+  {
+   "element": "Ti",
+   "line": "2p3/2",
+   "label": "TiS2",
+   "kind": "compound",
+   "be": 456.8,
+   "low": 456.8,
+   "high": 456.8,
+   "entries": 8
+  },
+  {
+   "element": "V",
+   "line": "2p3/2",
+   "label": "V2O5",
+   "kind": "compound",
+   "be": 517.4,
+   "low": 517.4,
+   "high": 517.4,
+   "entries": 56
+  },
+  {
+   "element": "V",
+   "line": "2p3/2",
+   "label": "VOPO4",
+   "kind": "compound",
+   "be": 518.4,
+   "low": 518.4,
+   "high": 518.4,
+   "entries": 32
+  },
+  {
+   "element": "V",
+   "line": "2p3/2",
+   "label": "V",
+   "kind": "element",
+   "be": 512.4,
+   "low": 512.4,
+   "high": 512.4,
+   "entries": 22
+  },
+  {
+   "element": "V",
+   "line": "2p3/2",
+   "label": "V2O3",
+   "kind": "compound",
+   "be": 515.8,
+   "low": 515.8,
+   "high": 515.8,
+   "entries": 10
+  },
+  {
+   "element": "V",
+   "line": "2p3/2",
+   "label": "V2O4",
+   "kind": "compound",
+   "be": 516.3,
+   "low": 516.3,
+   "high": 516.3,
+   "entries": 6
+  },
+  {
+   "element": "V",
+   "line": "2p3/2",
+   "label": "NaVO3",
+   "kind": "compound",
+   "be": 517.0,
+   "low": 517.0,
+   "high": 517.0,
+   "entries": 6
+  },
+  {
+   "element": "V",
+   "line": "2p3/2",
+   "label": "VN",
+   "kind": "compound",
+   "be": 514.3,
+   "low": 514.3,
+   "high": 514.3,
+   "entries": 4
+  },
+  {
+   "element": "V",
+   "line": "2p3/2",
+   "label": "VPS3",
+   "kind": "compound",
+   "be": 514.3,
+   "low": 514.3,
+   "high": 514.3,
+   "entries": 4
+  },
+  {
+   "element": "Cr",
+   "line": "2p3/2",
+   "label": "Cr2O3",
+   "kind": "compound",
+   "be": 576.6,
+   "low": 576.6,
+   "high": 576.6,
+   "entries": 82
+  },
+  {
+   "element": "Cr",
+   "line": "2p3/2",
+   "label": "Cr",
+   "kind": "element",
+   "be": 574.2,
+   "low": 574.2,
+   "high": 574.2,
+   "entries": 38
+  },
+  {
+   "element": "Cr",
+   "line": "2p3/2",
+   "label": "CrF3",
+   "kind": "compound",
+   "be": 579.8,
+   "low": 579.8,
+   "high": 579.8,
+   "entries": 32
+  },
+  {
+   "element": "Cr",
+   "line": "2p3/2",
+   "label": "CrO3",
+   "kind": "compound",
+   "be": 579.4,
+   "low": 579.4,
+   "high": 579.4,
+   "entries": 28
+  },
+  {
+   "element": "Cr",
+   "line": "2p3/2",
+   "label": "K2Cr2O7",
+   "kind": "compound",
+   "be": 579.7,
+   "low": 579.7,
+   "high": 579.7,
+   "entries": 12
+  },
+  {
+   "element": "Cr",
+   "line": "2p3/2",
+   "label": "CrN",
+   "kind": "compound",
+   "be": 575.8,
+   "low": 575.8,
+   "high": 575.8,
+   "entries": 8
+  },
+  {
+   "element": "Cr",
+   "line": "2p3/2",
+   "label": "CrPO4",
+   "kind": "compound",
+   "be": 577.8,
+   "low": 577.8,
+   "high": 577.8,
+   "entries": 6
+  },
+  {
+   "element": "Cr",
+   "line": "2p3/2",
+   "label": "Na2CrO4",
+   "kind": "compound",
+   "be": 579.8,
+   "low": 579.8,
+   "high": 579.8,
+   "entries": 6
+  },
+  {
+   "element": "Mn",
+   "line": "2p3/2",
+   "label": "Mn",
+   "kind": "element",
+   "be": 639.0,
+   "low": 639.0,
+   "high": 639.0,
+   "entries": 30
+  },
+  {
+   "element": "Mn",
+   "line": "2p3/2",
+   "label": "MnO2",
+   "kind": "compound",
+   "be": 642.3,
+   "low": 642.3,
+   "high": 642.3,
+   "entries": 28
+  },
+  {
+   "element": "Mn",
+   "line": "2p3/2",
+   "label": "Mn2O3",
+   "kind": "compound",
+   "be": 641.6,
+   "low": 641.6,
+   "high": 641.6,
+   "entries": 22
+  },
+  {
+   "element": "Mn",
+   "line": "2p3/2",
+   "label": "MnO",
+   "kind": "compound",
+   "be": 641.3,
+   "low": 641.3,
+   "high": 641.3,
+   "entries": 18
+  },
+  {
+   "element": "Mn",
+   "line": "2p3/2",
+   "label": "Mn3O4",
+   "kind": "compound",
+   "be": 641.4,
+   "low": 641.4,
+   "high": 641.4,
+   "entries": 18
+  },
+  {
+   "element": "Mn",
+   "line": "2p3/2",
+   "label": "MnS",
+   "kind": "compound",
+   "be": 640.9,
+   "low": 640.9,
+   "high": 640.9,
+   "entries": 10
+  },
+  {
+   "element": "Mn",
+   "line": "2p3/2",
+   "label": "CuMn2O4",
+   "kind": "compound",
+   "be": 641.6,
+   "low": 641.6,
+   "high": 641.6,
+   "entries": 4
+  },
+  {
+   "element": "Mn",
+   "line": "2p3/2",
+   "label": "MnBr2",
+   "kind": "compound",
+   "be": 642.0,
+   "low": 642.0,
+   "high": 642.0,
+   "entries": 4
+  },
+  {
+   "element": "Fe",
+   "line": "2p3/2",
+   "label": "Fe",
+   "kind": "element",
+   "be": 707.0,
+   "low": 707.0,
+   "high": 707.0,
+   "entries": 60
+  },
+  {
+   "element": "Fe",
+   "line": "2p3/2",
+   "label": "Fe2O3",
+   "kind": "compound",
+   "be": 711.0,
+   "low": 711.0,
+   "high": 711.0,
+   "entries": 40
+  },
+  {
+   "element": "Fe",
+   "line": "2p3/2",
+   "label": "Fe3O4",
+   "kind": "compound",
+   "be": 710.3,
+   "low": 710.3,
+   "high": 710.3,
+   "entries": 20
+  },
+  {
+   "element": "Fe",
+   "line": "2p3/2",
+   "label": "FeO",
+   "kind": "compound",
+   "be": 709.6,
+   "low": 709.6,
+   "high": 709.6,
+   "entries": 14
+  },
+  {
+   "element": "Fe",
+   "line": "2p3/2",
+   "label": "FeS2",
+   "kind": "compound",
+   "be": 707.0,
+   "low": 707.0,
+   "high": 707.0,
+   "entries": 12
+  },
+  {
+   "element": "Fe",
+   "line": "2p3/2",
+   "label": "B20Fe80",
+   "kind": "compound",
+   "be": 706.9,
+   "low": 706.9,
+   "high": 706.9,
+   "entries": 8
+  },
+  {
+   "element": "Fe",
+   "line": "2p3/2",
+   "label": "B6Cr14Fe32Ni36P12Ox",
+   "kind": "compound",
+   "be": 709.5,
+   "low": 709.5,
+   "high": 709.5,
+   "entries": 6
+  },
+  {
+   "element": "Fe",
+   "line": "2p3/2",
+   "label": "FeF3",
+   "kind": "compound",
+   "be": 714.2,
+   "low": 714.2,
+   "high": 714.2,
+   "entries": 6
+  },
+  {
+   "element": "Co",
+   "line": "2p3/2",
+   "label": "CoO",
+   "kind": "compound",
+   "be": 780.4,
+   "low": 780.4,
+   "high": 780.4,
+   "entries": 28
+  },
+  {
+   "element": "Co",
+   "line": "2p3/2",
+   "label": "Co3O4",
+   "kind": "compound",
+   "be": 780.1,
+   "low": 780.1,
+   "high": 780.1,
+   "entries": 22
+  },
+  {
+   "element": "Co",
+   "line": "2p3/2",
+   "label": "Co",
+   "kind": "element",
+   "be": 778.2,
+   "low": 778.2,
+   "high": 778.2,
+   "entries": 20
+  },
+  {
+   "element": "Co",
+   "line": "2p3/2",
+   "label": "Al2CoO4",
+   "kind": "compound",
+   "be": 780.8,
+   "low": 780.8,
+   "high": 780.8,
+   "entries": 6
+  },
+  {
+   "element": "Co",
+   "line": "2p3/2",
+   "label": "Co2O3",
+   "kind": "compound",
+   "be": 780.0,
+   "low": 780.0,
+   "high": 780.0,
+   "entries": 6
+  },
+  {
+   "element": "Co",
+   "line": "2p3/2",
+   "label": "CoNi",
+   "kind": "compound",
+   "be": 778.6,
+   "low": 778.6,
+   "high": 778.6,
+   "entries": 6
+  },
+  {
+   "element": "Co",
+   "line": "2p3/2",
+   "label": "CoMoO4",
+   "kind": "compound",
+   "be": 780.9,
+   "low": 780.9,
+   "high": 780.9,
+   "entries": 6
+  },
+  {
+   "element": "Co",
+   "line": "2p3/2",
+   "label": "CoFe2O4",
+   "kind": "compound",
+   "be": 779.8,
+   "low": 779.8,
+   "high": 779.8,
+   "entries": 4
+  },
+  {
+   "element": "Ni",
+   "line": "2p3/2",
+   "label": "Ni",
+   "kind": "element",
+   "be": 852.8,
+   "low": 852.8,
+   "high": 852.8,
+   "entries": 76
+  },
+  {
+   "element": "Ni",
+   "line": "2p3/2",
+   "label": "NiO",
+   "kind": "compound",
+   "be": 854.4,
+   "low": 854.4,
+   "high": 854.4,
+   "entries": 56
+  },
+  {
+   "element": "Ni",
+   "line": "2p3/2",
+   "label": "Al2NiO4",
+   "kind": "compound",
+   "be": 856.2,
+   "low": 856.2,
+   "high": 856.2,
+   "entries": 12
+  },
+  {
+   "element": "Ni",
+   "line": "2p3/2",
+   "label": "NiSO4",
+   "kind": "compound",
+   "be": 856.8,
+   "low": 856.8,
+   "high": 856.8,
+   "entries": 10
+  },
+  {
+   "element": "Ni",
+   "line": "2p3/2",
+   "label": "CeNi2",
+   "kind": "compound",
+   "be": 853.0,
+   "low": 853.0,
+   "high": 853.0,
+   "entries": 8
+  },
+  {
+   "element": "Ni",
+   "line": "2p3/2",
+   "label": "NiCl2",
+   "kind": "compound",
+   "be": 856.7,
+   "low": 856.7,
+   "high": 856.7,
+   "entries": 8
+  },
+  {
+   "element": "Ni",
+   "line": "2p3/2",
+   "label": "CoNi",
+   "kind": "compound",
+   "be": 853.0,
+   "low": 853.0,
+   "high": 853.0,
+   "entries": 6
+  },
+  {
+   "element": "Ni",
+   "line": "2p3/2",
+   "label": "Al3Ni",
+   "kind": "compound",
+   "be": 852.8,
+   "low": 852.8,
+   "high": 852.8,
+   "entries": 6
+  },
+  {
+   "element": "Cu",
+   "line": "2p3/2",
+   "label": "Cu",
+   "kind": "element",
+   "be": 932.6,
+   "low": 932.6,
+   "high": 932.6,
+   "entries": 58
+  },
+  {
+   "element": "Cu",
+   "line": "2p3/2",
+   "label": "CuO",
+   "kind": "compound",
+   "be": 933.8,
+   "low": 933.8,
+   "high": 933.8,
+   "entries": 54
+  },
+  {
+   "element": "Cu",
+   "line": "2p3/2",
+   "label": "Cu2O",
+   "kind": "compound",
+   "be": 932.5,
+   "low": 932.5,
+   "high": 932.5,
+   "entries": 40
+  },
+  {
+   "element": "Cu",
+   "line": "2p3/2",
+   "label": "CuF2",
+   "kind": "compound",
+   "be": 936.3,
+   "low": 936.3,
+   "high": 936.3,
+   "entries": 24
+  },
+  {
+   "element": "Cu",
+   "line": "2p3/2",
+   "label": "Cu2S",
+   "kind": "compound",
+   "be": 932.5,
+   "low": 932.5,
+   "high": 932.5,
+   "entries": 20
+  },
+  {
+   "element": "Cu",
+   "line": "2p3/2",
+   "label": "CuS",
+   "kind": "compound",
+   "be": 932.2,
+   "low": 932.2,
+   "high": 932.2,
+   "entries": 18
+  },
+  {
+   "element": "Cu",
+   "line": "2p3/2",
+   "label": "CuBr2",
+   "kind": "compound",
+   "be": 934.5,
+   "low": 934.5,
+   "high": 934.5,
+   "entries": 16
+  },
+  {
+   "element": "Cu",
+   "line": "2p3/2",
+   "label": "CuCl2",
+   "kind": "compound",
+   "be": 935.0,
+   "low": 935.0,
+   "high": 935.0,
+   "entries": 16
+  },
+  {
+   "element": "Zn",
+   "line": "2p3/2",
+   "label": "Zn",
+   "kind": "element",
+   "be": 1021.7,
+   "low": 1021.7,
+   "high": 1021.7,
+   "entries": 34
+  },
+  {
+   "element": "Zn",
+   "line": "2p3/2",
+   "label": "ZnO",
+   "kind": "compound",
+   "be": 1021.9,
+   "low": 1021.9,
+   "high": 1021.9,
+   "entries": 30
+  },
+  {
+   "element": "Zn",
+   "line": "2p3/2",
+   "label": "ZnS",
+   "kind": "compound",
+   "be": 1022.0,
+   "low": 1022.0,
+   "high": 1022.0,
+   "entries": 14
+  },
+  {
+   "element": "Zn",
+   "line": "2p3/2",
+   "label": "ZnCl2",
+   "kind": "compound",
+   "be": 1023.1,
+   "low": 1023.1,
+   "high": 1023.1,
+   "entries": 6
+  },
+  {
+   "element": "Zn",
+   "line": "2p3/2",
+   "label": "ZnBr2",
+   "kind": "compound",
+   "be": 1023.4,
+   "low": 1023.4,
+   "high": 1023.4,
+   "entries": 4
+  },
+  {
+   "element": "Zn",
+   "line": "2p3/2",
+   "label": "ZnI2",
+   "kind": "compound",
+   "be": 1023.0,
+   "low": 1023.0,
+   "high": 1023.0,
+   "entries": 4
+  },
+  {
+   "element": "Zn",
+   "line": "2p3/2",
+   "label": "ZnF2",
+   "kind": "compound",
+   "be": 1022.5,
+   "low": 1022.5,
+   "high": 1022.5,
+   "entries": 4
+  },
+  {
+   "element": "Zn",
+   "line": "2p3/2",
+   "label": "ZnSO4",
+   "kind": "compound",
+   "be": 1023.0,
+   "low": 1023.0,
+   "high": 1023.0,
+   "entries": 4
+  },
+  {
+   "element": "Ga",
+   "line": "2p3/2",
+   "label": "Ga",
+   "kind": "element",
+   "be": 1117.0,
+   "low": 1117.0,
+   "high": 1117.0,
+   "entries": 10
+  },
+  {
+   "element": "Ga",
+   "line": "2p3/2",
+   "label": "Ga2O3",
+   "kind": "compound",
+   "be": 1117.7,
+   "low": 1117.7,
+   "high": 1117.7,
+   "entries": 8
+  },
+  {
+   "element": "Ga",
+   "line": "2p3/2",
+   "label": "GaAs",
+   "kind": "compound",
+   "be": 1117.0,
+   "low": 1117.0,
+   "high": 1117.0,
+   "entries": 8
+  },
+  {
+   "element": "Ge",
+   "line": "2p3/2",
+   "label": "Ge",
+   "kind": "element",
+   "be": 1217.3,
+   "low": 1217.3,
+   "high": 1217.3,
+   "entries": 12
+  },
+  {
+   "element": "Ge",
+   "line": "2p3/2",
+   "label": "GeO2",
+   "kind": "compound",
+   "be": 1220.4,
+   "low": 1220.4,
+   "high": 1220.4,
+   "entries": 8
+  },
+  {
+   "element": "As",
+   "line": "2p3/2",
+   "label": "GaAs",
+   "kind": "compound",
+   "be": 1322.9,
+   "low": 1322.9,
+   "high": 1322.9,
+   "entries": 10
+  },
+  {
+   "element": "As",
+   "line": "2p3/2",
+   "label": "As2O3",
+   "kind": "compound",
+   "be": 1326.7,
+   "low": 1326.7,
+   "high": 1326.7,
+   "entries": 6
+  },
+  {
+   "element": "As",
+   "line": "2p3/2",
+   "label": "As",
+   "kind": "element",
+   "be": 1323.5,
+   "low": 1323.5,
+   "high": 1323.5,
+   "entries": 4
+  },
+  {
+   "element": "Se",
+   "line": "3d5/2",
+   "label": "Se",
+   "kind": "element",
+   "be": 55.5,
+   "low": 55.5,
+   "high": 55.5,
+   "entries": 46
+  },
+  {
+   "element": "Se",
+   "line": "3d5/2",
+   "label": "GeSe2",
+   "kind": "compound",
+   "be": 54.5,
+   "low": 54.5,
+   "high": 54.5,
+   "entries": 30
+  },
+  {
+   "element": "Se",
+   "line": "3d5/2",
+   "label": "CuInSe2",
+   "kind": "compound",
+   "be": 54.4,
+   "low": 54.4,
+   "high": 54.4,
+   "entries": 28
+  },
+  {
+   "element": "Se",
+   "line": "3d5/2",
+   "label": "As2Se3",
+   "kind": "compound",
+   "be": 55.0,
+   "low": 55.0,
+   "high": 55.0,
+   "entries": 14
+  },
+  {
+   "element": "Se",
+   "line": "3d5/2",
+   "label": "SeO2",
+   "kind": "compound",
+   "be": 59.8,
+   "low": 59.8,
+   "high": 59.8,
+   "entries": 10
+  },
+  {
+   "element": "Se",
+   "line": "3d5/2",
+   "label": "In2Se3",
+   "kind": "compound",
+   "be": 54.2,
+   "low": 54.2,
+   "high": 54.2,
+   "entries": 8
+  },
+  {
+   "element": "Se",
+   "line": "3d5/2",
+   "label": "P4Se3",
+   "kind": "compound",
+   "be": 55.2,
+   "low": 55.2,
+   "high": 55.2,
+   "entries": 8
+  },
+  {
+   "element": "Se",
+   "line": "3d5/2",
+   "label": "ZnSe",
+   "kind": "compound",
+   "be": 54.5,
+   "low": 54.5,
+   "high": 54.5,
+   "entries": 6
+  },
+  {
+   "element": "Br",
+   "line": "3d5/2",
+   "label": "CuBr2",
+   "kind": "compound",
+   "be": 69.0,
+   "low": 69.0,
+   "high": 69.0,
+   "entries": 12
+  },
+  {
+   "element": "Br",
+   "line": "3d5/2",
+   "label": "CsBr",
+   "kind": "compound",
+   "be": 68.3,
+   "low": 68.3,
+   "high": 68.3,
+   "entries": 10
+  },
+  {
+   "element": "Br",
+   "line": "3d5/2",
+   "label": "KBr",
+   "kind": "compound",
+   "be": 68.7,
+   "low": 68.7,
+   "high": 68.7,
+   "entries": 10
+  },
+  {
+   "element": "Br",
+   "line": "3d5/2",
+   "label": "SrBr2",
+   "kind": "compound",
+   "be": 69.1,
+   "low": 69.1,
+   "high": 69.1,
+   "entries": 6
+  },
+  {
+   "element": "Br",
+   "line": "3d5/2",
+   "label": "K2PtBr6",
+   "kind": "compound",
+   "be": 69.2,
+   "low": 69.2,
+   "high": 69.2,
+   "entries": 4
+  },
+  {
+   "element": "Br",
+   "line": "3d5/2",
+   "label": "CH3Br",
+   "kind": "compound",
+   "be": 70.9,
+   "low": 70.9,
+   "high": 70.9,
+   "entries": 4
+  },
+  {
+   "element": "Br",
+   "line": "3d5/2",
+   "label": "NaBr",
+   "kind": "compound",
+   "be": 68.8,
+   "low": 68.8,
+   "high": 68.8,
+   "entries": 4
+  },
+  {
+   "element": "Br",
+   "line": "3d5/2",
+   "label": "PbBr2",
+   "kind": "compound",
+   "be": 68.7,
+   "low": 68.7,
+   "high": 68.7,
+   "entries": 4
+  },
+  {
+   "element": "Kr",
+   "line": "3p3/2",
+   "label": "Kr",
+   "kind": "element",
+   "be": 207.4,
+   "low": 207.4,
+   "high": 207.4,
+   "entries": 4
+  },
+  {
+   "element": "Sr",
+   "line": "3d5/2",
+   "label": "SrF2",
+   "kind": "compound",
+   "be": 134.0,
+   "low": 134.0,
+   "high": 134.0,
+   "entries": 12
+  },
+  {
+   "element": "Sr",
+   "line": "3d5/2",
+   "label": "SrCO3",
+   "kind": "compound",
+   "be": 132.9,
+   "low": 132.9,
+   "high": 132.9,
+   "entries": 10
+  },
+  {
+   "element": "Sr",
+   "line": "3d5/2",
+   "label": "Bi2Sr2CaCu2Ox",
+   "kind": "compound",
+   "be": 132.8,
+   "low": 132.8,
+   "high": 132.8,
+   "entries": 8
+  },
+  {
+   "element": "Sr",
+   "line": "3d5/2",
+   "label": "SrTiO3",
+   "kind": "compound",
+   "be": 132.7,
+   "low": 132.7,
+   "high": 132.7,
+   "entries": 8
+  },
+  {
+   "element": "Sr",
+   "line": "3d5/2",
+   "label": "SrO",
+   "kind": "compound",
+   "be": 132.8,
+   "low": 132.8,
+   "high": 132.8,
+   "entries": 8
+  },
+  {
+   "element": "Sr",
+   "line": "3d5/2",
+   "label": "SrI2",
+   "kind": "compound",
+   "be": 135.0,
+   "low": 135.0,
+   "high": 135.0,
+   "entries": 6
+  },
+  {
+   "element": "Sr",
+   "line": "3d5/2",
+   "label": "Sr",
+   "kind": "element",
+   "be": 134.2,
+   "low": 134.2,
+   "high": 134.2,
+   "entries": 6
+  },
+  {
+   "element": "Sr",
+   "line": "3d5/2",
+   "label": "SrBr2",
+   "kind": "compound",
+   "be": 134.7,
+   "low": 134.7,
+   "high": 134.7,
+   "entries": 6
+  },
+  {
+   "element": "Y",
+   "line": "3d5/2",
+   "label": "Y",
+   "kind": "element",
+   "be": 155.8,
+   "low": 155.8,
+   "high": 155.8,
+   "entries": 18
+  },
+  {
+   "element": "Y",
+   "line": "3d5/2",
+   "label": "Y2O3",
+   "kind": "compound",
+   "be": 156.8,
+   "low": 156.8,
+   "high": 156.8,
+   "entries": 16
+  },
+  {
+   "element": "Y",
+   "line": "3d5/2",
+   "label": "Y2S3",
+   "kind": "compound",
+   "be": 157.4,
+   "low": 157.4,
+   "high": 157.4,
+   "entries": 4
+  },
+  {
+   "element": "Y",
+   "line": "3d5/2",
+   "label": "YCl3",
+   "kind": "compound",
+   "be": 158.8,
+   "low": 158.8,
+   "high": 158.8,
+   "entries": 4
+  },
+  {
+   "element": "Y",
+   "line": "3d5/2",
+   "label": "YF3",
+   "kind": "compound",
+   "be": 159.1,
+   "low": 159.1,
+   "high": 159.1,
+   "entries": 4
+  },
+  {
+   "element": "Zr",
+   "line": "3d5/2",
+   "label": "Zr",
+   "kind": "element",
+   "be": 179.0,
+   "low": 179.0,
+   "high": 179.0,
+   "entries": 84
+  },
+  {
+   "element": "Zr",
+   "line": "3d5/2",
+   "label": "ZrO2",
+   "kind": "compound",
+   "be": 182.3,
+   "low": 182.3,
+   "high": 182.3,
+   "entries": 38
+  },
+  {
+   "element": "Zr",
+   "line": "3d5/2",
+   "label": "ZrF4",
+   "kind": "compound",
+   "be": 185.3,
+   "low": 185.3,
+   "high": 185.3,
+   "entries": 10
+  },
+  {
+   "element": "Zr",
+   "line": "3d5/2",
+   "label": "Ni64Zr36",
+   "kind": "compound",
+   "be": 179.4,
+   "low": 179.4,
+   "high": 179.4,
+   "entries": 6
+  },
+  {
+   "element": "Zr",
+   "line": "3d5/2",
+   "label": "Fe91Zr9",
+   "kind": "compound",
+   "be": 179.1,
+   "low": 179.1,
+   "high": 179.1,
+   "entries": 4
+  },
+  {
+   "element": "Zr",
+   "line": "3d5/2",
+   "label": "Fe90Zr10",
+   "kind": "compound",
+   "be": 179.1,
+   "low": 179.1,
+   "high": 179.1,
+   "entries": 4
+  },
+  {
+   "element": "Zr",
+   "line": "3d5/2",
+   "label": "Fe24Zr76",
+   "kind": "compound",
+   "be": 179.0,
+   "low": 179.0,
+   "high": 179.0,
+   "entries": 4
+  },
+  {
+   "element": "Zr",
+   "line": "3d5/2",
+   "label": "Co50Zr50Ox",
+   "kind": "compound",
+   "be": 180.4,
+   "low": 180.4,
+   "high": 180.4,
+   "entries": 4
+  },
+  {
+   "element": "Nb",
+   "line": "3d5/2",
+   "label": "Nb2O5",
+   "kind": "compound",
+   "be": 207.2,
+   "low": 207.2,
+   "high": 207.2,
+   "entries": 48
+  },
+  {
+   "element": "Nb",
+   "line": "3d5/2",
+   "label": "Nb",
+   "kind": "element",
+   "be": 202.3,
+   "low": 202.3,
+   "high": 202.3,
+   "entries": 30
+  },
+  {
+   "element": "Nb",
+   "line": "3d5/2",
+   "label": "NbN",
+   "kind": "compound",
+   "be": 203.5,
+   "low": 203.5,
+   "high": 203.5,
+   "entries": 8
+  },
+  {
+   "element": "Nb",
+   "line": "3d5/2",
+   "label": "NbO2",
+   "kind": "compound",
+   "be": 205.9,
+   "low": 205.9,
+   "high": 205.9,
+   "entries": 8
+  },
+  {
+   "element": "Nb",
+   "line": "3d5/2",
+   "label": "NbO",
+   "kind": "compound",
+   "be": 203.7,
+   "low": 203.7,
+   "high": 203.7,
+   "entries": 6
+  },
+  {
+   "element": "Nb",
+   "line": "3d5/2",
+   "label": "NbC",
+   "kind": "compound",
+   "be": 202.7,
+   "low": 202.7,
+   "high": 202.7,
+   "entries": 6
+  },
+  {
+   "element": "Nb",
+   "line": "3d5/2",
+   "label": "LiNbO3",
+   "kind": "compound",
+   "be": 207.2,
+   "low": 207.2,
+   "high": 207.2,
+   "entries": 4
+  },
+  {
+   "element": "Nb",
+   "line": "3d5/2",
+   "label": "BaNbS3",
+   "kind": "compound",
+   "be": 205.9,
+   "low": 205.9,
+   "high": 205.9,
+   "entries": 4
+  },
+  {
+   "element": "Mo",
+   "line": "3d5/2",
+   "label": "MoO3",
+   "kind": "compound",
+   "be": 232.8,
+   "low": 232.8,
+   "high": 232.8,
+   "entries": 102
+  },
+  {
+   "element": "Mo",
+   "line": "3d5/2",
+   "label": "Mo",
+   "kind": "element",
+   "be": 227.9,
+   "low": 227.9,
+   "high": 227.9,
+   "entries": 48
+  },
+  {
+   "element": "Mo",
+   "line": "3d5/2",
+   "label": "MoS2",
+   "kind": "compound",
+   "be": 229.4,
+   "low": 229.4,
+   "high": 229.4,
+   "entries": 44
+  },
+  {
+   "element": "Mo",
+   "line": "3d5/2",
+   "label": "MoO2",
+   "kind": "compound",
+   "be": 229.4,
+   "low": 229.4,
+   "high": 229.4,
+   "entries": 34
+  },
+  {
+   "element": "Mo",
+   "line": "3d5/2",
+   "label": "MoOx",
+   "kind": "compound",
+   "be": 232.6,
+   "low": 232.6,
+   "high": 232.6,
+   "entries": 22
+  },
+  {
+   "element": "Mo",
+   "line": "3d5/2",
+   "label": "Na2MoO4",
+   "kind": "compound",
+   "be": 232.0,
+   "low": 232.0,
+   "high": 232.0,
+   "entries": 18
+  },
+  {
+   "element": "Mo",
+   "line": "3d5/2",
+   "label": "Mo4O11",
+   "kind": "compound",
+   "be": 232.3,
+   "low": 232.3,
+   "high": 232.3,
+   "entries": 16
+  },
+  {
+   "element": "Mo",
+   "line": "3d5/2",
+   "label": "CoMoO4",
+   "kind": "compound",
+   "be": 232.5,
+   "low": 232.5,
+   "high": 232.5,
+   "entries": 14
+  },
+  {
+   "element": "Tc",
+   "line": "3d5/2",
+   "label": "NH4TcO4",
+   "kind": "compound",
+   "be": 259.5,
+   "low": 259.5,
+   "high": 259.5,
+   "entries": 4
+  },
+  {
+   "element": "Ru",
+   "line": "3d5/2",
+   "label": "Ru",
+   "kind": "element",
+   "be": 280.0,
+   "low": 280.0,
+   "high": 280.0,
+   "entries": 32
+  },
+  {
+   "element": "Ru",
+   "line": "3d5/2",
+   "label": "RuO2",
+   "kind": "compound",
+   "be": 280.8,
+   "low": 280.8,
+   "high": 280.8,
+   "entries": 14
+  },
+  {
+   "element": "Ru",
+   "line": "3d5/2",
+   "label": "RuCl3",
+   "kind": "compound",
+   "be": 281.4,
+   "low": 281.4,
+   "high": 281.4,
+   "entries": 4
+  },
+  {
+   "element": "Ru",
+   "line": "3d5/2",
+   "label": "RuO3",
+   "kind": "compound",
+   "be": 282.9,
+   "low": 282.9,
+   "high": 282.9,
+   "entries": 4
+  },
+  {
+   "element": "Rh",
+   "line": "3d5/2",
+   "label": "Rh",
+   "kind": "element",
+   "be": 307.2,
+   "low": 307.2,
+   "high": 307.2,
+   "entries": 24
+  },
+  {
+   "element": "Rh",
+   "line": "3d5/2",
+   "label": "Rh2O3",
+   "kind": "compound",
+   "be": 309.0,
+   "low": 309.0,
+   "high": 309.0,
+   "entries": 12
+  },
+  {
+   "element": "Rh",
+   "line": "3d5/2",
+   "label": "Pt90Rh10",
+   "kind": "compound",
+   "be": 309.2,
+   "low": 309.2,
+   "high": 309.2,
+   "entries": 8
+  },
+  {
+   "element": "Rh",
+   "line": "3d5/2",
+   "label": "RhCl3",
+   "kind": "compound",
+   "be": 310.1,
+   "low": 310.1,
+   "high": 310.1,
+   "entries": 8
+  },
+  {
+   "element": "Rh",
+   "line": "3d5/2",
+   "label": "RhI3",
+   "kind": "compound",
+   "be": 308.6,
+   "low": 308.6,
+   "high": 308.6,
+   "entries": 4
+  },
+  {
+   "element": "Pd",
+   "line": "3d5/2",
+   "label": "Pd",
+   "kind": "element",
+   "be": 335.2,
+   "low": 335.2,
+   "high": 335.2,
+   "entries": 74
+  },
+  {
+   "element": "Pd",
+   "line": "3d5/2",
+   "label": "PdO",
+   "kind": "compound",
+   "be": 336.6,
+   "low": 336.6,
+   "high": 336.6,
+   "entries": 20
+  },
+  {
+   "element": "Pd",
+   "line": "3d5/2",
+   "label": "PdCl2",
+   "kind": "compound",
+   "be": 337.8,
+   "low": 337.8,
+   "high": 337.8,
+   "entries": 16
+  },
+  {
+   "element": "Pd",
+   "line": "3d5/2",
+   "label": "LaPd2",
+   "kind": "compound",
+   "be": 336.2,
+   "low": 336.2,
+   "high": 336.2,
+   "entries": 8
+  },
+  {
+   "element": "Pd",
+   "line": "3d5/2",
+   "label": "PdV3",
+   "kind": "compound",
+   "be": 336.1,
+   "low": 336.1,
+   "high": 336.1,
+   "entries": 8
+  },
+  {
+   "element": "Pd",
+   "line": "3d5/2",
+   "label": "CePd3",
+   "kind": "compound",
+   "be": 336.0,
+   "low": 336.0,
+   "high": 336.0,
+   "entries": 8
+  },
+  {
+   "element": "Pd",
+   "line": "3d5/2",
+   "label": "Pd2F6",
+   "kind": "compound",
+   "be": 339.2,
+   "low": 339.2,
+   "high": 339.2,
+   "entries": 6
+  },
+  {
+   "element": "Pd",
+   "line": "3d5/2",
+   "label": "PdO3",
+   "kind": "compound",
+   "be": 337.6,
+   "low": 337.6,
+   "high": 337.6,
+   "entries": 6
+  },
+  {
+   "element": "Ag",
+   "line": "3d5/2",
+   "label": "Ag",
+   "kind": "element",
+   "be": 368.2,
+   "low": 368.2,
+   "high": 368.2,
+   "entries": 50
+  },
+  {
+   "element": "Ag",
+   "line": "3d5/2",
+   "label": "Ag2O",
+   "kind": "compound",
+   "be": 367.9,
+   "low": 367.9,
+   "high": 367.9,
+   "entries": 16
+  },
+  {
+   "element": "Ag",
+   "line": "3d5/2",
+   "label": "AgO",
+   "kind": "compound",
+   "be": 367.4,
+   "low": 367.4,
+   "high": 367.4,
+   "entries": 14
+  },
+  {
+   "element": "Ag",
+   "line": "3d5/2",
+   "label": "Ag2S",
+   "kind": "compound",
+   "be": 368.1,
+   "low": 368.1,
+   "high": 368.1,
+   "entries": 10
+  },
+  {
+   "element": "Ag",
+   "line": "3d5/2",
+   "label": "AgI",
+   "kind": "compound",
+   "be": 367.9,
+   "low": 367.9,
+   "high": 367.9,
+   "entries": 8
+  },
+  {
+   "element": "Ag",
+   "line": "3d5/2",
+   "label": "Ag2SO4",
+   "kind": "compound",
+   "be": 367.8,
+   "low": 367.8,
+   "high": 367.8,
+   "entries": 8
+  },
+  {
+   "element": "Ag",
+   "line": "3d5/2",
+   "label": "Ag2CO3",
+   "kind": "compound",
+   "be": 367.8,
+   "low": 367.8,
+   "high": 367.8,
+   "entries": 6
+  },
+  {
+   "element": "Ag",
+   "line": "3d5/2",
+   "label": "AgF",
+   "kind": "compound",
+   "be": 367.8,
+   "low": 367.8,
+   "high": 367.8,
+   "entries": 6
+  },
+  {
+   "element": "Cd",
+   "line": "3d5/2",
+   "label": "CdTe",
+   "kind": "compound",
+   "be": 405.1,
+   "low": 405.1,
+   "high": 405.1,
+   "entries": 26
+  },
+  {
+   "element": "Cd",
+   "line": "3d5/2",
+   "label": "Cd",
+   "kind": "element",
+   "be": 405.0,
+   "low": 405.0,
+   "high": 405.0,
+   "entries": 22
+  },
+  {
+   "element": "Cd",
+   "line": "3d5/2",
+   "label": "CdO",
+   "kind": "compound",
+   "be": 404.2,
+   "low": 404.2,
+   "high": 404.2,
+   "entries": 18
+  },
+  {
+   "element": "Cd",
+   "line": "3d5/2",
+   "label": "CdS",
+   "kind": "compound",
+   "be": 405.4,
+   "low": 405.4,
+   "high": 405.4,
+   "entries": 18
+  },
+  {
+   "element": "Cd",
+   "line": "3d5/2",
+   "label": "CdF2",
+   "kind": "compound",
+   "be": 405.8,
+   "low": 405.8,
+   "high": 405.8,
+   "entries": 10
+  },
+  {
+   "element": "Cd",
+   "line": "3d5/2",
+   "label": "Cd2SnO4",
+   "kind": "compound",
+   "be": 404.5,
+   "low": 404.5,
+   "high": 404.5,
+   "entries": 6
+  },
+  {
+   "element": "Cd",
+   "line": "3d5/2",
+   "label": "CdI2",
+   "kind": "compound",
+   "be": 405.7,
+   "low": 405.7,
+   "high": 405.7,
+   "entries": 6
+  },
+  {
+   "element": "Cd",
+   "line": "3d5/2",
+   "label": "CdSe",
+   "kind": "compound",
+   "be": 405.2,
+   "low": 405.2,
+   "high": 405.2,
+   "entries": 6
+  },
+  {
+   "element": "In",
+   "line": "3d5/2",
+   "label": "In",
+   "kind": "element",
+   "be": 443.8,
+   "low": 443.8,
+   "high": 443.8,
+   "entries": 84
+  },
+  {
+   "element": "In",
+   "line": "3d5/2",
+   "label": "In2O3",
+   "kind": "compound",
+   "be": 444.7,
+   "low": 444.7,
+   "high": 444.7,
+   "entries": 30
+  },
+  {
+   "element": "In",
+   "line": "3d5/2",
+   "label": "InP",
+   "kind": "compound",
+   "be": 444.6,
+   "low": 444.6,
+   "high": 444.6,
+   "entries": 18
+  },
+  {
+   "element": "In",
+   "line": "3d5/2",
+   "label": "AuInOx",
+   "kind": "compound",
+   "be": 444.8,
+   "low": 444.8,
+   "high": 444.8,
+   "entries": 10
+  },
+  {
+   "element": "In",
+   "line": "3d5/2",
+   "label": "CuInSe2",
+   "kind": "compound",
+   "be": 444.8,
+   "low": 444.8,
+   "high": 444.8,
+   "entries": 8
+  },
+  {
+   "element": "In",
+   "line": "3d5/2",
+   "label": "In2S3",
+   "kind": "compound",
+   "be": 445.0,
+   "low": 445.0,
+   "high": 445.0,
+   "entries": 8
+  },
+  {
+   "element": "In",
+   "line": "3d5/2",
+   "label": "InSb",
+   "kind": "compound",
+   "be": 444.4,
+   "low": 444.4,
+   "high": 444.4,
+   "entries": 8
+  },
+  {
+   "element": "In",
+   "line": "3d5/2",
+   "label": "InCl3",
+   "kind": "compound",
+   "be": 446.2,
+   "low": 446.2,
+   "high": 446.2,
+   "entries": 8
+  },
+  {
+   "element": "Sn",
+   "line": "3d5/2",
+   "label": "SnO2",
+   "kind": "compound",
+   "be": 486.7,
+   "low": 486.7,
+   "high": 486.7,
+   "entries": 78
+  },
+  {
+   "element": "Sn",
+   "line": "3d5/2",
+   "label": "Sn",
+   "kind": "element",
+   "be": 484.9,
+   "low": 484.9,
+   "high": 484.9,
+   "entries": 52
+  },
+  {
+   "element": "Sn",
+   "line": "3d5/2",
+   "label": "SnO",
+   "kind": "compound",
+   "be": 486.8,
+   "low": 486.8,
+   "high": 486.8,
+   "entries": 16
+  },
+  {
+   "element": "Sn",
+   "line": "3d5/2",
+   "label": "SnSeOx",
+   "kind": "compound",
+   "be": 486.0,
+   "low": 486.0,
+   "high": 486.0,
+   "entries": 10
+  },
+  {
+   "element": "Sn",
+   "line": "3d5/2",
+   "label": "Na2SnO3",
+   "kind": "compound",
+   "be": 486.8,
+   "low": 486.8,
+   "high": 486.8,
+   "entries": 8
+  },
+  {
+   "element": "Sn",
+   "line": "3d5/2",
+   "label": "Cd2SnO4",
+   "kind": "compound",
+   "be": 486.0,
+   "low": 486.0,
+   "high": 486.0,
+   "entries": 6
+  },
+  {
+   "element": "Sn",
+   "line": "3d5/2",
+   "label": "SnS",
+   "kind": "compound",
+   "be": 485.7,
+   "low": 485.7,
+   "high": 485.7,
+   "entries": 6
+  },
+  {
+   "element": "Sn",
+   "line": "3d5/2",
+   "label": "SnF2",
+   "kind": "compound",
+   "be": 487.1,
+   "low": 487.1,
+   "high": 487.1,
+   "entries": 6
+  },
+  {
+   "element": "Sb",
+   "line": "3d5/2",
+   "label": "Sb",
+   "kind": "element",
+   "be": 528.2,
+   "low": 528.2,
+   "high": 528.2,
+   "entries": 22
+  },
+  {
+   "element": "Sb",
+   "line": "3d5/2",
+   "label": "Sb2S3",
+   "kind": "compound",
+   "be": 529.6,
+   "low": 529.6,
+   "high": 529.6,
+   "entries": 12
+  },
+  {
+   "element": "Sb",
+   "line": "3d5/2",
+   "label": "Sb2O3",
+   "kind": "compound",
+   "be": 530.0,
+   "low": 530.0,
+   "high": 530.0,
+   "entries": 6
+  },
+  {
+   "element": "Sb",
+   "line": "3d5/2",
+   "label": "InSb",
+   "kind": "compound",
+   "be": 528.0,
+   "low": 528.0,
+   "high": 528.0,
+   "entries": 6
+  },
+  {
+   "element": "Sb",
+   "line": "3d5/2",
+   "label": "Cs3Sb2Br9",
+   "kind": "compound",
+   "be": 530.0,
+   "low": 530.0,
+   "high": 530.0,
+   "entries": 4
+  },
+  {
+   "element": "Sb",
+   "line": "3d5/2",
+   "label": "KSbF6",
+   "kind": "compound",
+   "be": 532.6,
+   "low": 532.6,
+   "high": 532.6,
+   "entries": 4
+  },
+  {
+   "element": "Sb",
+   "line": "3d5/2",
+   "label": "Cs3Sb2Cl9",
+   "kind": "compound",
+   "be": 529.9,
+   "low": 529.9,
+   "high": 529.9,
+   "entries": 4
+  },
+  {
+   "element": "Sb",
+   "line": "3d5/2",
+   "label": "Sb2O5",
+   "kind": "compound",
+   "be": 531.5,
+   "low": 531.5,
+   "high": 531.5,
+   "entries": 4
+  },
+  {
+   "element": "Te",
+   "line": "3d5/2",
+   "label": "Te",
+   "kind": "element",
+   "be": 573.0,
+   "low": 573.0,
+   "high": 573.0,
+   "entries": 42
+  },
+  {
+   "element": "Te",
+   "line": "3d5/2",
+   "label": "TeO2",
+   "kind": "compound",
+   "be": 576.1,
+   "low": 576.1,
+   "high": 576.1,
+   "entries": 28
+  },
+  {
+   "element": "Te",
+   "line": "3d5/2",
+   "label": "CdTe",
+   "kind": "compound",
+   "be": 572.5,
+   "low": 572.5,
+   "high": 572.5,
+   "entries": 22
+  },
+  {
+   "element": "Te",
+   "line": "3d5/2",
+   "label": "PbTe",
+   "kind": "compound",
+   "be": 572.0,
+   "low": 572.0,
+   "high": 572.0,
+   "entries": 6
+  },
+  {
+   "element": "Te",
+   "line": "3d5/2",
+   "label": "TeO3",
+   "kind": "compound",
+   "be": 577.0,
+   "low": 577.0,
+   "high": 577.0,
+   "entries": 4
+  },
+  {
+   "element": "Te",
+   "line": "3d5/2",
+   "label": "ZnTe",
+   "kind": "compound",
+   "be": 572.2,
+   "low": 572.2,
+   "high": 572.2,
+   "entries": 4
+  },
+  {
+   "element": "I",
+   "line": "3d5/2",
+   "label": "CF3I",
+   "kind": "compound",
+   "be": 619.3,
+   "low": 619.3,
+   "high": 619.3,
+   "entries": 10
+  },
+  {
+   "element": "I",
+   "line": "3d5/2",
+   "label": "AgI",
+   "kind": "compound",
+   "be": 619.2,
+   "low": 619.2,
+   "high": 619.2,
+   "entries": 8
+  },
+  {
+   "element": "I",
+   "line": "3d5/2",
+   "label": "I2",
+   "kind": "compound",
+   "be": 619.9,
+   "low": 619.9,
+   "high": 619.9,
+   "entries": 6
+  },
+  {
+   "element": "I",
+   "line": "3d5/2",
+   "label": "CH3I",
+   "kind": "compound",
+   "be": 620.7,
+   "low": 620.7,
+   "high": 620.7,
+   "entries": 4
+  },
+  {
+   "element": "I",
+   "line": "3d5/2",
+   "label": "CdI2",
+   "kind": "compound",
+   "be": 619.3,
+   "low": 619.3,
+   "high": 619.3,
+   "entries": 4
+  },
+  {
+   "element": "I",
+   "line": "3d5/2",
+   "label": "CsI",
+   "kind": "compound",
+   "be": 618.2,
+   "low": 618.2,
+   "high": 618.2,
+   "entries": 4
+  },
+  {
+   "element": "I",
+   "line": "3d5/2",
+   "label": "ICl3",
+   "kind": "compound",
+   "be": 622.0,
+   "low": 622.0,
+   "high": 622.0,
+   "entries": 4
+  },
+  {
+   "element": "I",
+   "line": "3d5/2",
+   "label": "LiI",
+   "kind": "compound",
+   "be": 619.3,
+   "low": 619.3,
+   "high": 619.3,
+   "entries": 4
+  },
+  {
+   "element": "Xe",
+   "line": "3d5/2",
+   "label": "Xe",
+   "kind": "element",
+   "be": 669.6,
+   "low": 669.6,
+   "high": 669.6,
+   "entries": 14
+  },
+  {
+   "element": "Cs",
+   "line": "3d5/2",
+   "label": "Cs",
+   "kind": "element",
+   "be": 726.1,
+   "low": 726.1,
+   "high": 726.1,
+   "entries": 4
+  },
+  {
+   "element": "Cs",
+   "line": "3d5/2",
+   "label": "Cs2O",
+   "kind": "compound",
+   "be": 725.2,
+   "low": 725.2,
+   "high": 725.2,
+   "entries": 4
+  },
+  {
+   "element": "Cs",
+   "line": "3d5/2",
+   "label": "CsBr",
+   "kind": "compound",
+   "be": 724.0,
+   "low": 724.0,
+   "high": 724.0,
+   "entries": 4
+  },
+  {
+   "element": "Cs",
+   "line": "3d5/2",
+   "label": "CsCl",
+   "kind": "compound",
+   "be": 723.9,
+   "low": 723.9,
+   "high": 723.9,
+   "entries": 4
+  },
+  {
+   "element": "Cs",
+   "line": "3d5/2",
+   "label": "CsI",
+   "kind": "compound",
+   "be": 723.9,
+   "low": 723.9,
+   "high": 723.9,
+   "entries": 4
+  },
+  {
+   "element": "Ba",
+   "line": "3d5/2",
+   "label": "BaO",
+   "kind": "compound",
+   "be": 779.6,
+   "low": 779.6,
+   "high": 779.6,
+   "entries": 10
+  },
+  {
+   "element": "Ba",
+   "line": "3d5/2",
+   "label": "Ba",
+   "kind": "element",
+   "be": 780.2,
+   "low": 780.2,
+   "high": 780.2,
+   "entries": 8
+  },
+  {
+   "element": "Ba",
+   "line": "3d5/2",
+   "label": "BaSO4",
+   "kind": "compound",
+   "be": 780.5,
+   "low": 780.5,
+   "high": 780.5,
+   "entries": 8
+  },
+  {
+   "element": "Ba",
+   "line": "3d5/2",
+   "label": "BaF2",
+   "kind": "compound",
+   "be": 780.8,
+   "low": 780.8,
+   "high": 780.8,
+   "entries": 4
+  },
+  {
+   "element": "Ba",
+   "line": "3d5/2",
+   "label": "BaCO3",
+   "kind": "compound",
+   "be": 779.8,
+   "low": 779.8,
+   "high": 779.8,
+   "entries": 4
+  },
+  {
+   "element": "La",
+   "line": "3d5/2",
+   "label": "La2O3",
+   "kind": "compound",
+   "be": 834.8,
+   "low": 834.8,
+   "high": 834.8,
+   "entries": 10
+  },
+  {
+   "element": "La",
+   "line": "3d5/2",
+   "label": "La",
+   "kind": "element",
+   "be": 835.9,
+   "low": 835.9,
+   "high": 835.9,
+   "entries": 4
+  },
+  {
+   "element": "La",
+   "line": "3d5/2",
+   "label": "LaH3",
+   "kind": "compound",
+   "be": 838.8,
+   "low": 838.8,
+   "high": 838.8,
+   "entries": 4
+  },
+  {
+   "element": "Ce",
+   "line": "3d5/2",
+   "label": "CeO2",
+   "kind": "compound",
+   "be": 882.3,
+   "low": 882.3,
+   "high": 882.3,
+   "entries": 16
+  },
+  {
+   "element": "Ce",
+   "line": "3d5/2",
+   "label": "Ce",
+   "kind": "element",
+   "be": 883.9,
+   "low": 883.9,
+   "high": 883.9,
+   "entries": 6
+  },
+  {
+   "element": "Ce",
+   "line": "3d5/2",
+   "label": "CeNbS3",
+   "kind": "compound",
+   "be": 885.3,
+   "low": 885.3,
+   "high": 885.3,
+   "entries": 6
+  },
+  {
+   "element": "Ce",
+   "line": "3d5/2",
+   "label": "CeH3",
+   "kind": "compound",
+   "be": 886.0,
+   "low": 886.0,
+   "high": 886.0,
+   "entries": 4
+  },
+  {
+   "element": "Ce",
+   "line": "3d5/2",
+   "label": "Ce2O3",
+   "kind": "compound",
+   "be": 883.2,
+   "low": 883.2,
+   "high": 883.2,
+   "entries": 4
+  },
+  {
+   "element": "Pr",
+   "line": "3d5/2",
+   "label": "Pr",
+   "kind": "element",
+   "be": 931.9,
+   "low": 931.9,
+   "high": 931.9,
+   "entries": 4
+  },
+  {
+   "element": "Pr",
+   "line": "3d5/2",
+   "label": "Pr2O3",
+   "kind": "compound",
+   "be": 933.4,
+   "low": 933.4,
+   "high": 933.4,
+   "entries": 4
+  },
+  {
+   "element": "Nd",
+   "line": "3d5/2",
+   "label": "Nd2O3",
+   "kind": "compound",
+   "be": 982.5,
+   "low": 982.5,
+   "high": 982.5,
+   "entries": 4
+  },
+  {
+   "element": "Sm",
+   "line": "3d5/2",
+   "label": "Sm2O3",
+   "kind": "compound",
+   "be": 1084.3,
+   "low": 1084.3,
+   "high": 1084.3,
+   "entries": 4
+  },
+  {
+   "element": "Eu",
+   "line": "3d5/2",
+   "label": "Eu2O3",
+   "kind": "compound",
+   "be": 1135.6,
+   "low": 1135.6,
+   "high": 1135.6,
+   "entries": 4
+  },
+  {
+   "element": "Gd",
+   "line": "3d5/2",
+   "label": "Gd2O3",
+   "kind": "compound",
+   "be": 1187.8,
+   "low": 1187.8,
+   "high": 1187.8,
+   "entries": 12
+  },
+  {
+   "element": "Tb",
+   "line": "3d5/2",
+   "label": "Tb2O3",
+   "kind": "compound",
+   "be": 1241.3,
+   "low": 1241.3,
+   "high": 1241.3,
+   "entries": 4
+  },
+  {
+   "element": "Dy",
+   "line": "3d5/2",
+   "label": "Dy2O3",
+   "kind": "compound",
+   "be": 1298.2,
+   "low": 1298.2,
+   "high": 1298.2,
+   "entries": 8
+  },
+  {
+   "element": "Ho",
+   "line": "4d5/2",
+   "label": "Ho2O3",
+   "kind": "compound",
+   "be": 161.2,
+   "low": 161.2,
+   "high": 161.2,
+   "entries": 4
+  },
+  {
+   "element": "Er",
+   "line": "4d5/2",
+   "label": "Er2O3",
+   "kind": "compound",
+   "be": 168.8,
+   "low": 168.8,
+   "high": 168.8,
+   "entries": 4
+  },
+  {
+   "element": "Yb",
+   "line": "4d5/2",
+   "label": "Yb",
+   "kind": "element",
+   "be": 182.1,
+   "low": 182.1,
+   "high": 182.1,
+   "entries": 8
+  },
+  {
+   "element": "Yb",
+   "line": "4d5/2",
+   "label": "Yb2O3",
+   "kind": "compound",
+   "be": 185.3,
+   "low": 185.3,
+   "high": 185.3,
+   "entries": 4
+  },
+  {
+   "element": "Lu",
+   "line": "4d5/2",
+   "label": "Lu2O3",
+   "kind": "compound",
+   "be": 196.3,
+   "low": 196.3,
+   "high": 196.3,
+   "entries": 10
+  },
+  {
+   "element": "Lu",
+   "line": "4d5/2",
+   "label": "Lu",
+   "kind": "element",
+   "be": 196.3,
+   "low": 196.3,
+   "high": 196.3,
+   "entries": 6
+  },
+  {
+   "element": "Hf",
+   "line": "4f7/2",
+   "label": "Hf",
+   "kind": "element",
+   "be": 14.3,
+   "low": 14.3,
+   "high": 14.3,
+   "entries": 12
+  },
+  {
+   "element": "Hf",
+   "line": "4f7/2",
+   "label": "HfO2",
+   "kind": "compound",
+   "be": 17.9,
+   "low": 17.9,
+   "high": 17.9,
+   "entries": 6
+  },
+  {
+   "element": "Ta",
+   "line": "4f7/2",
+   "label": "Ta",
+   "kind": "element",
+   "be": 21.7,
+   "low": 21.7,
+   "high": 21.7,
+   "entries": 28
+  },
+  {
+   "element": "Ta",
+   "line": "4f7/2",
+   "label": "Ta2O5",
+   "kind": "compound",
+   "be": 26.6,
+   "low": 26.6,
+   "high": 26.6,
+   "entries": 14
+  },
+  {
+   "element": "Ta",
+   "line": "4f7/2",
+   "label": "TaS2",
+   "kind": "compound",
+   "be": 23.6,
+   "low": 23.6,
+   "high": 23.6,
+   "entries": 6
+  },
+  {
+   "element": "Ta",
+   "line": "4f7/2",
+   "label": "NaTaO3",
+   "kind": "compound",
+   "be": 25.7,
+   "low": 25.7,
+   "high": 25.7,
+   "entries": 4
+  },
+  {
+   "element": "Ta",
+   "line": "4f7/2",
+   "label": "TaSi2",
+   "kind": "compound",
+   "be": 24.6,
+   "low": 24.6,
+   "high": 24.6,
+   "entries": 4
+  },
+  {
+   "element": "W",
+   "line": "4f7/2",
+   "label": "WO3",
+   "kind": "compound",
+   "be": 35.7,
+   "low": 35.7,
+   "high": 35.7,
+   "entries": 68
+  },
+  {
+   "element": "W",
+   "line": "4f7/2",
+   "label": "W",
+   "kind": "element",
+   "be": 31.4,
+   "low": 31.4,
+   "high": 31.4,
+   "entries": 46
+  },
+  {
+   "element": "W",
+   "line": "4f7/2",
+   "label": "WSe2",
+   "kind": "compound",
+   "be": 32.4,
+   "low": 32.4,
+   "high": 32.4,
+   "entries": 24
+  },
+  {
+   "element": "W",
+   "line": "4f7/2",
+   "label": "WO2",
+   "kind": "compound",
+   "be": 32.8,
+   "low": 32.8,
+   "high": 32.8,
+   "entries": 16
+  },
+  {
+   "element": "W",
+   "line": "4f7/2",
+   "label": "WS2",
+   "kind": "compound",
+   "be": 32.8,
+   "low": 32.8,
+   "high": 32.8,
+   "entries": 12
+  },
+  {
+   "element": "W",
+   "line": "4f7/2",
+   "label": "Li2WO4",
+   "kind": "compound",
+   "be": 35.6,
+   "low": 35.6,
+   "high": 35.6,
+   "entries": 10
+  },
+  {
+   "element": "W",
+   "line": "4f7/2",
+   "label": "WC",
+   "kind": "compound",
+   "be": 32.0,
+   "low": 32.0,
+   "high": 32.0,
+   "entries": 10
+  },
+  {
+   "element": "W",
+   "line": "4f7/2",
+   "label": "Na2WO4",
+   "kind": "compound",
+   "be": 35.5,
+   "low": 35.5,
+   "high": 35.5,
+   "entries": 8
+  },
+  {
+   "element": "Re",
+   "line": "4f7/2",
+   "label": "Re",
+   "kind": "element",
+   "be": 40.5,
+   "low": 40.5,
+   "high": 40.5,
+   "entries": 20
+  },
+  {
+   "element": "Re",
+   "line": "4f7/2",
+   "label": "ReO2",
+   "kind": "compound",
+   "be": 43.0,
+   "low": 43.0,
+   "high": 43.0,
+   "entries": 8
+  },
+  {
+   "element": "Re",
+   "line": "4f7/2",
+   "label": "NH4ReO4",
+   "kind": "compound",
+   "be": 46.2,
+   "low": 46.2,
+   "high": 46.2,
+   "entries": 6
+  },
+  {
+   "element": "Re",
+   "line": "4f7/2",
+   "label": "ReO3",
+   "kind": "compound",
+   "be": 45.0,
+   "low": 45.0,
+   "high": 45.0,
+   "entries": 6
+  },
+  {
+   "element": "Re",
+   "line": "4f7/2",
+   "label": "Re2O7",
+   "kind": "compound",
+   "be": 46.7,
+   "low": 46.7,
+   "high": 46.7,
+   "entries": 4
+  },
+  {
+   "element": "Os",
+   "line": "4f7/2",
+   "label": "Os",
+   "kind": "element",
+   "be": 50.7,
+   "low": 50.7,
+   "high": 50.7,
+   "entries": 12
+  },
+  {
+   "element": "Os",
+   "line": "4f7/2",
+   "label": "OsO2",
+   "kind": "compound",
+   "be": 52.7,
+   "low": 52.7,
+   "high": 52.7,
+   "entries": 6
+  },
+  {
+   "element": "Os",
+   "line": "4f7/2",
+   "label": "OsCl3",
+   "kind": "compound",
+   "be": 53.2,
+   "low": 53.2,
+   "high": 53.2,
+   "entries": 4
+  },
+  {
+   "element": "Ir",
+   "line": "4f7/2",
+   "label": "Ir",
+   "kind": "element",
+   "be": 60.8,
+   "low": 60.8,
+   "high": 60.8,
+   "entries": 24
+  },
+  {
+   "element": "Ir",
+   "line": "4f7/2",
+   "label": "IrO2",
+   "kind": "compound",
+   "be": 62.0,
+   "low": 62.0,
+   "high": 62.0,
+   "entries": 10
+  },
+  {
+   "element": "Ir",
+   "line": "4f7/2",
+   "label": "IrIx",
+   "kind": "compound",
+   "be": 61.9,
+   "low": 61.9,
+   "high": 61.9,
+   "entries": 6
+  },
+  {
+   "element": "Pt",
+   "line": "4f7/2",
+   "label": "Pt",
+   "kind": "element",
+   "be": 71.1,
+   "low": 71.1,
+   "high": 71.1,
+   "entries": 78
+  },
+  {
+   "element": "Pt",
+   "line": "4f7/2",
+   "label": "K2PtCl4",
+   "kind": "compound",
+   "be": 73.1,
+   "low": 73.1,
+   "high": 73.1,
+   "entries": 18
+  },
+  {
+   "element": "Pt",
+   "line": "4f7/2",
+   "label": "PtO2",
+   "kind": "compound",
+   "be": 74.9,
+   "low": 74.9,
+   "high": 74.9,
+   "entries": 14
+  },
+  {
+   "element": "Pt",
+   "line": "4f7/2",
+   "label": "PtO",
+   "kind": "compound",
+   "be": 74.2,
+   "low": 74.2,
+   "high": 74.2,
+   "entries": 12
+  },
+  {
+   "element": "Pt",
+   "line": "4f7/2",
+   "label": "Pt3Ti",
+   "kind": "compound",
+   "be": 71.6,
+   "low": 71.6,
+   "high": 71.6,
+   "entries": 10
+  },
+  {
+   "element": "Pt",
+   "line": "4f7/2",
+   "label": "Pt90Rh10",
+   "kind": "compound",
+   "be": 71.1,
+   "low": 71.1,
+   "high": 71.1,
+   "entries": 6
+  },
+  {
+   "element": "Pt",
+   "line": "4f7/2",
+   "label": "Co75Pt25",
+   "kind": "compound",
+   "be": 71.4,
+   "low": 71.4,
+   "high": 71.4,
+   "entries": 6
+  },
+  {
+   "element": "Pt",
+   "line": "4f7/2",
+   "label": "K2PtBr6",
+   "kind": "compound",
+   "be": 74.6,
+   "low": 74.6,
+   "high": 74.6,
+   "entries": 4
+  },
+  {
+   "element": "Au",
+   "line": "4f7/2",
+   "label": "Au",
+   "kind": "element",
+   "be": 84.0,
+   "low": 84.0,
+   "high": 84.0,
+   "entries": 56
+  },
+  {
+   "element": "Au",
+   "line": "4f7/2",
+   "label": "Au81Si19",
+   "kind": "compound",
+   "be": 84.0,
+   "low": 84.0,
+   "high": 84.0,
+   "entries": 6
+  },
+  {
+   "element": "Au",
+   "line": "4f7/2",
+   "label": "AuInOx",
+   "kind": "compound",
+   "be": 84.8,
+   "low": 84.8,
+   "high": 84.8,
+   "entries": 6
+  },
+  {
+   "element": "Au",
+   "line": "4f7/2",
+   "label": "Cs2Au2I6",
+   "kind": "compound",
+   "be": 84.6,
+   "low": 84.6,
+   "high": 84.6,
+   "entries": 6
+  },
+  {
+   "element": "Au",
+   "line": "4f7/2",
+   "label": "Au3Cu",
+   "kind": "compound",
+   "be": 84.1,
+   "low": 84.1,
+   "high": 84.1,
+   "entries": 4
+  },
+  {
+   "element": "Au",
+   "line": "4f7/2",
+   "label": "AuCu",
+   "kind": "compound",
+   "be": 84.3,
+   "low": 84.3,
+   "high": 84.3,
+   "entries": 4
+  },
+  {
+   "element": "Au",
+   "line": "4f7/2",
+   "label": "Au3In",
+   "kind": "compound",
+   "be": 84.6,
+   "low": 84.6,
+   "high": 84.6,
+   "entries": 4
+  },
+  {
+   "element": "Au",
+   "line": "4f7/2",
+   "label": "AuIn",
+   "kind": "compound",
+   "be": 84.8,
+   "low": 84.8,
+   "high": 84.8,
+   "entries": 4
+  },
+  {
+   "element": "Hg",
+   "line": "4f7/2",
+   "label": "Hg",
+   "kind": "element",
+   "be": 99.8,
+   "low": 99.8,
+   "high": 99.8,
+   "entries": 10
+  },
+  {
+   "element": "Hg",
+   "line": "4f7/2",
+   "label": "HgO",
+   "kind": "compound",
+   "be": 100.8,
+   "low": 100.8,
+   "high": 100.8,
+   "entries": 6
+  },
+  {
+   "element": "Hg",
+   "line": "4f7/2",
+   "label": "HgS",
+   "kind": "compound",
+   "be": 100.8,
+   "low": 100.8,
+   "high": 100.8,
+   "entries": 6
+  },
+  {
+   "element": "Tl",
+   "line": "4f7/2",
+   "label": "Tl",
+   "kind": "element",
+   "be": 117.7,
+   "low": 117.7,
+   "high": 117.7,
+   "entries": 8
+  },
+  {
+   "element": "Tl",
+   "line": "4f7/2",
+   "label": "Tl2O3",
+   "kind": "compound",
+   "be": 117.5,
+   "low": 117.5,
+   "high": 117.5,
+   "entries": 6
+  },
+  {
+   "element": "Tl",
+   "line": "4f7/2",
+   "label": "Tl2Ba2Ca2Cu3O10",
+   "kind": "compound",
+   "be": 118.2,
+   "low": 118.2,
+   "high": 118.2,
+   "entries": 4
+  },
+  {
+   "element": "Tl",
+   "line": "4f7/2",
+   "label": "Tl2O",
+   "kind": "compound",
+   "be": 118.5,
+   "low": 118.5,
+   "high": 118.5,
+   "entries": 4
+  },
+  {
+   "element": "Tl",
+   "line": "4f7/2",
+   "label": "Tl2S",
+   "kind": "compound",
+   "be": 118.3,
+   "low": 118.3,
+   "high": 118.3,
+   "entries": 4
+  },
+  {
+   "element": "Pb",
+   "line": "4f7/2",
+   "label": "Pb",
+   "kind": "element",
+   "be": 136.8,
+   "low": 136.8,
+   "high": 136.8,
+   "entries": 44
+  },
+  {
+   "element": "Pb",
+   "line": "4f7/2",
+   "label": "PbO",
+   "kind": "compound",
+   "be": 137.9,
+   "low": 137.9,
+   "high": 137.9,
+   "entries": 36
+  },
+  {
+   "element": "Pb",
+   "line": "4f7/2",
+   "label": "PbO2",
+   "kind": "compound",
+   "be": 137.4,
+   "low": 137.4,
+   "high": 137.4,
+   "entries": 18
+  },
+  {
+   "element": "Pb",
+   "line": "4f7/2",
+   "label": "PbS",
+   "kind": "compound",
+   "be": 137.7,
+   "low": 137.7,
+   "high": 137.7,
+   "entries": 14
+  },
+  {
+   "element": "Pb",
+   "line": "4f7/2",
+   "label": "PbTiO3",
+   "kind": "compound",
+   "be": 138.1,
+   "low": 138.1,
+   "high": 138.1,
+   "entries": 10
+  },
+  {
+   "element": "Pb",
+   "line": "4f7/2",
+   "label": "PbTe",
+   "kind": "compound",
+   "be": 137.3,
+   "low": 137.3,
+   "high": 137.3,
+   "entries": 8
+  },
+  {
+   "element": "Pb",
+   "line": "4f7/2",
+   "label": "PbSO4",
+   "kind": "compound",
+   "be": 139.4,
+   "low": 139.4,
+   "high": 139.4,
+   "entries": 8
+  },
+  {
+   "element": "Pb",
+   "line": "4f7/2",
+   "label": "PbF2",
+   "kind": "compound",
+   "be": 138.9,
+   "low": 138.9,
+   "high": 138.9,
+   "entries": 8
+  },
+  {
+   "element": "Bi",
+   "line": "4f7/2",
+   "label": "Bi",
+   "kind": "element",
+   "be": 156.9,
+   "low": 156.9,
+   "high": 156.9,
+   "entries": 22
+  },
+  {
+   "element": "Bi",
+   "line": "4f7/2",
+   "label": "Bi2O3",
+   "kind": "compound",
+   "be": 158.8,
+   "low": 158.8,
+   "high": 158.8,
+   "entries": 16
+  },
+  {
+   "element": "Bi",
+   "line": "4f7/2",
+   "label": "Bi2S3",
+   "kind": "compound",
+   "be": 158.8,
+   "low": 158.8,
+   "high": 158.8,
+   "entries": 8
+  },
+  {
+   "element": "Bi",
+   "line": "4f7/2",
+   "label": "Bi2Sr2CaCu2O8",
+   "kind": "compound",
+   "be": 158.2,
+   "low": 158.2,
+   "high": 158.2,
+   "entries": 8
+  },
+  {
+   "element": "Bi",
+   "line": "4f7/2",
+   "label": "Bi2MoO6",
+   "kind": "compound",
+   "be": 159.5,
+   "low": 159.5,
+   "high": 159.5,
+   "entries": 6
+  },
+  {
+   "element": "Bi",
+   "line": "4f7/2",
+   "label": "Bi2Se3",
+   "kind": "compound",
+   "be": 158.1,
+   "low": 158.1,
+   "high": 158.1,
+   "entries": 4
+  },
+  {
+   "element": "Bi",
+   "line": "4f7/2",
+   "label": "Bi2Te3",
+   "kind": "compound",
+   "be": 157.1,
+   "low": 157.1,
+   "high": 157.1,
+   "entries": 4
+  },
+  {
+   "element": "Th",
+   "line": "4f7/2",
+   "label": "Th",
+   "kind": "element",
+   "be": 333.1,
+   "low": 333.1,
+   "high": 333.1,
+   "entries": 10
+  },
+  {
+   "element": "Th",
+   "line": "4f7/2",
+   "label": "ThF4",
+   "kind": "compound",
+   "be": 336.9,
+   "low": 336.9,
+   "high": 336.9,
+   "entries": 6
+  },
+  {
+   "element": "Th",
+   "line": "4f7/2",
+   "label": "ThO2",
+   "kind": "compound",
+   "be": 334.7,
+   "low": 334.7,
+   "high": 334.7,
+   "entries": 6
+  },
+  {
+   "element": "Th",
+   "line": "4f7/2",
+   "label": "ThCl4",
+   "kind": "compound",
+   "be": 335.7,
+   "low": 335.7,
+   "high": 335.7,
+   "entries": 4
+  },
+  {
+   "element": "U",
+   "line": "4f7/2",
+   "label": "U",
+   "kind": "element",
+   "be": 377.4,
+   "low": 377.4,
+   "high": 377.4,
+   "entries": 26
+  },
+  {
+   "element": "U",
+   "line": "4f7/2",
+   "label": "UO3",
+   "kind": "compound",
+   "be": 381.7,
+   "low": 381.7,
+   "high": 381.7,
+   "entries": 24
+  },
+  {
+   "element": "U",
+   "line": "4f7/2",
+   "label": "UO2",
+   "kind": "compound",
+   "be": 380.2,
+   "low": 380.2,
+   "high": 380.2,
+   "entries": 24
+  },
+  {
+   "element": "U",
+   "line": "4f7/2",
+   "label": "UF4",
+   "kind": "compound",
+   "be": 382.3,
+   "low": 382.3,
+   "high": 382.3,
+   "entries": 14
+  },
+  {
+   "element": "U",
+   "line": "4f7/2",
+   "label": "U3O8",
+   "kind": "compound",
+   "be": 381.0,
+   "low": 381.0,
+   "high": 381.0,
+   "entries": 10
+  },
+  {
+   "element": "U",
+   "line": "4f7/2",
+   "label": "UCl4",
+   "kind": "compound",
+   "be": 381.3,
+   "low": 381.3,
+   "high": 381.3,
+   "entries": 6
+  },
+  {
+   "element": "U",
+   "line": "4f7/2",
+   "label": "UBr4",
+   "kind": "compound",
+   "be": 380.2,
+   "low": 380.2,
+   "high": 380.2,
+   "entries": 4
+  },
+  {
+   "element": "U",
+   "line": "4f7/2",
+   "label": "UF5",
+   "kind": "compound",
+   "be": 383.0,
+   "low": 383.0,
+   "high": 383.0,
+   "entries": 4
+  },
+  {
+   "element": "C",
+   "line": "1s",
+   "label": "C=C (sp2)",
+   "kind": "group",
+   "be": 284.5,
+   "low": 284.0,
+   "high": 284.6,
+   "entries": 0
+  },
+  {
+   "element": "C",
+   "line": "1s",
+   "label": "C–C, C–H",
+   "kind": "group",
+   "be": 284.8,
+   "low": 284.8,
+   "high": 284.8,
+   "entries": 0
+  },
+  {
+   "element": "C",
+   "line": "1s",
+   "label": "Metal carbide",
+   "kind": "group",
+   "be": 283.0,
+   "low": 282.0,
+   "high": 283.5,
+   "entries": 0
+  },
+  {
+   "element": "C",
+   "line": "1s",
+   "label": "C–O, C–N",
+   "kind": "group",
+   "be": 286.0,
+   "low": 285.8,
+   "high": 286.5,
+   "entries": 0
+  },
+  {
+   "element": "C",
+   "line": "1s",
+   "label": "O–C=O",
+   "kind": "group",
+   "be": 288.5,
+   "low": 288.3,
+   "high": 288.9,
+   "entries": 0
+  },
+  {
+   "element": "C",
+   "line": "1s",
+   "label": "C=O, carbonate",
+   "kind": "group",
+   "be": 289.0,
+   "low": 288.0,
+   "high": 290.0,
+   "entries": 0
+  },
+  {
+   "element": "C",
+   "line": "1s",
+   "label": "CF2",
+   "kind": "group",
+   "be": 292.0,
+   "low": 291.5,
+   "high": 292.5,
+   "entries": 0
+  },
+  {
+   "element": "C",
+   "line": "1s",
+   "label": "CF3",
+   "kind": "group",
+   "be": 294.0,
+   "low": 293.5,
+   "high": 294.5,
+   "entries": 0
+  },
+  {
+   "element": "O",
+   "line": "1s",
+   "label": "Metal oxide",
+   "kind": "group",
+   "be": 529.5,
+   "low": 529.0,
+   "high": 530.0,
+   "entries": 0
+  },
+  {
+   "element": "O",
+   "line": "1s",
+   "label": "Al2O3",
+   "kind": "group",
+   "be": 531.1,
+   "low": 531.1,
+   "high": 531.1,
+   "entries": 0
+  },
+  {
+   "element": "O",
+   "line": "1s",
+   "label": "Carbonate, organic C=O",
+   "kind": "group",
+   "be": 531.7,
+   "low": 531.5,
+   "high": 532.0,
+   "entries": 0
+  },
+  {
+   "element": "O",
+   "line": "1s",
+   "label": "SiO2",
+   "kind": "group",
+   "be": 532.9,
+   "low": 532.9,
+   "high": 532.9,
+   "entries": 0
+  },
+  {
+   "element": "O",
+   "line": "1s",
+   "label": "Organic C–O",
+   "kind": "group",
+   "be": 533.0,
+   "low": 532.7,
+   "high": 533.3,
+   "entries": 0
+  },
+  {
+   "element": "O",
+   "line": "1s",
+   "label": "O–F",
+   "kind": "group",
+   "be": 535.0,
+   "low": 534.5,
+   "high": 535.5,
+   "entries": 0
+  }
+ ]
+}

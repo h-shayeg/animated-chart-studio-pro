@@ -87,7 +87,7 @@ beforeEach(() => {
     access: {
       plan: null,
       ends_at: null,
-      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl'],
+      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps'],
     },
     status: 'ready',
   })
@@ -423,6 +423,100 @@ it('opens a saved PL analysis with its bands, without analysing again', async ()
   const boxes = screen.getAllByLabelText('Remove cosmic-ray spikes') as HTMLInputElement[]
   expect(boxes.filter((box) => box.checked)).toHaveLength(1)
   expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/pl/analyze')).toBe(false)
+})
+
+it('opens a saved XPS region with its components, without analysing again', async () => {
+  const saved: SavedAnalysisDetail = {
+    ...XRD_ANALYSIS,
+    id: 'a7',
+    dataset_filename: 'c1s.csv',
+    tool: 'xps',
+    name: 'C 1s',
+    settings: {
+      version: 1,
+      header: true,
+      columns: { energy: 'be', intensity: 'counts' },
+      choices: {
+        mode: 'region',
+        source: 'al',
+        axis: 'binding',
+        charge: 'auto',
+        background: 'shirley',
+      },
+      values: {},
+    },
+    result: {
+      outcome: {
+        result: {
+          mode: 'region',
+          source: 'al',
+          photon_energy: 1486.6,
+          energy: [283, 284.8, 287],
+          intensity: [10, 100, 10],
+          smoothed: [10, 100, 10],
+          background: [5, 6, 7],
+          charge_reference: 'auto',
+          c1s_position: 287.1,
+          shift: -2.3,
+          peaks: [],
+          elements: [],
+          ke_exponent: 0.6,
+          fit: [10, 100, 10],
+          components: [[10, 100, 10]],
+          bands: [
+            {
+              center: 284.8,
+              height: 95,
+              fwhm: 1.1,
+              area: 120,
+              area_percent: 100,
+              states: [
+                {
+                  element: 'C',
+                  line: '1s',
+                  label: 'C\u2013C, C\u2013H',
+                  kind: 'group',
+                  be: 284.8,
+                  low: 284.8,
+                  high: 284.8,
+                  delta: 0,
+                },
+              ],
+            },
+          ],
+          r_squared: 0.998,
+          lorentzian_percent: 30,
+          region: 'C 1s',
+        },
+        raw: [10, 100, 10],
+      },
+      identification: null,
+    },
+  }
+  const spectrum: Dataset = {
+    filename: 'c1s.csv',
+    rows: 2,
+    columns: [
+      { name: 'be', kind: 'numeric', missing: 0 },
+      { name: 'counts', kind: 'numeric', missing: 0 },
+    ],
+    data: [
+      { be: 283, counts: 10 },
+      { be: 287, counts: 10 },
+    ],
+  }
+  const fetchMock = stubApi({
+    'GET /api/v1/analyses/a7': () => jsonResponse(saved),
+    'GET /api/v1/datasets/d1/file': () => new Response('be,counts\n'),
+    'POST /api/v1/datasets/parse': () => jsonResponse(spectrum),
+  })
+  renderPage(<StudioPage />, '/?open=a7', '/')
+
+  expect(await screen.findByText('C 1s region · Components')).toBeInTheDocument()
+  expect(selected('XPS')).toBeInTheDocument()
+  expect(screen.getByText('C\u2013C, C\u2013H (C 1s, 284.8 eV)')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Region' })).toHaveAttribute('aria-pressed', 'true')
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/xps/analyze')).toBe(false)
 })
 
 it('opens a saved chart with its own settings', async () => {

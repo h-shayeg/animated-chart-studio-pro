@@ -1,6 +1,8 @@
+# Every image comes from Docker Hub, or from the mirror of it named by DOCKER_REGISTRY in .env
+# (see .env.example): where Docker Hub is blocked, as in Iran, set it to docker.arvancloud.ir.
 services:
   db:
-    image: postgres:18-alpine
+    image: ${DOCKER_REGISTRY:-docker.io}/postgres:18-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: chart_studio
@@ -20,6 +22,8 @@ services:
   backend:
     build:
       context: ./backend
+      args:
+        REGISTRY: ${DOCKER_REGISTRY:-docker.io}
     image: animated-chart-studio-backend
     init: true
     restart: unless-stopped
@@ -54,6 +58,8 @@ services:
   frontend:
     build:
       context: ./frontend
+      args:
+        REGISTRY: ${DOCKER_REGISTRY:-docker.io}
     image: animated-chart-studio-frontend
     restart: unless-stopped
     depends_on:

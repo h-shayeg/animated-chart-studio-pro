@@ -1,4 +1,8 @@
-FROM node:26-slim AS builder
+# The base images come from Docker Hub, or from a mirror of it where Docker Hub is blocked:
+# docker compose passes REGISTRY from DOCKER_REGISTRY in .env (docker.arvancloud.ir, say).
+ARG REGISTRY=docker.io
+
+FROM ${REGISTRY}/node:26-slim AS builder
 
 WORKDIR /app
 
@@ -13,7 +17,7 @@ RUN npm run build
 
 
 # This image runs nginx as a user without root rights and listens on port 8080.
-FROM nginxinc/nginx-unprivileged:1.31-alpine-slim AS runtime
+FROM ${REGISTRY}/nginxinc/nginx-unprivileged:1.31-alpine-slim AS runtime
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY security-headers.conf /etc/nginx/snippets/security-headers.conf

@@ -2,7 +2,8 @@
 
 The backend of [Animated Chart Studio](../README.md): a FastAPI service that reads uploaded files,
 works out their statistics and analyses X-ray diffraction (XRD) patterns, Raman spectra,
-infrared (FTIR) spectra, UV-Vis spectra and photoluminescence (PL) spectra. It keeps accounts, plans, payments and saved work in a database.
+infrared (FTIR) spectra, UV-Vis spectra, photoluminescence (PL) spectra and X-ray photoelectron
+spectra (XPS). It keeps accounts, plans, payments and saved work in a database.
 
 ## Run it
 
@@ -16,7 +17,9 @@ uv run uvicorn chart_studio_api.main:app --reload
 
 The API is on http://localhost:8000 and its interactive documentation on
 http://localhost:8000/docs. To run it in Docker together with the frontend, use
-`docker compose up --build` in the folder above.
+`docker compose up --build` in the folder above; where Docker Hub is blocked, set
+`DOCKER_REGISTRY` in `.env` there to a mirror of it (see the main README). The Dockerfile takes
+the registry as the build argument `REGISTRY` and installs uv from PyPI.
 
 ## Endpoints
 
@@ -79,12 +82,13 @@ http://localhost:8000/docs. To run it in Docker together with the frontend, use
 | `POST /api/v1/ftir/analyze` | JSON with `wavenumber`, `intensity`, `y_kind` and settings | the absorbance, smoothed, baseline and corrected curves, the peaks with the groups that could explain each, the groups named, and the points that let no light through |
 | `POST /api/v1/uvvis/analyze` | JSON with `wavelength`, `intensity`, `y_kind`, `transition` and settings | the absorbance or F(R), the peaks, the Tauc plot with its line and band gap (and the band gap corrected for absorption below the edge), and the concentration when ε is given |
 | `POST /api/v1/pl/analyze` | JSON with `wavelength`, `intensity`, `band_shape`, `fit_axis`, `excitation_wavelength` and settings | the emission bands with positions and widths in nm and eV, the fit on both axes, the excitation light named, and the integrated emission |
+| `POST /api/v1/xps/analyze` | JSON with `energy`, `intensity`, `mode` (`survey` or `region`) and settings | the charge-corrected binding energies; for a survey the peaks with their lines, the elements with their windows, backgrounds and atomic percent; for a region the background, the fitted components and the possible chemical states of each |
 
 Input that cannot be used gets status 422 with the reason in `detail`. A file over the size limit
 or a table over the row limit gets status 413. Too many attempts at signing in, signing up or
 asking for emails, and too many files read, analyses run, saves or payments opened, get status 429
 with a `Retry-After` header (the limits are in `api/auth.py` and `api/limits.py`). The Raman, FTIR,
-UV-Vis and PL endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
+UV-Vis, PL and XPS endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
 the tool. A request that changes something
 and comes from another site gets 403.
 
@@ -122,7 +126,7 @@ repeated angle.
 The steps every tool shares (checks, smoothing, spikes, baselines, peaks, band fits and the
 matching of a library) are in `services/spectrum.py`, each a plain function tested on spectra
 whose answers are known ([ADR 0008](../docs/adr/0008-shared-spectrum-engine.md)). The XRD and
-Raman, FTIR, UV-Vis and PL modules chain them and add what belongs to their technique.
+Raman, FTIR, UV-Vis, PL and XPS modules chain them and add what belongs to their technique.
 
 1. The points are sorted by angle and checked.
 2. The intensity is smoothed with a Savitzky-Golay filter.
@@ -318,6 +322,75 @@ repeated wavelength, in either order.
 
 On the sample, the two bands built at 3.26 eV (0.12 eV wide) and 2.35 eV (0.50 eV wide) come
 back as 3.260 eV and 120 meV, and 2.349 eV and 508 meV. The tests are in `tests/test_pl.py`.
+
+### XPS settings
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `energy_axis` | `binding` | `binding` or `kinetic` energies; kinetic ones become binding energies with the photon energy |
+| `source` | `al` | the X-rays: `al` (Al Kα, 1486.6 eV) or `mg` (Mg Kα, 1253.6 eV); it sets the cross sections too |
+| `mode` | `survey` | `survey` finds and quantifies the elements, `region` fits the components of one line |
+| `charge_reference` | `auto` | `auto` moves the C 1s peak found between 279 and 296 eV to 284.8 eV, `manual` moves `c1s_measured` there, `none` keeps the energies |
+| `c1s_measured` | empty | the measured C 1s position in eV, for `manual` |
+| `smoothing_window` | `5` | points in the smoothing window, used to find peaks; areas and fits use the counts as measured |
+| `background` | `shirley` | `shirley`, `linear` or `none`, under each element's window or under the region |
+| `min_prominence` | `2` | smallest peak, in percent of the tallest one |
+| `tolerance` | `1` | survey: how far in eV outside a line's usual range a peak may lie and still be that line |
+| `elements` | empty | survey: the symbols to quantify instead of the elements found |
+| `ke_exponent` | `0.6` | survey: the power of the kinetic energy in each sensitivity; `0` uses Scofield's factors alone |
+| `lorentzian_percent` | `30` | region: the Lorentzian share of the GL product shape |
+| `positions` | empty | region: where to start the components, in eV after the charge correction |
+| `state_tolerance` | `0.5` | region: how far in eV outside a state's range a component may lie and still be offered it |
+
+A spectrum needs between 20 and 200 000 points, with energies between −50 and 2000 eV and no
+repeated energy, in either order.
+
+## How the XPS analysis works
+
+1. **Energies.** Kinetic energies become binding energies, `BE = hν − KE`. The counts are
+   smoothed to find peaks; areas and fits use them as measured.
+2. **Charge correction.** An insulator charges, and every peak moves by the same few eV. The C 1s
+   peak of adventitious carbon (C–C and C–H) is taken as 284.8 eV: it is the tallest peak above
+   a straight line between 279 and 296 eV, or the position typed. A region without C 1s keeps
+   its energies, and the page asks for the C 1s measured in the same session.
+3. **The library.** `data/xps_lines.json` has the core levels of 82 elements (Li to U): for each
+   line its usual binding energy and the range most compounds fall in (the median and the 5th to
+   95th percentiles of the NIST XPS Database), its spin-orbit splitting, and Scofield's
+   photoionization cross section at Al Kα and Mg Kα relative to C 1s, computed with xraylib.
+   Each element lists its usual quantification line first (Pt 4f rather than 4d, Si 2p rather
+   than 2s). [ADR 0012](../docs/adr/0012-xps-library-and-quantification.md) explains the choices.
+4. **Survey: the elements.** Peaks are found above a SNIP baseline. The tallest peak no element
+   explains yet is offered to every element with a line whose range holds it. An element is
+   taken only when its strongest line is seen and at least half the lines it should show are
+   found (strong enough, inside the scan, electrons faster than 30 eV); among those, the one that
+   shows the most of its lines, then the most often measured, wins. Its doublet partners, weaker
+   lines and Auger peak (C, N, O, F and Na KLL) then count as explained. This keeps O 1s from
+   being read as Sb 3d5/2, which lies under it: antimony would also show 3d3/2.
+5. **Survey: atomic percent.** Each element is integrated on its first line that fits in the
+   scan: a window from 4 eV below the peak to 6 eV above the other component of the doublet,
+   with a Shirley background under it. Atomic percent is area ÷ sensitivity, normalised, with
+   sensitivity = cross section × (KE ÷ KE of C 1s)^`ke_exponent`, the kinetic-energy dependence
+   of the escape depth and the analyser. Windows that overlap are reported, since their areas are
+   not apart.
+6. **Region.** A Shirley background (iterated: at each energy it rises in proportion to the peak
+   area below it) is taken off. Components are started at the peaks found, or where typed, and
+   fitted together by least squares as Gaussian-Lorentzian products, GL(m) =
+   exp(−4 ln2 (1 − m) u²) / (1 + 4 m u²) with u = (E − E₀)/F. Where the fit leaves a hump more
+   than five noise levels and 3% of the tallest point high, a component is added there and the
+   fit repeated, up to four times, to catch shoulders. Each component gets its position, its
+   FWHM (measured on the shape), its area and area share.
+7. **Chemical states.** `data/xps_states.json` holds 434 states: for the main line of each
+   element, the median binding energy of each simple formula with at least three NIST entries
+   (TiO2, Ti, TiN, SrTiO3 ...), with the other component of each doublet added at its splitting,
+   and the carbon and oxygen groups of Thermo Fisher's tables (C–C 284.8, C–O 286.0, O–C=O
+   288.5, CF2 292 eV; metal oxide 529–530, SiO2 532.9 eV ...). A component is offered the states
+   within `state_tolerance` of their range, those of the region's own element first. The region's
+   element is the most often measured line whose range holds its tallest component.
+
+On the samples the survey gives O 51.8, Ti 22.4, C 23.9 and N 2.0 atomic percent (built with 52,
+22, 24 and 2), with the charge shift of −2.3 eV found; the C 1s region gives its four groups at
+284.77, 286.27, 287.85 and 288.89 eV (built at 284.8, 286.3, 287.8 and 288.9). The tests are in
+`tests/test_xps.py`.
 
 ## The reference libraries
 
@@ -567,6 +640,17 @@ takes that as the data. Lines above it are notes, and the line right above it gi
 names if it fits. A file with words or empty cells among its numbers is an ordinary table and
 goes to pandas, so no row is dropped.
 
+`src/chart_studio_api/data/xps_lines.json` and `xps_states.json` are the XPS line and
+chemical-state libraries described above. They are built, not edited:
+
+~~~bash
+uv run --with pyarrow --with xraylib python scripts/build_xps_library.py NIST_BE.parquet
+~~~
+
+`NIST_BE.parquet` is the NIST XPS Database as KherveDB ships it
+(<https://github.com/gkerherve/KherveDB>). Only medians and percentiles of its entries are kept,
+each file names its sources, and the carbon and oxygen groups are written in the script.
+
 ## Layout
 
 ~~~text
@@ -580,17 +664,18 @@ src/chart_studio_api/
   observability.py  request ids and log lines
   cli.py         the chart-studio-admin command
   services/      the work itself: reading files, statistics, the steps every spectrum tool shares
-                 (spectrum.py), XRD, Raman, FTIR, UV-Vis and PL analysis and identification,
+                 (spectrum.py), XRD, Raman, FTIR, UV-Vis, PL and XPS analysis and identification,
                  accounts, passwords, emails, rate limits, payments, saved work, the file store,
                  admin work, the audit log and reminders
-  data/          the XRD and Raman reference libraries and the FTIR group table
+  data/          the XRD and Raman reference libraries, the FTIR group table and the XPS
+                 line and state libraries
   db/
     base.py      naming rules for constraints, UUID keys, UTC times and the JSON type
     engine.py    the connection, and one session per request for the endpoints
     models/      the tables: accounts, billing, workspace and audit
     migrations/  the Alembic environment and the numbered migrations
 alembic.ini      tells Alembic where the migrations are
-scripts/         the builder of the reference library
+scripts/         the builders of the XRD reference library and of the XPS libraries
 tests/           one test module per feature; test_db_* cover the database
 ~~~
 
