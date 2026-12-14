@@ -190,11 +190,18 @@ def grant(
 
 
 def revoke(
-    db: Session, user: User, plan_code: str, *, actor: User | None, ip: str | None = None
+    db: Session,
+    user: User,
+    plan_code: str,
+    *,
+    actor: User | None,
+    ip: str | None = None,
+    now: datetime | None = None,
 ) -> int:
-    """Takes back every period of a plan that has not ended. Returns how many there were."""
+    """Takes back every period of a plan that has not ended by `now`. Returns how many there
+    were."""
     plan = find_plan(db, plan_code)
-    taken = access.revoke(db, user, plan)
+    taken = access.revoke(db, user, plan, now)
     audit.record(
         db,
         actor=actor,

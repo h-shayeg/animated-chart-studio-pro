@@ -11,6 +11,7 @@ import { LockedTool } from '../components/LockedTool'
 import { FtirWorkspace } from '../components/FtirWorkspace'
 import { RamanWorkspace } from '../components/RamanWorkspace'
 import { UvVisWorkspace } from '../components/UvVisWorkspace'
+import { MsWorkspace } from '../components/MsWorkspace'
 import { NmrWorkspace } from '../components/NmrWorkspace'
 import { PlWorkspace } from '../components/PlWorkspace'
 import { XpsWorkspace } from '../components/XpsWorkspace'
@@ -71,7 +72,10 @@ export function StudioPage() {
   const [tab, setTab] = useState<TabId>('chart')
   const [opened, setOpened] = useState<
     Partial<
-      Record<'xrd' | 'raman' | 'ftir' | 'uvvis' | 'pl' | 'xps' | 'eds' | 'xas' | 'nmr', OpenedWork>
+      Record<
+        'xrd' | 'raman' | 'ftir' | 'uvvis' | 'pl' | 'xps' | 'eds' | 'xas' | 'nmr' | 'ms',
+        OpenedWork
+      >
     >
   >({})
   const onOpened = useCallback((work: OpenedWork) => {
@@ -175,6 +179,9 @@ export function StudioPage() {
         </div>
         <div hidden={tab !== 'nmr'}>
           {tool('nmr', <NmrWorkspace key={opened.nmr?.token ?? 0} opened={opened.nmr} />)}
+        </div>
+        <div hidden={tab !== 'ms'}>
+          {tool('ms', <MsWorkspace key={opened.ms?.token ?? 0} opened={opened.ms} />)}
         </div>
         {soon}
       </main>

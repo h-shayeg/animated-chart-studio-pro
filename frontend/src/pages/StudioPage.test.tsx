@@ -87,7 +87,7 @@ beforeEach(() => {
     access: {
       plan: null,
       ends_at: null,
-      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps', 'eds', 'xas', 'nmr'],
+      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps', 'eds', 'xas', 'nmr', 'ms'],
     },
     status: 'ready',
   })
@@ -756,6 +756,70 @@ it('opens a saved NMR analysis with its data line, without analysing again', asy
   expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/nmr/analyze')).toBe(false)
 })
 
+it('opens a saved MS analysis with its peaks, without analysing again', async () => {
+  const saved: SavedAnalysisDetail = {
+    ...XRD_ANALYSIS,
+    id: 'a11',
+    dataset_filename: 'run.mzML',
+    tool: 'ms',
+    name: 'Caffeine',
+    settings: {
+      version: 1,
+      header: true,
+      columns: { mz: 'mz', intensity: 'Intensity' },
+      choices: { polarity: 'positive', mode: 'auto', unit: 'ppm' },
+      values: { formula: 'C8H10N4O2' },
+    },
+    result: {
+      outcome: {
+        result: {
+          mz: [195.0, 195.0879],
+          intensity: [0, 1000],
+          mode: 'profile',
+          polarity: 'positive',
+          floor: 5,
+          base_mz: 195.0879,
+          base_intensity: 1000,
+          peaks: [],
+          found: 1,
+          clusters: [],
+          neutral_masses: [],
+          formula: null,
+          tolerance: 10,
+          tolerance_unit: 'ppm',
+          min_intensity: 1,
+          max_charge: 3,
+        },
+        raw: [0, 1000],
+      },
+      identification: null,
+    },
+  }
+  const spectrum: Dataset = {
+    filename: 'run.mzML',
+    rows: 2,
+    columns: [
+      { name: 'mz', kind: 'numeric', missing: 0 },
+      { name: 'Intensity', kind: 'numeric', missing: 0 },
+    ],
+    data: [
+      { mz: 195.0, Intensity: 0 },
+      { mz: 195.0879, Intensity: 1000 },
+    ],
+  }
+  const fetchMock = stubApi({
+    'GET /api/v1/analyses/a11': () => jsonResponse(saved),
+    'GET /api/v1/datasets/d1/file': () => new Response('x'),
+    'POST /api/v1/datasets/parse': () => jsonResponse(spectrum),
+  })
+  renderPage(<StudioPage />, '/?open=a11', '/')
+
+  expect(await screen.findByText('Base peak: m/z 195.0879')).toBeInTheDocument()
+  expect(selected('Mass spec')).toBeInTheDocument()
+  expect(screen.getByLabelText('Formula')).toHaveValue('C8H10N4O2')
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/ms/analyze')).toBe(false)
+})
+
 it('opens a saved chart with its own settings', async () => {
   const sales: Dataset = {
     filename: 'sales.csv',
@@ -823,7 +887,7 @@ it('says so when saved work cannot be opened', async () => {
 
 it('ignores a file to open in a tool it does not know', () => {
   stubApi({})
-  renderPage(<StudioPage />, '/?file=d1&tool=ms', '/')
+  renderPage(<StudioPage />, '/?file=d1&tool=thermal', '/')
 
   expect(screen.queryByText('Opening your saved work…')).not.toBeInTheDocument()
   expect(selected('Charts')).toBeInTheDocument()

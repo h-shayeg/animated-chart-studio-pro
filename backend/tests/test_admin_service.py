@@ -351,7 +351,8 @@ def test_no_reminder_for_a_switched_off_account_or_a_period_taken_back(db: Sessi
     off.is_active = False
     taken = make_user(db, "taken@example.com")
     period(db, taken, 30, now=NOW - timedelta(days=28))
-    admin.revoke(db, taken, "pro", actor=None)
+    # Taken back at the test's own time: by the real clock the period may already have ended.
+    admin.revoke(db, taken, "pro", actor=None, now=NOW)
     db.flush()
 
     assert reminders.due(db, 3, NOW) == []

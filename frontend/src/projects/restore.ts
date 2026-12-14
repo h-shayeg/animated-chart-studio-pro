@@ -16,6 +16,9 @@ import type {
   NmrReference,
   NmrSolvent,
   NmrUnit,
+  MsMode,
+  MsPolarity,
+  MsToleranceUnit,
   XasUnit,
   XpsAxis,
   XpsBackground,
@@ -43,6 +46,14 @@ import {
   type EdsChoices,
   type EdsFieldId,
 } from '../chart/edsOptions'
+import type { MsOutcome } from '../chart/ms'
+import type { MsColumns } from '../chart/msData'
+import {
+  MS_INITIAL_CHOICES,
+  MS_INITIAL_VALUES,
+  type MsChoices,
+  type MsFieldId,
+} from '../chart/msOptions'
 import type { NmrOutcome } from '../chart/nmr'
 import type { NmrColumns } from '../chart/nmrData'
 import {
@@ -678,4 +689,58 @@ export function restoreNmrResult(saved: Json | null): NmrSavedResult | null {
     return null
   }
   return { outcome: outcome as unknown as NmrOutcome, identification: null }
+}
+
+// Mass spectrometry.
+
+export interface MsState {
+  columns: MsColumns | null
+  choices: MsChoices
+  values: Record<MsFieldId, string>
+}
+
+// MS has nothing to identify after its analysis.
+export interface MsSavedResult {
+  outcome: MsOutcome
+  identification: null
+}
+
+const MS_COLUMN_KEYS = ['mz', 'intensity'] as const
+const MS_POLARITIES: readonly MsPolarity[] = ['positive', 'negative']
+const MS_MODES: readonly MsMode[] = ['auto', 'profile', 'centroid']
+const MS_UNITS: readonly MsToleranceUnit[] = ['ppm', 'da']
+
+export function msSettings(state: MsState, header: boolean): Json {
+  return { version: SETTINGS_VERSION, header, ...state }
+}
+
+export function restoreMsSettings(saved: Json | null, dataset: Dataset | null): MsState {
+  const choices = isRecord(saved?.choices) ? saved.choices : {}
+  return {
+    columns: dataset ? restoreColumns(saved?.columns, dataset, MS_COLUMN_KEYS) : null,
+    choices: {
+      polarity: restoreChoice(choices.polarity, MS_POLARITIES, MS_INITIAL_CHOICES.polarity),
+      mode: restoreChoice(choices.mode, MS_MODES, MS_INITIAL_CHOICES.mode),
+      unit: restoreChoice(choices.unit, MS_UNITS, MS_INITIAL_CHOICES.unit),
+    },
+    values: restoreValues(saved?.values, MS_INITIAL_VALUES),
+  }
+}
+
+export function restoreMsResult(saved: Json | null): MsSavedResult | null {
+  const outcome = saved?.outcome
+  if (!isRecord(outcome) || !isRecord(outcome.result) || !isNumberArray(outcome.raw)) return null
+  const result = outcome.result
+  if (
+    typeof result.base_mz !== 'number' ||
+    (result.mode !== 'profile' && result.mode !== 'centroid') ||
+    !isNumberArray(result.mz) ||
+    !isNumberArray(result.intensity) ||
+    !Array.isArray(result.peaks) ||
+    !Array.isArray(result.clusters) ||
+    !Array.isArray(result.neutral_masses)
+  ) {
+    return null
+  }
+  return { outcome: outcome as unknown as MsOutcome, identification: null }
 }

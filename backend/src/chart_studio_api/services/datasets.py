@@ -14,6 +14,8 @@ from chart_studio_api.services.emsa import SUFFIXES as EMSA_SUFFIXES
 from chart_studio_api.services.emsa import EmsaError, read_emsa
 from chart_studio_api.services.jcamp import SUFFIXES as JCAMP_SUFFIXES
 from chart_studio_api.services.jcamp import JcampError, read_jcamp
+from chart_studio_api.services.mzml import SUFFIXES as MZML_SUFFIXES
+from chart_studio_api.services.mzml import MzmlError, read_mzml
 from chart_studio_api.services.numeric_block import find_numeric_block
 from chart_studio_api.services.topspin import read_topspin_text
 
@@ -46,6 +48,11 @@ def read_table(filename: str, content: bytes, *, header: bool = True) -> pd.Data
             return read_jcamp(_decode(content))
         except JcampError as exc:
             raise DatasetError(str(exc)) from exc
+    elif suffix in MZML_SUFFIXES:
+        try:
+            return read_mzml(content)
+        except MzmlError as exc:
+            raise DatasetError(str(exc)) from exc
     elif suffix == ".csv" or suffix in INSTRUMENT_SUFFIXES:
         text = _decode(content)
         # TopSpin's totxt text: intensities under notes that give the ends of the ppm axis.
@@ -67,7 +74,7 @@ def read_table(filename: str, content: bytes, *, header: bool = True) -> pd.Data
     else:
         raise DatasetError(
             "Unsupported file type. Please upload a .csv, .xlsx, .txt, .tsv, .dat, .xy, .xye, "
-            ".asc, .msa, .emsa, .jdx, .dx or .jcamp file."
+            ".asc, .msa, .emsa, .jdx, .dx, .jcamp or .mzML file."
         )
 
     if table.empty:

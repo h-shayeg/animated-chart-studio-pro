@@ -111,7 +111,8 @@ describe('addresses and tools', () => {
     expect(isSavableTool('eds')).toBe(true)
     expect(isSavableTool('xas')).toBe(true)
     expect(isSavableTool('nmr')).toBe(true)
-    expect(isSavableTool('ms')).toBe(false)
+    expect(isSavableTool('ms')).toBe(true)
+    expect(isSavableTool('thermal')).toBe(false)
     expect(isSavableTool(null)).toBe(false)
   })
 

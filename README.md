@@ -13,8 +13,9 @@ the material, infrared (FTIR) spectra down to their functional groups, UV-Vis sp
 their band gap and concentration, photoluminescence (PL) spectra down to their emission
 bands, X-ray photoelectron spectra (XPS) down to the elements, their atomic percent and the
 chemical states of each component, EDS spectra down to their elements and semi-quantitative
-composition, XAS spectra down to their edge, white line and EXAFS, and NMR spectra down to their
-multiplets, couplings, proton ratios and the line a journal prints.
+composition, XAS spectra down to their edge, white line and EXAFS, NMR spectra down to their
+multiplets, couplings, proton ratios and the line a journal prints, and mass spectra down to the
+adducts and isotope pattern of a formula.
 The interface is in English and Persian (right to left), with a light and a dark theme.
 
 Version 2 is becoming a subscription site: the animated charts and the XRD analysis stay free,
@@ -48,8 +49,8 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 - Reads CSV and Excel files, the text files instruments write (`.xy`, `.xye`, `.dat`, `.asc`,
   `.txt`, `.tsv`), EMSA spectra (`.msa`, `.emsa`) as EDS software exports them, JCAMP-DX files
   (`.jdx`, `.dx`, `.jcamp`), plain or compressed, as NMR and IR software exchanges them, and the
-  text TopSpin's `totxt` writes. Notes above the numbers are skipped; tabs, spaces, semicolons and
-  decimal commas are understood.
+  text TopSpin's `totxt` writes, and mass spectra as mzML. Notes above the numbers are skipped;
+  tabs, spaces, semicolons and decimal commas are understood.
 - Shows the data as a table, with the type of each column and its missing values.
 - A statistical summary of every file: mean, standard deviation, quartiles and the most frequent
   values of each column, and a correlation table of the number columns.
@@ -186,6 +187,19 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 - The data line as journals print it, ready to copy; the signals and the spectrum as CSV, and the
   chart with its integral curves as a picture.
 
+**Mass spectrometry (MS) analysis**
+
+- Profile spectra or lists of centroids, told apart by the spacing of the points; mzML files,
+  from which the MS1 scan with the largest ion current is read.
+- Peaks with their resolution (m/z / FWHM); isotope clusters whose spacing, 1.00335/z, gives the
+  charge, with chlorine and bromine named from the M+2, M+4 … peaks.
+- Without a formula, pairs of peaks that agree as adducts of one molecule ([M+H]⁺ and [M+Na]⁺,
+  [M−H]⁻ and [M+Cl]⁻, dimers beside their monomer) give its neutral mass.
+- With a formula, every common adduct of the chosen polarity, with its exact m/z, its isotope
+  pattern from NIST abundances, the error in ppm and how well the pattern matches; the expected
+  pattern hangs below the spectrum ([ADR 0016](docs/adr/0016-ms-isotope-patterns-and-adducts.md)).
+- The peaks and the pattern as CSV, and the chart as a picture.
+
 **Accounts**
 
 - Sign up and sign in with an email address and a password, sign out, and an account page for
@@ -195,7 +209,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 
 **Plans**
 
-- Charts and XRD are free for everyone. Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR and every analysis tool to come need the
+- Charts and XRD are free for everyone. Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS and every analysis tool to come need the
   professional plan; its tab shows a lock and an offer to sign up or see the plans.
 - A pricing page (`/pricing`) lists the plans, what each includes and their prices.
 - Buying by card-to-card transfer: each purchase gets a unique amount (the price plus a few
@@ -230,7 +244,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 **Interface**
 
 - English and Persian, light and dark.
-- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS and NMR are built; the
+- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR and MS are built; the
   others are on the [roadmap](#roadmap).
 
 ## Screenshots
@@ -258,6 +272,10 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 | XAS analysis | NMR analysis |
 | --- | --- |
 | ![The XAS tab: a Cu K edge with its E0, white line and the Fourier transform of its EXAFS](docs/images/xas.png) | ![The NMR tab: a cinnamate in CDCl3 with its multiplets, integrals and data line](docs/images/nmr.png) |
+
+| MS analysis |
+| --- |
+| ![The MS tab: caffeine's adducts with their errors and isotope pattern, and a Cl2 cluster](docs/images/ms.png) |
 
 ## Quick start
 
@@ -495,6 +513,26 @@ NMR needs the professional plan too; give your account the plan as for Raman.
 The sample gives 7.64 (d, J = 16.0 Hz, 1H), 7.47 (d, J = 8.7 Hz, 2H), 6.90 (d, J = 8.7 Hz, 2H),
 6.31 (d, J = 16.0 Hz, 1H), 4.25 (q, J = 7.1 Hz, 2H), 3.83 (s, 3H) and 1.33 (t, J = 7.1 Hz, 3H).
 
+### MS analysis
+
+MS needs the professional plan too; give your account the plan as for Raman.
+
+1. Open the **Mass spec** tab and press **Import data**.
+   `samples/ms-caffeine-esi-synthetic.mzML` is a synthetic ESI(+) spectrum at a resolution of
+   30 000 in three scans: caffeine as [M+H]⁺, [M+Na]⁺, [M+K]⁺ and [2M+Na]⁺, diclofenac with its
+   two chlorines, and bradykinin as [M+2H]²⁺, all 1.5 ppm heavy.
+2. The analysis runs at once on the most intense scan. The **Spectrum** card gives the base peak
+   and its resolution; **Neutral masses** finds caffeine's mass from its adducts; **Isotope
+   clusters** gives each ion's charge and names the Cl2 pattern.
+3. Type the **Formula** C8H10N4O2 and press **Analyze**: the table lists every adduct of the
+   polarity with its m/z, error and pattern match, and the best one's expected pattern hangs below
+   the spectrum. **Show** draws another.
+4. For unit-mass data (GC-MS), set the tolerance in Da (0.3 to 0.5) and the data to
+   **Centroids**.
+
+The sample gives M = 194.0807 from four adducts, [M+H]⁺ at 195.0877 (+1.5 ppm, pattern 100 %),
+a Cl2 cluster at m/z 296.0244 and a 2+ cluster at 530.7887.
+
 ## Saving work
 
 Saving needs an account.
@@ -583,6 +621,7 @@ on a server, its domain, updates and backups are in [docs/deployment.md](docs/de
 | `.msa`, `.emsa` | An EMSA/MAS spectrum (ISO 22029), as EDS software exports it: the energy (with its unit) and the counts, from x, y pairs or from counts spaced by `XPERCHAN` from `OFFSET`. |
 | `.jdx`, `.dx`, `.jcamp` | A JCAMP-DX spectrum (IUPAC), plain or compressed (SQZ, DIF, DUP): `##XYDATA`, `##XYPOINTS`, `##PEAK TABLE`, or the first page of an NMR `##NTUPLES` block as TopSpin writes it. NMR shifts in Hz become ppm with the file's frequency, which the column name keeps: `Chemical shift (ppm, 400.13 MHz)`. |
 | `.txt` from TopSpin | The text `totxt` writes: intensities under notes that give the ends of the ppm axis (`# LEFT = 12.48 ppm. RIGHT = -3.52 ppm.`). |
+| `.mzML` | A mass spectrum in mzML (HUPO-PSI), as msconvert and instrument software write it: arrays of 32- or 64-bit numbers, plain or zlib compressed. The MS1 scan with the largest total ion current is read, named in the intensity column (`Intensity (scan 2 of 3)`). |
 
 Limits: 10 MB per file and 131 072 rows (NMR spectra are often 64k points); a text or CSV file
 can have up to 2 000 columns. The
@@ -626,6 +665,7 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | `POST /api/v1/eds/analyze` | Corrects the calibration of an EDS spectrum, finds its elements and gives their semi-quantitative weight and atomic percent. |
 | `POST /api/v1/xas/analyze` | Normalizes an XAS spectrum, finds E0, its edge and white line, and gives the EXAFS χ(k) and its Fourier transform. |
 | `POST /api/v1/nmr/analyze` | References an NMR spectrum, finds its signals with their multiplets, couplings and integrals, marks the solvent's signals, and writes the data line. |
+| `POST /api/v1/ms/analyze` | Finds the peaks of a mass spectrum, its isotope clusters and their charges, neutral masses from pairs of adducts, and a formula's adducts with their errors and isotope patterns. |
 
 For example:
 
@@ -667,9 +707,9 @@ in `frontend/nginx.conf` together with `CHART_STUDIO_MAX_UPLOAD_BYTES`.
 ## Project structure
 
 ~~~text
-backend/    FastAPI service: file reading, summaries, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS and NMR analysis, accounts, plans,
+backend/    FastAPI service: file reading, summaries, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR and MS analysis, accounts, plans,
             payments, saved work and the file store, the database
-frontend/   React app: chart studio, summary panel, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS and NMR workspaces, account, plans and
+frontend/   React app: chart studio, summary panel, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR and MS workspaces, account, plans and
             project pages; served by nginx in Docker
 deploy/     The site on its server: the production stack, Caddy, and the scripts that set up the
             server, deploy, back up and restore
@@ -718,7 +758,7 @@ Version 2 comes in two milestones, described step by step in [docs/roadmap.md](d
    and the launch as version 2.0.0, with charts and XRD free and Raman paid.
 2. **The paid analysis tools**, one at a time: FTIR (in 2.1.0), UV-Vis (in 2.2.0),
    photoluminescence (in 2.3.0), XPS (in 2.4.0), EDS (in 2.5.0), XAS (in 2.6.0), NMR (in 2.7.0),
-   then mass spectra, TGA and DSC, and TPD and TPR.
+   mass spectra (in 2.8.0), then TGA and DSC, and TPD and TPR.
 
 Security problems are reported to the owner directly, see [SECURITY.md](SECURITY.md).
 

@@ -1276,3 +1276,120 @@ class NmrResult(BaseModel):
     # The signals as a journal reports them:
     # "1H NMR (400 MHz, CDCl3) delta 7.26 (d, J = 8.4 Hz, 2H), ...".
     data_line: str
+
+
+MAX_MS_POINTS = 131_072
+
+MsPolarity = Literal["positive", "negative"]
+MsMode = Literal["auto", "profile", "centroid"]
+MsToleranceUnit = Literal["ppm", "da"]
+
+
+class MsRequest(BaseModel):
+    # m/z and intensity in any order: a profile spectrum or a list of centroids (peaks).
+    mz: list[float] = Field(min_length=1, max_length=MAX_MS_POINTS)
+    intensity: list[float] = Field(min_length=1, max_length=MAX_MS_POINTS)
+    polarity: MsPolarity = "positive"
+    # "auto" tells profile data (evenly sampled) from centroids by the spacing of the points.
+    mode: MsMode = "auto"
+    # How far an observed m/z may lie from the expected one: ppm, or Da for low-resolution data.
+    tolerance: float = Field(default=10.0, gt=0, le=1000)
+    tolerance_unit: MsToleranceUnit = "ppm"
+    # Peaks below this share (%) of the base peak are left out of the list.
+    min_intensity: float = Field(default=1.0, ge=0, le=100)
+    max_charge: int = Field(default=3, ge=1, le=10)
+    # A molecular formula such as C8H10N4O2; its adducts are looked for in the spectrum.
+    formula: str | None = Field(default=None, max_length=200)
+
+
+class MsPeak(BaseModel):
+    mz: float
+    intensity: float
+    # % of the base peak.
+    relative: float
+    # Full width at half height (m/z) and resolution m/z / width, for profile data.
+    width: float | None
+    resolution: float | None
+    # The charge and the index of the isotope cluster, when the peak belongs to one.
+    charge: int | None
+    cluster: int | None
+
+
+class MsCluster(BaseModel):
+    # The monoisotopic peak (the lowest of the cluster) and the spacing it shows.
+    mz: float
+    charge: int
+    peaks: int
+    intensity: float
+    # A pattern of chlorine and bromine the M+2, M+4 ... peaks fit, such as "Cl2" or "BrCl".
+    halogens: str | None
+
+
+class MsIsotopePeak(BaseModel):
+    # Expected m/z and its abundance relative to the largest peak of the pattern.
+    mz: float
+    relative: float
+    observed_mz: float | None
+    # Observed intensity relative to the observed peak that matches the largest one.
+    observed_relative: float | None
+    error_ppm: float | None
+
+
+class MsAdduct(BaseModel):
+    # "[M+H]+", "[M+Na]+", "[M-H]-", "[M]+." (radical), "[M+2H]2+", "[2M+H]+" ...
+    name: str
+    charge: int
+    # The monoisotopic m/z of the ion.
+    mz: float
+    pattern: list[MsIsotopePeak]
+    # Whether the largest peak of the pattern is in the spectrum, its error, and how well the
+    # relative intensities match (0 to 1).
+    found: bool
+    error_ppm: float | None
+    score: float | None
+    intensity: float | None
+
+
+class MsFormula(BaseModel):
+    # In Hill order.
+    formula: str
+    monoisotopic_mass: float
+    average_mass: float
+    adducts: list[MsAdduct]
+    # The index of the adduct found that matches best.
+    best: int | None
+
+
+class MsIon(BaseModel):
+    name: str
+    mz: float
+    intensity: float
+
+
+class MsNeutral(BaseModel):
+    # A neutral mass that two or more peaks agree on, as different adducts of one molecule.
+    mass: float
+    ions: list[MsIon]
+
+
+class MsResult(BaseModel):
+    # The spectrum as read, by rising m/z.
+    mz: list[float]
+    intensity: list[float]
+    mode: Literal["profile", "centroid"]
+    polarity: MsPolarity
+    # The smallest height a peak needs.
+    floor: float
+    base_mz: float
+    base_intensity: float
+    # Peaks above min_intensity, by rising m/z (at most the 500 most intense).
+    peaks: list[MsPeak]
+    # All peaks found, before the share is applied.
+    found: int
+    clusters: list[MsCluster]
+    neutral_masses: list[MsNeutral]
+    formula: MsFormula | None
+    tolerance: float
+    tolerance_unit: MsToleranceUnit
+    min_intensity: float
+    max_charge: int

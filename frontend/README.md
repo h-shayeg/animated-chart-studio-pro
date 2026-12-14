@@ -1,7 +1,7 @@
 # Chart Studio frontend
 
 The page of [Animated Chart Studio](../README.md): a React app with a chart studio, a statistical
-summary, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS and NMR workspaces, the account pages, and the pages of saved work. It talks to the [backend](../backend/README.md) for reading files
+summary, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR and MS workspaces, the account pages, and the pages of saved work. It talks to the [backend](../backend/README.md) for reading files
 and for the analysis.
 
 ## Run it
@@ -48,10 +48,10 @@ src/
                  audit log (/admin/...); the terms, privacy and refund pages (/terms, /privacy,
                  /refunds) and the contact page (/contact), in LegalPage.tsx
   chart/         functions that turn data and settings into a chart: options, colour ranges,
-                 magnifier, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS and NMR charts, export
+                 magnifier, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR and MS charts, export
   components/    the parts of the page: the workspace every spectrum tool runs in, with its
                  controls (spectrum/), chart studio, summary panel, data table, upload panel,
-                 ribbon, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS and NMR workspaces and results, the save button (SaveWork), the
+                 ribbon, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR and MS workspaces and results, the save button (SaveWork), the
                  usage meter, the pieces of the project pages, and the footer
   i18n/          the texts, in English and Persian
   spectra/       the list of spectrum tabs

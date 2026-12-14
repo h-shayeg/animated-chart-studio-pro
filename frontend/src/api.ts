@@ -901,3 +901,105 @@ export function analyzeNmr(
 ): Promise<NmrResult> {
   return postJson<NmrResult>('/api/v1/nmr/analyze', { shift, intensity, ...options })
 }
+
+// Mass spectrometry -----------------------------------------------------------------------------
+
+export type MsPolarity = 'positive' | 'negative'
+export type MsMode = 'auto' | 'profile' | 'centroid'
+export type MsToleranceUnit = 'ppm' | 'da'
+
+export interface MsOptions {
+  polarity: MsPolarity
+  mode: MsMode
+  tolerance: number
+  tolerance_unit: MsToleranceUnit
+  // % of the base peak.
+  min_intensity: number
+  max_charge: number
+  formula: string | null
+}
+
+export interface MsPeak {
+  mz: number
+  intensity: number
+  relative: number
+  width: number | null
+  resolution: number | null
+  charge: number | null
+  cluster: number | null
+}
+
+export interface MsCluster {
+  mz: number
+  charge: number
+  peaks: number
+  intensity: number
+  halogens: string | null
+}
+
+export interface MsIsotopePeak {
+  mz: number
+  relative: number
+  observed_mz: number | null
+  observed_relative: number | null
+  error_ppm: number | null
+}
+
+export interface MsAdduct {
+  // "[M+H]+", "[M-H]-", "[M]+." ...
+  name: string
+  charge: number
+  mz: number
+  pattern: MsIsotopePeak[]
+  found: boolean
+  error_ppm: number | null
+  // 0 to 1.
+  score: number | null
+  intensity: number | null
+}
+
+export interface MsFormula {
+  formula: string
+  monoisotopic_mass: number
+  average_mass: number
+  adducts: MsAdduct[]
+  best: number | null
+}
+
+export interface MsIon {
+  name: string
+  mz: number
+  intensity: number
+}
+
+export interface MsNeutral {
+  mass: number
+  ions: MsIon[]
+}
+
+export interface MsResult {
+  mz: number[]
+  intensity: number[]
+  mode: 'profile' | 'centroid'
+  polarity: MsPolarity
+  floor: number
+  base_mz: number
+  base_intensity: number
+  peaks: MsPeak[]
+  found: number
+  clusters: MsCluster[]
+  neutral_masses: MsNeutral[]
+  formula: MsFormula | null
+  tolerance: number
+  tolerance_unit: MsToleranceUnit
+  min_intensity: number
+  max_charge: number
+}
+
+export function analyzeMs(
+  mz: number[],
+  intensity: number[],
+  options: MsOptions,
+): Promise<MsResult> {
+  return postJson<MsResult>('/api/v1/ms/analyze', { mz, intensity, ...options })
+}
