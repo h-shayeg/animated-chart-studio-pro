@@ -1003,3 +1003,120 @@ export function analyzeMs(
 ): Promise<MsResult> {
   return postJson<MsResult>('/api/v1/ms/analyze', { mz, intensity, ...options })
 }
+
+// Thermal analysis (TGA and DSC) -------------------------------------------------------------------
+
+export type ThermalMode = 'tga' | 'dsc'
+export type TemperatureUnit = 'c' | 'k'
+export type TgaMassUnit = 'percent' | 'mg'
+export type DscHeatFlowUnit = 'w_g' | 'mw_mg' | 'mw'
+// Which way endothermic peaks point on the instrument's plot: "down" when exothermic is up.
+export type DscEndo = 'down' | 'up'
+
+export interface ThermalOptions {
+  mode: ThermalMode
+  temperature_unit: TemperatureUnit
+  mass_unit: TgaMassUnit
+  // degrees.
+  smoothing: number
+  // % of the start.
+  min_step: number
+  // g/mol.
+  molar_mass: number | null
+  heat_flow_unit: DscHeatFlowUnit
+  // mg.
+  sample_mass: number | null
+  // K/min.
+  heating_rate: number
+  endo: DscEndo
+  tg_start: number | null
+  tg_end: number | null
+  // J/g.
+  reference_enthalpy: number | null
+  min_enthalpy: number
+}
+
+export interface TgaStep {
+  start: number
+  end: number
+  onset: number
+  endset: number
+  peak: number
+  rate: number
+  loss: number
+  loss_mg: number | null
+  molar_loss: number | null
+  species: string[]
+}
+
+export interface TgaResult {
+  mass: number[]
+  dtg: number[]
+  initial_mass_mg: number | null
+  residue: number
+  residue_mg: number | null
+  residue_molar: number | null
+  t5: number | null
+  t10: number | null
+  t50: number | null
+  steps: TgaStep[]
+  smoothing: number
+  min_step: number
+  molar_mass: number | null
+}
+
+export interface DscPeak {
+  kind: 'endo' | 'exo'
+  start: number
+  end: number
+  onset: number
+  peak: number
+  endset: number
+  height: number
+  // J/g: positive for endothermic.
+  enthalpy: number
+  baseline_start: number
+  baseline_end: number
+}
+
+export interface DscGlassTransition {
+  onset: number
+  midpoint: number
+  endset: number
+  delta_cp: number
+  before_slope: number
+  before_intercept: number
+  after_slope: number
+  after_intercept: number
+}
+
+export interface DscResult {
+  heat_flow: number[]
+  peaks: DscPeak[]
+  glass_transition: DscGlassTransition | null
+  melting_enthalpy: number | null
+  cold_crystallization_enthalpy: number | null
+  crystallinity: number | null
+  heating_rate: number
+  sample_mass: number | null
+  endo: DscEndo
+  reference_enthalpy: number | null
+  min_enthalpy: number
+}
+
+export interface ThermalResult {
+  // degrees Celsius.
+  temperature: number[]
+  mode: ThermalMode
+  temperature_unit: TemperatureUnit
+  tga: TgaResult | null
+  dsc: DscResult | null
+}
+
+export function analyzeThermal(
+  temperature: number[],
+  signal: number[],
+  options: ThermalOptions,
+): Promise<ThermalResult> {
+  return postJson<ThermalResult>('/api/v1/thermal/analyze', { temperature, signal, ...options })
+}

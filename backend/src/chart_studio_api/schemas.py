@@ -1393,3 +1393,129 @@ class MsResult(BaseModel):
     tolerance_unit: MsToleranceUnit
     min_intensity: float
     max_charge: int
+
+
+MAX_THERMAL_POINTS = 131_072
+
+ThermalMode = Literal["tga", "dsc"]
+TemperatureUnit = Literal["c", "k"]
+TgaMassUnit = Literal["percent", "mg"]
+DscHeatFlowUnit = Literal["w_g", "mw_mg", "mw"]
+# Which way endothermic peaks point on the instrument's plot: "down" when exothermic is up.
+DscEndo = Literal["down", "up"]
+
+
+class ThermalRequest(BaseModel):
+    # A heating ramp: temperatures in any order, and the mass (TGA) or heat flow (DSC).
+    temperature: list[float] = Field(min_length=20, max_length=MAX_THERMAL_POINTS)
+    signal: list[float] = Field(min_length=20, max_length=MAX_THERMAL_POINTS)
+    mode: ThermalMode = "tga"
+    temperature_unit: TemperatureUnit = "c"
+    # TGA: the mass in % of the start or in mg; the smoothing of the DTG curve (degrees); the
+    # smallest mass change (% of the start) that counts as a step; and the molar mass (g/mol)
+    # of the compound, to give each step's loss in g/mol.
+    mass_unit: TgaMassUnit = "percent"
+    smoothing: float = Field(default=5.0, gt=0, le=100)
+    min_step: float = Field(default=0.5, ge=0, le=50)
+    molar_mass: float | None = Field(default=None, gt=0, le=100_000)
+    # DSC: the heat flow in W/g, mW/mg or mW (which needs the sample's mass in mg); the heating
+    # rate (K/min); the direction of endothermic peaks; a range (in the temperature unit) around a
+    # glass transition; the enthalpy of the fully crystalline material (J/g); and the smallest
+    # enthalpy (J/g) a peak needs.
+    heat_flow_unit: DscHeatFlowUnit = "w_g"
+    sample_mass: float | None = Field(default=None, gt=0, le=100_000)
+    heating_rate: float = Field(default=10.0, gt=0, le=1000)
+    endo: DscEndo = "down"
+    tg_start: float | None = Field(default=None, ge=-300, le=3000)
+    tg_end: float | None = Field(default=None, ge=-300, le=3000)
+    reference_enthalpy: float | None = Field(default=None, gt=0, le=10_000)
+    min_enthalpy: float = Field(default=0.5, ge=0, le=1000)
+
+
+class TgaStep(BaseModel):
+    # degrees Celsius: the step's range, the extrapolated onset and end, and where it is fastest.
+    start: float
+    end: float
+    onset: float
+    endset: float
+    peak: float
+    # The DTG at the peak (%/degree), and the mass lost (% of the start; negative for a gain).
+    rate: float
+    loss: float
+    loss_mg: float | None
+    # With the molar mass: the loss in g/mol, and volatile species it fits, such as "2 H2O".
+    molar_loss: float | None
+    species: list[str]
+
+
+class TgaResult(BaseModel):
+    # % of the starting mass, and DTG = -d(mass)/dT in %/degree, at each temperature.
+    mass: list[float]
+    dtg: list[float]
+    initial_mass_mg: float | None
+    residue: float
+    residue_mg: float | None
+    residue_molar: float | None
+    # Where 5 %, 10 % and 50 % of the mass is gone.
+    t5: float | None
+    t10: float | None
+    t50: float | None
+    steps: list[TgaStep]
+    smoothing: float
+    min_step: float
+    molar_mass: float | None
+
+
+class DscPeak(BaseModel):
+    kind: Literal["endo", "exo"]
+    # degrees Celsius.
+    start: float
+    end: float
+    onset: float
+    peak: float
+    endset: float
+    # W/g above the peak's baseline, and J/g: positive for endothermic, negative for exothermic.
+    height: float
+    enthalpy: float
+    # The straight baseline under the peak, in the heat flow as plotted (W/g) at start and end.
+    baseline_start: float
+    baseline_end: float
+
+
+class DscGlassTransition(BaseModel):
+    onset: float
+    midpoint: float
+    endset: float
+    # J/(g K): the step in heat capacity.
+    delta_cp: float
+    # The baselines before and after, as plotted: heat flow = slope * T + intercept.
+    before_slope: float
+    before_intercept: float
+    after_slope: float
+    after_intercept: float
+
+
+class DscResult(BaseModel):
+    # W/g as plotted (endothermic in the direction the request gives).
+    heat_flow: list[float]
+    peaks: list[DscPeak]
+    glass_transition: DscGlassTransition | None
+    # J/g: endothermic peaks summed, and exothermic ones below the largest endothermic peak.
+    melting_enthalpy: float | None
+    cold_crystallization_enthalpy: float | None
+    # %, with the enthalpy of the fully crystalline material.
+    crystallinity: float | None
+    heating_rate: float
+    sample_mass: float | None
+    endo: DscEndo
+    reference_enthalpy: float | None
+    min_enthalpy: float
+
+
+class ThermalResult(BaseModel):
+    # degrees Celsius, rising.
+    temperature: list[float]
+    mode: ThermalMode
+    temperature_unit: TemperatureUnit
+    tga: TgaResult | None
+    dsc: DscResult | None

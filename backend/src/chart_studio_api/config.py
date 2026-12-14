@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     """Application settings, overridable with CHART_STUDIO_* environment variables."""
 
     app_name: str = "Animated Chart Studio API"
-    app_version: str = "2.8.0"
+    app_version: str = "2.9.0"
     debug: bool = False
     max_upload_bytes: int = 10 * 1024 * 1024
     # NMR spectra are often 64k points, sometimes 128k.
