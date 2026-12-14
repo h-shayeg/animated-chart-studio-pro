@@ -16,6 +16,7 @@ from chart_studio_api.api import (
     raman,
     site,
     thermal,
+    tpdr,
     uvvis,
     workspace,
     xas,
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     app.include_router(nmr.router)
     app.include_router(ms.router)
     app.include_router(thermal.router)
+    app.include_router(tpdr.router)
     return app
 
 

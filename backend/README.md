@@ -89,13 +89,14 @@ the registry as the build argument `REGISTRY` and installs uv from PyPI.
 | `POST /api/v1/nmr/analyze` | JSON with `shift`, `intensity`, `nucleus`, `frequency` and settings | the referenced spectrum less its baseline, the offset applied, the lines, the signals with their multiplicity, couplings, integral, number of nuclei, concentration and kind (sample, solvent, water, standard, ¹³C satellite), and the data line |
 | `POST /api/v1/ms/analyze` | JSON with `mz`, `intensity`, `polarity`, `tolerance` and settings, and a `formula` if wanted | the spectrum, whether it is profile data or centroids, the peaks with their resolution and charge, the isotope clusters (with Cl/Br patterns), neutral masses from pairs of adducts, and for a formula its masses and each adduct with its m/z, isotope pattern beside the spectrum's, error and pattern match |
 | `POST /api/v1/thermal/analyze` | JSON with `temperature`, `signal`, `mode` (`tga` or `dsc`) and settings | the temperatures in °C; for TGA the mass in % of the start, the DTG, each step with its range, onset, end, fastest point, loss (in %, mg and g/mol) and the gases it fits, the residue and where 5, 10 and 50 % is gone; for DSC the heat flow in W/g, each peak with its kind, range, onset, top, end, height, enthalpy and baseline, the glass transition with its ΔCp and baselines, and the melting, cold crystallization and crystallinity |
+| `POST /api/v1/tpdr/analyze` | JSON with `temperature`, `signal`, `mode` (`tpr` or `tpd`) and settings | the temperatures in °C, the signal (turned over if asked) and its baseline; the range analysed with the signal less its baseline, the components and their sum, R²; each component's top, width, height, area over temperature and over time, share, µmol and µmol/g, and for TPD Redhead's energy; and the totals over the range |
 | `POST /api/v1/eds/analyze` | JSON with `energy`, `counts`, `beam_energy` and settings | the corrected energies, background and fit, the calibration and resolution used, the peaks with their lines (escape and sum peaks marked), and each element with its family, counts and uncertainty, absorption correction, weight and atomic percent and its fitted lines |
 
 Input that cannot be used gets status 422 with the reason in `detail`. A file over the size limit
 or a table over the row limit gets status 413. Too many attempts at signing in, signing up or
 asking for emails, and too many files read, analyses run, saves or payments opened, get status 429
 with a `Retry-After` header (the limits are in `api/auth.py` and `api/limits.py`). The Raman, FTIR,
-UV-Vis, PL, XPS, EDS, XAS, NMR, MS and TGA/DSC endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
+UV-Vis, PL, XPS, EDS, XAS, NMR, MS, TGA/DSC and TPD/TPR endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
 the tool. A request that changes something
 and comes from another site gets 403.
 
@@ -133,7 +134,7 @@ repeated angle.
 The steps every tool shares (checks, smoothing, spikes, baselines, peaks, band fits and the
 matching of a library) are in `services/spectrum.py`, each a plain function tested on spectra
 whose answers are known ([ADR 0008](../docs/adr/0008-shared-spectrum-engine.md)). The XRD and
-Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS and thermal modules chain them and add what belongs to their technique.
+Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS, thermal and TPD/TPR modules chain them and add what belongs to their technique.
 
 1. The points are sorted by angle and checked.
 2. The intensity is smoothed with a Savitzky-Golay filter.
@@ -703,6 +704,68 @@ also checks kelvin and percent input, a mass gain, the smallest step, an indium-
 156.6 °C, 28.6 J/g), endothermic peaks drawn up, mW with the sample's mass, the same curve at half
 the heating rate giving twice the enthalpy, repeated temperatures, and what cannot be analysed.
 
+### TPD/TPR settings
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `mode` | `tpr` | `tpr` (a gas taken up) or `tpd` (a gas given off), for the texts and Redhead's energy |
+| `temperature_unit` | `c` | `c` or `k`: the unit of the temperatures, the range and the positions |
+| `heating_rate` | `10` | K/min: areas over temperature × 60 / rate are areas over time; it enters Redhead's equation |
+| `range_start`, `range_end` | empty | the range analysed; empty ends are those of the curve |
+| `baseline` | `linear` | `linear` joins the mean signal over the first and last 5 % of the range; `none` |
+| `invert` | `false` | true when the instrument draws the peaks downwards |
+| `smoothing` | `5` | degrees: the Savitzky-Golay window that finds the peaks; the curvature uses three times it |
+| `min_prominence` | `3` | peaks and shoulders lower than this share (%) of the tallest are left out |
+| `shoulders` | `true` | look for components the peaks hide, in the curvature |
+| `positions` | empty | up to 12 temperatures to start the components at, in place of those found |
+| `shape` | `gaussian` | `gaussian` or `lorentzian` components |
+| `calibration` | empty | µmol of gas per unit of signal × second, from a standard |
+| `sample_mass` | empty | mg, for µmol/g |
+| `prefactor` | `1e13` | TPD: ν of first-order desorption, 1/s |
+
+A curve needs between 20 and 131 072 points at 20 or more different temperatures between −300
+and 3000 °C, and the range at least 20 of them.
+
+## How the TPD/TPR analysis works
+
+1. **The curve.** Temperatures become degrees Celsius, sorted, each once (the signal of repeated
+   temperatures is averaged), and the curve is resampled evenly. With `invert` the signal is
+   turned over.
+2. **Baseline.** The straight line through the mean temperature and signal of the first and of
+   the last 5 % of the range (at least three points), drawn over the whole curve. The signal less
+   it, within the range, is what the rest uses.
+3. **Peaks.** The corrected signal is smoothed (Savitzky-Golay, order 2, over `smoothing`
+   degrees) and its peaks found as for spectra: above five noise deviations and `min_prominence`
+   % of the tallest, at least `smoothing` degrees apart.
+4. **Shoulders.** The curvature −d²y/dT², smoothed over three times as many degrees, has a top
+   at each component, hidden or not. A top that stands out by six times the noise the filter
+   leaves in it (from its coefficients) and 5 % of the tallest top, lies a window from the next,
+   is high enough on the signal, and lies more than half a width from every peak, is a shoulder.
+   Its width is √(2 ln 2) times the distance between where the curvature stops falling on each
+   side, which for a Gaussian is its full width at half height.
+5. **Components.** All are fitted together by bounded least squares on the corrected signal:
+   each top may move by its width or 5 % of the range, each width go from two steps to half the
+   range, each height up to three times the tallest point. At most 12 components, the tallest.
+   Typed positions replace the peaks and shoulders, each started as wide as the nearest peak
+   found (or a tenth of the range).
+6. **Areas and amounts.** A Gaussian's area is height × width × √(π / (4 ln 2)), a Lorentzian's
+   π/2 × height × width; × 60 / `heating_rate` it is in signal × seconds; × `calibration` in µmol;
+   ÷ `sample_mass` / 1000 in µmol/g. The total is the trapezoid area under the corrected signal,
+   independent of the fit.
+7. **Redhead** (TPD). For first-order desorption, E / (R Tm²) = (ν / β) exp(−E / (R Tm)), with
+   Tm the component's top in kelvin and β in K/s, so E = R Tm W(ν Tm / β), W being the Lambert W
+   function (`scipy.special.lambertw`). The usual approximation with 3.64 agrees within 0.5 % for
+   ν / β from 10⁸ to 10¹³ per kelvin.
+
+On the TPR sample the analysis gives components at 210.0, 255.0 and 519.8 °C with areas 15.0,
+25.1 and 2.1 (built in: 15, 25 and 2) and, with 1 µmol per mV·s and 50 mg, 5.1 mmol H2 per gram;
+40 % CuO takes up 5.03. On the TPD sample it gives 230.0 and 449.9 °C with areas 30.0 and 25.0
+(built in: 30 and 25) and Redhead energies of 143.9 and 209.0 kJ/mol. `tests/test_tpdr.py` also
+checks exact components on a clean curve, the heating rate and the calibration, a range in
+kelvin, no baseline, peaks drawn down, a shoulder with noise, typed positions in °C and K,
+Lorentzian components, small peaks and a flat curve, repeated temperatures, Redhead against its
+own equation, the prefactor and the rate, and what cannot be analysed.
+
 ## The reference libraries
 
 `src/chart_studio_api/data/xrd_references.json` holds the reflections of 49 common materials,
@@ -1021,7 +1084,7 @@ src/chart_studio_api/
   observability.py  request ids and log lines
   cli.py         the chart-studio-admin command
   services/      the work itself: reading files, statistics, the steps every spectrum tool shares
-                 (spectrum.py), XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS and TGA/DSC analysis
+                 (spectrum.py), XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS, TGA/DSC and TPD/TPR analysis
                  and identification, the JCAMP-DX, TopSpin and mzML readers,
                  accounts, passwords, emails, rate limits, payments, saved work, the file store,
                  admin work, the audit log and reminders

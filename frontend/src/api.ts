@@ -1120,3 +1120,82 @@ export function analyzeThermal(
 ): Promise<ThermalResult> {
   return postJson<ThermalResult>('/api/v1/thermal/analyze', { temperature, signal, ...options })
 }
+
+// Temperature-programmed reduction and desorption (TPR and TPD) -----------------------------------
+
+export type TpdrMode = 'tpr' | 'tpd'
+export type TpdrBaseline = 'linear' | 'none'
+export type TpdrShape = 'gaussian' | 'lorentzian'
+
+export interface TpdrOptions {
+  mode: TpdrMode
+  temperature_unit: TemperatureUnit
+  // K/min.
+  heating_rate: number
+  // In the temperature unit; null for an end of the curve.
+  range_start: number | null
+  range_end: number | null
+  baseline: TpdrBaseline
+  invert: boolean
+  // degrees.
+  smoothing: number
+  // % of the tallest peak.
+  min_prominence: number
+  shoulders: boolean
+  // In the temperature unit; null to find the peaks.
+  positions: number[] | null
+  shape: TpdrShape
+  // µmol per signal × second.
+  calibration: number | null
+  // mg.
+  sample_mass: number | null
+  // 1/s.
+  prefactor: number
+}
+
+export interface TpdrPeak {
+  position: number
+  fwhm: number
+  height: number
+  area: number
+  area_time: number
+  share: number
+  amount: number | null
+  amount_per_gram: number | null
+  // kJ/mol.
+  activation_energy: number | null
+}
+
+export interface TpdrResult {
+  // degrees Celsius.
+  temperature: number[]
+  signal: number[]
+  baseline: number[]
+  mode: TpdrMode
+  temperature_unit: TemperatureUnit
+  range_start: number
+  range_end: number
+  range_temperature: number[]
+  corrected: number[]
+  peaks: TpdrPeak[]
+  components: number[][]
+  fit: number[] | null
+  r_squared: number | null
+  total_area: number
+  total_area_time: number
+  total_amount: number | null
+  total_per_gram: number | null
+  shape: TpdrShape
+  heating_rate: number
+  calibration: number | null
+  sample_mass: number | null
+  prefactor: number
+}
+
+export function analyzeTpdr(
+  temperature: number[],
+  signal: number[],
+  options: TpdrOptions,
+): Promise<TpdrResult> {
+  return postJson<TpdrResult>('/api/v1/tpdr/analyze', { temperature, signal, ...options })
+}

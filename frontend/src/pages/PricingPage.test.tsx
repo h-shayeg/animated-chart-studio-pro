@@ -155,7 +155,7 @@ it('says when the plans cannot be loaded', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('The plans could not be loaded.')
 })
 
-it('marks the tools that are not built yet as coming soon', async () => {
+it('marks no tool as coming soon once every tool is built', async () => {
   stubApi({ 'GET /api/v1/plans': () => jsonResponse(CATALOG) })
   renderPage(<PricingPage />, '/pricing')
 
@@ -163,10 +163,8 @@ it('marks the tools that are not built yet as coming soon', async () => {
 
   expect(
     within(pro).getByText('Temperature-programmed desorption and reduction (TPD and TPR)'),
-  ).toHaveTextContent('Temperature-programmed desorption and reduction (TPD and TPR)coming soon')
-  expect(within(pro).getByText('Thermal analysis (TGA and DSC)')).not.toHaveTextContent(
-    'coming soon',
-  )
+  ).toBeInTheDocument()
+  expect(within(pro).queryByText('coming soon')).not.toBeInTheDocument()
 })
 
 function onSale(): PlanCatalog {

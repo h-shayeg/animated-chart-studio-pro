@@ -14,6 +14,7 @@ export type ToolCode =
   | 'nmr'
   | 'ms'
   | 'thermal'
+  | 'tpdr'
 
 export const SAVABLE_TOOLS: ToolCode[] = [
   'chart',
@@ -28,6 +29,7 @@ export const SAVABLE_TOOLS: ToolCode[] = [
   'nmr',
   'ms',
   'thermal',
+  'tpdr',
 ]
 
 export function isSavableTool(value: string | null | undefined): value is ToolCode {

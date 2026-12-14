@@ -19,6 +19,7 @@ import { EdsWorkspace } from '../components/EdsWorkspace'
 import { XasWorkspace } from '../components/XasWorkspace'
 import { RibbonTabs } from '../components/Ribbon'
 import { ThermalWorkspace } from '../components/ThermalWorkspace'
+import { TpdrWorkspace } from '../components/TpdrWorkspace'
 import { SummaryPanel } from '../components/SummaryPanel'
 import { UploadPanel } from '../components/UploadPanel'
 import { XrdWorkspace } from '../components/XrdWorkspace'
@@ -84,7 +85,8 @@ export function StudioPage() {
         | 'xas'
         | 'nmr'
         | 'ms'
-        | 'thermal',
+        | 'thermal'
+        | 'tpdr',
         OpenedWork
       >
     >
@@ -199,6 +201,9 @@ export function StudioPage() {
             'thermal',
             <ThermalWorkspace key={opened.thermal?.token ?? 0} opened={opened.thermal} />,
           )}
+        </div>
+        <div hidden={tab !== 'tpdr'}>
+          {tool('tpdr', <TpdrWorkspace key={opened.tpdr?.token ?? 0} opened={opened.tpdr} />)}
         </div>
         {soon}
       </main>

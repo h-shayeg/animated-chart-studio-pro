@@ -214,6 +214,21 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
   ([ADR 0017](docs/adr/0017-thermal-steps-and-dsc-peaks.md)).
 - The curve and the steps or peaks as CSV, and the chart as a picture.
 
+**TPD and TPR**
+
+- A TCD or mass spectrometer signal against temperature, in °C or K, with peaks pointing up or
+  down; a file whose name says TPD or TPR chooses the measurement.
+- A straight baseline between the ends of a range you choose, and the signal less it split into
+  Gaussian or Lorentzian components, started at the peaks and the shoulders the curvature shows,
+  or at temperatures you type.
+- Each component's top, width, area in signal·s and share; with a calibration (µmol per signal·s)
+  and the sample's mass, the gas taken up or given off in µmol and µmol/g, for each component
+  and for the whole range.
+- For TPD, Redhead's activation energy of each component, solved exactly for any prefactor
+  ([ADR 0018](docs/adr/0018-tpdr-components-and-redhead.md)).
+- The components or the signal with its baseline as CSV, the components' table, and the chart as
+  a picture.
+
 **Accounts**
 
 - Sign up and sign in with an email address and a password, sign out, and an account page for
@@ -223,7 +238,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 
 **Plans**
 
-- Charts and XRD are free for everyone. Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS, TGA/DSC and every analysis tool to come need the
+- Charts and XRD are free for everyone. Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS, TGA/DSC, TPD/TPR and every analysis tool to come need the
   professional plan; its tab shows a lock and an offer to sign up or see the plans.
 - A pricing page (`/pricing`) lists the plans, what each includes and their prices.
 - Buying by card-to-card transfer: each purchase gets a unique amount (the price plus a few
@@ -258,8 +273,8 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 **Interface**
 
 - English and Persian, light and dark.
-- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS and TGA/DSC are built; the
-  others are on the [roadmap](#roadmap).
+- An Excel-style ribbon with a tab for each technique: XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS,
+  XAS, NMR, MS, TGA/DSC and TPD/TPR. What may come next is on the [roadmap](#roadmap).
 
 ## Screenshots
 
@@ -287,9 +302,9 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 | --- | --- |
 | ![The XAS tab: a Cu K edge with its E0, white line and the Fourier transform of its EXAFS](docs/images/xas.png) | ![The NMR tab: a cinnamate in CDCl3 with its multiplets, integrals and data line](docs/images/nmr.png) |
 
-| MS analysis | TGA analysis |
-| --- | --- |
-| ![The MS tab: caffeine's adducts with their errors and isotope pattern, and a Cl2 cluster](docs/images/ms.png) | ![The TGA / DSC tab: the three steps of calcium oxalate with their DTG peaks, losses and the gases they fit](docs/images/thermal.png) |
+| MS analysis | TGA analysis | TPR analysis |
+| --- | --- | --- |
+| ![The MS tab: caffeine's adducts with their errors and isotope pattern, and a Cl2 cluster](docs/images/ms.png) | ![The TGA / DSC tab: the three steps of calcium oxalate with their DTG peaks, losses and the gases they fit](docs/images/thermal.png) | ![The TPD / TPR tab: the H2-TPR of a copper catalyst split into three components with the H2 taken up](docs/images/tpdr.png) |
 
 ## Quick start
 
@@ -569,6 +584,29 @@ The TGA sample gives losses of 12.3, 19.2 and 30.1 % with onsets at 151, 460 and
 residue of 38.38 %; the DSC sample Tg 78.0 °C (ΔCp 0.30 J/(g·K)), cold crystallization −25.1 J/g
 at 132 °C, melting 40.1 J/g at 250 °C and a crystallinity of 10.7 %.
 
+### TPD and TPR analysis
+
+TPD and TPR need the professional plan too; give your account the plan as for Raman.
+
+1. Open the **TPD / TPR** tab and press **Import data**.
+   - `samples/h2-tpr-cuo-zno-synthetic.csv` is a synthetic H2-TPR of a CuO/ZnO/Al2O3 catalyst
+     with 40 % CuO, 50 to 800 °C at 10 K/min, its TCD signal in mV on a drifting baseline.
+   - `samples/nh3-tpd-zsm5-synthetic.csv` is a synthetic NH3-TPD of an H-ZSM-5 zeolite, 100 to
+     700 °C.
+2. The analysis runs at once. The **Components** table gives each component's top, width, area
+   and share, and the chart shows the components under their sum. **Signal and baseline** shows
+   the curve as read, with the baseline and the range analysed.
+3. For amounts, type the **Calibration**, in µmol per signal·s from a standard, and the **Sample
+   mass**, then press **Analyze**. The sample was built with 1 µmol per mV·s; use 1 and 50 mg.
+4. Overlapping peaks can be started by hand: type their temperatures, such as `210, 255`, in
+   **Start components at**.
+5. Open the TPD file: its name chooses **TPD**, and the table gains Redhead's activation energy.
+   The **Prefactor** ν is 10¹³ 1/s unless you change it.
+
+The TPR sample gives components at 210, 255 and 520 °C and, with the calibration and 50 mg,
+5.1 mmol H2 per gram. 40 % CuO takes up 5.03 mmol/g. The TPD sample gives the weak and strong
+acid sites at 230 and 450 °C, with 143.9 and 209.0 kJ/mol.
+
 ## Saving work
 
 Saving needs an account.
@@ -703,6 +741,7 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | `POST /api/v1/nmr/analyze` | References an NMR spectrum, finds its signals with their multiplets, couplings and integrals, marks the solvent's signals, and writes the data line. |
 | `POST /api/v1/ms/analyze` | Finds the peaks of a mass spectrum, its isotope clusters and their charges, neutral masses from pairs of adducts, and a formula's adducts with their errors and isotope patterns. |
 | `POST /api/v1/thermal/analyze` | Finds the mass-loss steps of a TGA curve with their onsets, losses and possible gases, or the peaks, enthalpies, glass transition and crystallinity of a DSC curve. |
+| `POST /api/v1/tpdr/analyze` | Splits a TPR or TPD curve, less a straight baseline, into components with their tops, areas, shares and amounts of gas, and for TPD Redhead's activation energies. |
 
 For example:
 
@@ -744,9 +783,9 @@ in `frontend/nginx.conf` together with `CHART_STUDIO_MAX_UPLOAD_BYTES`.
 ## Project structure
 
 ~~~text
-backend/    FastAPI service: file reading, summaries, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS and TGA/DSC analysis, accounts, plans,
+backend/    FastAPI service: file reading, summaries, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS, TGA/DSC and TPD/TPR analysis, accounts, plans,
             payments, saved work and the file store, the database
-frontend/   React app: chart studio, summary panel, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS and TGA/DSC workspaces, account, plans and
+frontend/   React app: chart studio, summary panel, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS, TGA/DSC and TPD/TPR workspaces, account, plans and
             project pages; served by nginx in Docker
 deploy/     The site on its server: the production stack, Caddy, and the scripts that set up the
             server, deploy, back up and restore
@@ -795,7 +834,8 @@ Version 2 comes in two milestones, described step by step in [docs/roadmap.md](d
    and the launch as version 2.0.0, with charts and XRD free and Raman paid.
 2. **The paid analysis tools**, one at a time: FTIR (in 2.1.0), UV-Vis (in 2.2.0),
    photoluminescence (in 2.3.0), XPS (in 2.4.0), EDS (in 2.5.0), XAS (in 2.6.0), NMR (in 2.7.0),
-   mass spectra (in 2.8.0), TGA and DSC (in 2.9.0), then TPD and TPR.
+   mass spectra (in 2.8.0), TGA and DSC (in 2.9.0), and TPD and TPR (in 2.10.0). Every tool
+   planned is now built.
 
 Security problems are reported to the owner directly, see [SECURITY.md](SECURITY.md).
 

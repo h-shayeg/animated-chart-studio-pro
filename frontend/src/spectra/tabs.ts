@@ -34,7 +34,7 @@ export const SPECTRUM_TABS: SpectrumTab[] = [
   { id: 'nmr', issue: null },
   { id: 'ms', issue: null },
   { id: 'thermal', issue: null },
-  { id: 'tpdr', issue: 28 },
+  { id: 'tpdr', issue: null },
 ]
 
 export const TAB_IDS: TabId[] = ['chart', ...SPECTRUM_TABS.map((tab) => tab.id)]
