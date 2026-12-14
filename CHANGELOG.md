@@ -6,6 +6,26 @@ The changes of each release are written down here. The format follows
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-14
+
+Mass spectrometry, and mzML files.
+
+### Added
+
+- Mass spectrometry on its own tab, for the professional plan, for profile spectra or lists of centroids in positive or negative mode.
+- Peaks with their resolution; isotope clusters with their charge from the 13C spacing, and chlorine and bromine named from their pattern.
+- Neutral masses from pairs of peaks that agree as adducts of one molecule.
+- A formula's adducts ([M+H]⁺, [M+Na]⁺, [M+K]⁺, [M+NH4]⁺, [M]⁺•, [M+2H]²⁺, dimers; [M−H]⁻, [M+Cl]⁻, [M+HCOO]⁻ …) with their exact m/z, ppm error and isotope pattern compared with the spectrum, the expected pattern drawn below it.
+- An isotope table of 109 elements from NIST through molmass, with `scripts/build_ms_isotopes.py`.
+- mzML files are read as uploads, for every tool: the MS1 scan with the largest ion current.
+- `POST /api/v1/ms/analyze`.
+- MS work is saved and opened again like the other tools.
+- A synthetic ESI(+) mzML file in `samples/`, and ADR 0016.
+
+### Fixed
+
+- A test of renewal reminders failed from 14 December 2026: taking a plan back used the real clock, so the period it set up had ended. `admin.revoke` now takes the time like the other services.
+
 ## [2.7.0] - 2026-12-14
 
 Nuclear magnetic resonance, and JCAMP-DX files.
@@ -248,6 +268,7 @@ The first release: animated charts, statistics and XRD analysis.
 - `docker compose up --build` starts the whole app on http://localhost:8080.
 - Each release publishes two Docker images, `ghcr.io/h-shayeg/animated-chart-studio-backend` and `ghcr.io/h-shayeg/animated-chart-studio-frontend`.
 
+[2.8.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.8.0
 [2.7.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.7.0
 [2.6.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.6.0
 [2.5.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.5.0

@@ -21,11 +21,11 @@ export const fa = {
     title: 'داده‌هایت را اضافه کن',
     drop: 'فایل CSV، Excel یا متنی را اینجا رها کن یا برای انتخاب کلیک کن',
     dropActive: 'فایل را رها کن تا بارگذاری شود',
-    hint: 'فرمت‌های پشتیبانی‌شده: csv، xlsx و فایل‌های متنی (txt، tsv، dat، xy، xye، asc، msa، emsa، jdx، dx، jcamp) تا ۱۰ مگابایت',
+    hint: 'فرمت‌های پشتیبانی‌شده: csv، xlsx و فایل‌های متنی (txt، tsv، dat، xy، xye، asc، msa، emsa، jdx، dx، jcamp، mzML) تا ۱۰ مگابایت',
     sample: 'امتحان با داده‌ی نمونه',
     loading: 'در حال خواندن فایل…',
     rejected:
-      'این نوع فایل پشتیبانی نمی‌شود. یک فایل csv، xlsx یا متنی (txt، tsv، dat، xy، xye، asc، msa، emsa، jdx، dx، jcamp) انتخاب کن.',
+      'این نوع فایل پشتیبانی نمی‌شود. یک فایل csv، xlsx یا متنی (txt، tsv، dat، xy، xye، asc، msa، emsa، jdx، dx، jcamp، mzML) انتخاب کن.',
     failed: 'خواندن فایل ممکن نشد.',
   },
   table: {

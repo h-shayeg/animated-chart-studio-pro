@@ -3,8 +3,9 @@
 The backend of [Animated Chart Studio](../README.md): a FastAPI service that reads uploaded files,
 works out their statistics and analyses X-ray diffraction (XRD) patterns, Raman spectra,
 infrared (FTIR) spectra, UV-Vis spectra, photoluminescence (PL) spectra, X-ray photoelectron
-spectra (XPS), energy-dispersive X-ray spectra (EDS), X-ray absorption spectra (XAS) and nuclear
-magnetic resonance (NMR) spectra. It keeps accounts, plans, payments and saved work in a database.
+spectra (XPS), energy-dispersive X-ray spectra (EDS), X-ray absorption spectra (XAS), nuclear
+magnetic resonance (NMR) spectra and mass spectra (MS). It keeps accounts, plans, payments and
+saved work in a database.
 
 ## Run it
 
@@ -86,13 +87,14 @@ the registry as the build argument `REGISTRY` and installs uv from PyPI.
 | `POST /api/v1/xps/analyze` | JSON with `energy`, `intensity`, `mode` (`survey` or `region`) and settings | the charge-corrected binding energies; for a survey the peaks with their lines, the elements with their windows, backgrounds and atomic percent; for a region the background, the fitted components and the possible chemical states of each |
 | `POST /api/v1/xas/analyze` | JSON with `energy`, `mu` and settings | μ(E) with its pre-edge line, post-edge curve, normalized and flattened spectra, E0, the edge step, the white line and the edges near E0; above the edge the AUTOBK background, χ(k), its weighting and window, and χ(R) with its peaks |
 | `POST /api/v1/nmr/analyze` | JSON with `shift`, `intensity`, `nucleus`, `frequency` and settings | the referenced spectrum less its baseline, the offset applied, the lines, the signals with their multiplicity, couplings, integral, number of nuclei, concentration and kind (sample, solvent, water, standard, ¹³C satellite), and the data line |
+| `POST /api/v1/ms/analyze` | JSON with `mz`, `intensity`, `polarity`, `tolerance` and settings, and a `formula` if wanted | the spectrum, whether it is profile data or centroids, the peaks with their resolution and charge, the isotope clusters (with Cl/Br patterns), neutral masses from pairs of adducts, and for a formula its masses and each adduct with its m/z, isotope pattern beside the spectrum's, error and pattern match |
 | `POST /api/v1/eds/analyze` | JSON with `energy`, `counts`, `beam_energy` and settings | the corrected energies, background and fit, the calibration and resolution used, the peaks with their lines (escape and sum peaks marked), and each element with its family, counts and uncertainty, absorption correction, weight and atomic percent and its fitted lines |
 
 Input that cannot be used gets status 422 with the reason in `detail`. A file over the size limit
 or a table over the row limit gets status 413. Too many attempts at signing in, signing up or
 asking for emails, and too many files read, analyses run, saves or payments opened, get status 429
 with a `Retry-After` header (the limits are in `api/auth.py` and `api/limits.py`). The Raman, FTIR,
-UV-Vis, PL, XPS, EDS, XAS and NMR endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
+UV-Vis, PL, XPS, EDS, XAS, NMR and MS endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
 the tool. A request that changes something
 and comes from another site gets 403.
 
@@ -130,7 +132,7 @@ repeated angle.
 The steps every tool shares (checks, smoothing, spikes, baselines, peaks, band fits and the
 matching of a library) are in `services/spectrum.py`, each a plain function tested on spectra
 whose answers are known ([ADR 0008](../docs/adr/0008-shared-spectrum-engine.md)). The XRD and
-Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS and NMR modules chain them and add what belongs to their technique.
+Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR and MS modules chain them and add what belongs to their technique.
 
 1. The points are sorted by angle and checked.
 2. The intensity is smoothed with a Savitzky-Golay filter.
@@ -582,6 +584,55 @@ OCH3 marked. `tests/test_nmr.py` also checks dd, dt, td, ddd, quint and sept; ov
 as m; the DMSO-d5 quintet and the ¹³C triplet of CDCl3 as references; concentrations against DMSO
 in water; spectra in Hz; 128k points; and what cannot be analysed.
 
+### MS settings
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `polarity` | `positive` | `positive` or `negative`: which adducts are looked for |
+| `mode` | `auto` | `profile`, `centroid`, or `auto`: profile when the gaps between points change slowly |
+| `tolerance`, `tolerance_unit` | `10`, `ppm` | how far an observed m/z may be from the expected one, in ppm or Da |
+| `min_intensity` | `1` | peaks below this share (%) of the base peak are left out of the list |
+| `max_charge` | `3` | the highest charge isotope clusters are tried for (1 to 10) |
+| `formula` | empty | such as C8H10N4O2, Cu(NO3)2 or CuSO4.5H2O; D is deuterium |
+
+A spectrum needs between 1 and 131 072 points with m/z above 0, in either order, without repeats.
+
+## How the MS analysis works
+
+1. **Profile or centroids.** Profile data is sampled so that the gap between points changes slowly
+   along m/z (evenly, or as a TOF or Orbitrap samples); in `auto`, half the gaps must be within 25 %
+   of the one before. Each point of centroided data is a peak.
+2. **Peaks** of profile data stand five noise deviations above zero and above 0.05 % of the base
+   peak; their tops come from a parabola, and their width gives the resolution m/z / FWHM.
+3. **Isotope clusters.** For each peak, the most intense first, and each charge up to
+   `max_charge`, peaks are gathered at 1.00335/z (13C − 12C) steps from it, within the tolerance
+   and 0.006 Da per step more (37Cl, 81Br and 34S stand about 0.01 Da short of two steps); one may
+   be missing in a row. One more 13C cannot make a peak much taller than the one before it (at most
+   1.16 × 10⁻³ of it per Da of the ion, at least 15 %), which keeps unrelated ions 1 Da apart out.
+   The charge that gathers the most peaks wins. When the M+2 peak is at least 25 % of M, the M+2,
+   M+4 … heights are compared with those of up to four Cl and Br atoms. Data whose tolerance
+   exceeds 0.05 Da at m/z 500 has unit resolution and is not grouped.
+4. **Neutral masses.** Among the 40 most intense singly charged ions (the first peak of each
+   cluster), any two that agree as different adducts of one molecule ([M+H]⁺, [M+Na]⁺, [M+K]⁺,
+   [M+NH4]⁺ and the dimers [2M+H]⁺, [2M+Na]⁺; in negative mode [M−H]⁻, [M+Cl]⁻, [M+HCOO]⁻ and
+   [2M−H]⁻) give a neutral mass; agreeing masses are joined. A dimer counts only beside an ion
+   of the molecule itself, since any pair of monomers also fits two dimers of half the mass.
+5. **A formula.** It is read with brackets, multipliers and hydrate dots. For each adduct of the
+   polarity the ion's atoms give its monoisotopic m/z (the most abundant isotope of each element,
+   less or plus the electrons for the charge) and its isotope pattern: each element's isotopes,
+   convolved for its count by squaring, then together, grouped by extra neutrons with their mean
+   mass ([ADR 0016](../docs/adr/0016-ms-isotope-patterns-and-adducts.md)). Peaks of the pattern
+   above 1 % are matched to the nearest peak within the tolerance; the adduct is found when its
+   largest peak is. The error is that of the monoisotopic peak; the pattern match is 1 − Σ|o − s t| /
+   Σ(o + s t), with s the scale that fits the observed heights o to the expected t.
+
+On the sample (built 1.5 ppm heavy) the analysis gives M = 194.0807 from [M+H]⁺, [M+Na]⁺, [M+K]⁺
+and [2M+Na]⁺; for C8H10N4O2, [M+H]⁺ at 195.08765 found +1.5 ppm off with a pattern match of 100 %;
+a Cl2 cluster at m/z 296.0244 and a 2+ cluster at 530.7887. `tests/test_ms.py` also checks exact
+masses against published values (caffeine 194.080376, [M+H]⁺ 195.087652), the abundances of
+chlorine, bromine and carbon patterns, Hill order, unit-mass EI centroids matched in Da, negative
+ions, and what cannot be analysed.
+
 ## The reference libraries
 
 `src/chart_studio_api/data/xrd_references.json` holds the reflections of 49 common materials,
@@ -855,6 +906,13 @@ uv run --with xraylib python scripts/build_eds_library.py
 uv run --with xraylib python scripts/build_xas_edges.py
 ~~~
 
+`src/chart_studio_api/data/ms_isotopes.json` holds the stable isotopes of 109 elements with their
+masses and abundances, and the electron's mass, from NIST through molmass (BSD-3-Clause):
+
+~~~bash
+uv run --with molmass python scripts/build_ms_isotopes.py
+~~~
+
 EMSA/MAS spectra (`.msa`, `.emsa`) are read by `services/emsa.py`: the `#KEYWORD : value` lines,
 then the channels between `#SPECTRUM` and `#ENDOFDATA`, as x, y pairs or as counts spaced by
 `XPERCHAN` from `OFFSET`. The energy column is named with `XUNITS` ("Energy (keV)").
@@ -873,6 +931,13 @@ TopSpin's `totxt` text (`services/topspin.py`) is a column of intensities under 
 note `LEFT = … ppm. RIGHT = … ppm.` gives the ends of the axis, and the shifts are spaced evenly
 between them.
 
+mzML files are read by `services/mzml.py`. The arrays of each spectrum are base64 text, 32- or
+64-bit, plain or zlib compressed, as its cvParams say (directly or through a referenceable param
+group); MS-Numpress is refused with a hint to convert again. The MS1 spectrum with the largest total
+ion current is read (summed when the file does not give it), and points of zero intensity that do
+not border a peak are dropped. A file that declares a DTD or entities is refused, which rules out
+entity-expansion attacks, and a compressed array may not inflate beyond its declared length.
+
 ## Layout
 
 ~~~text
@@ -886,20 +951,20 @@ src/chart_studio_api/
   observability.py  request ids and log lines
   cli.py         the chart-studio-admin command
   services/      the work itself: reading files, statistics, the steps every spectrum tool shares
-                 (spectrum.py), XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS and NMR analysis and
-                 identification, the JCAMP-DX and TopSpin readers,
+                 (spectrum.py), XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR and MS analysis
+                 and identification, the JCAMP-DX, TopSpin and mzML readers,
                  accounts, passwords, emails, rate limits, payments, saved work, the file store,
                  admin work, the audit log and reminders
   data/          the XRD and Raman reference libraries, the FTIR group table, the XPS line and
-                 state libraries, the EDS line library and the XAS edge table
+                 state libraries, the EDS line library, the XAS edge table and the isotope table
   db/
     base.py      naming rules for constraints, UUID keys, UTC times and the JSON type
     engine.py    the connection, and one session per request for the endpoints
     models/      the tables: accounts, billing, workspace and audit
     migrations/  the Alembic environment and the numbered migrations
 alembic.ini      tells Alembic where the migrations are
-scripts/         the builders of the XRD reference library, the XPS and EDS libraries and the
-                 XAS edge table
+scripts/         the builders of the XRD reference library, the XPS and EDS libraries, the
+                 XAS edge table and the isotope table
 tests/           one test module per feature; test_db_* cover the database
 ~~~
 

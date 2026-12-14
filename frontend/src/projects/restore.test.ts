@@ -8,6 +8,7 @@ import { XPS_INITIAL_CHOICES, XPS_INITIAL_VALUES } from '../chart/xpsOptions'
 import { EDS_INITIAL_CHOICES, EDS_INITIAL_VALUES } from '../chart/edsOptions'
 import { XAS_INITIAL_CHOICES, XAS_INITIAL_VALUES } from '../chart/xasOptions'
 import { NMR_INITIAL_CHOICES, NMR_INITIAL_VALUES } from '../chart/nmrOptions'
+import { MS_INITIAL_CHOICES, MS_INITIAL_VALUES } from '../chart/msOptions'
 import { RAMAN_INITIAL_CHOICES, RAMAN_INITIAL_VALUES } from '../chart/ramanOptions'
 import { defaultConfig } from '../chart/types'
 import { INITIAL_VALUES } from '../chart/xrdOptions'
@@ -37,6 +38,9 @@ import {
   nmrSettings,
   restoreNmrResult,
   restoreNmrSettings,
+  msSettings,
+  restoreMsResult,
+  restoreMsSettings,
   restoreRamanResult,
   restoreRamanSettings,
   restoreValues,
@@ -558,6 +562,55 @@ describe('NMR', () => {
       { ...outcome.result, signals: 'none' },
     ]) {
       expect(restoreNmrResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
+    }
+  })
+})
+
+describe('MS', () => {
+  const outcome = {
+    result: {
+      mz: [195.0, 195.0879],
+      intensity: [0, 1000],
+      mode: 'profile',
+      base_mz: 195.0879,
+      peaks: [],
+      clusters: [],
+      neutral_masses: [],
+    },
+    raw: [0, 1000],
+  }
+
+  it('saves and restores the columns, the choices and the typed values', () => {
+    const state = {
+      columns: { mz: 'two_theta', intensity: 'intensity' },
+      choices: { polarity: 'negative' as const, mode: 'centroid' as const, unit: 'da' as const },
+      values: { ...MS_INITIAL_VALUES, formula: 'C7H6O2', tolerance: '0.4' },
+    }
+
+    expect(restoreMsSettings(msSettings(state, true), dataset)).toEqual(state)
+  })
+
+  it('opens an old or damaged save with the defaults', () => {
+    expect(
+      restoreMsSettings({ choices: { polarity: 'both', mode: 7, unit: 'mmu' } }, dataset),
+    ).toEqual({ columns: null, choices: MS_INITIAL_CHOICES, values: MS_INITIAL_VALUES })
+  })
+
+  it('restores a saved result, which never has a second identification', () => {
+    expect(restoreMsResult({ outcome, identification: null })).toEqual({
+      outcome,
+      identification: null,
+    })
+  })
+
+  it('ignores a result that is not one', () => {
+    expect(restoreMsResult(null)).toBeNull()
+    for (const broken of [
+      { ...outcome.result, base_mz: 'x' },
+      { ...outcome.result, mode: 'sticks' },
+      { ...outcome.result, peaks: undefined },
+    ]) {
+      expect(restoreMsResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
     }
   })
 })
