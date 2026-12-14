@@ -113,7 +113,8 @@ describe('addresses and tools', () => {
     expect(isSavableTool('nmr')).toBe(true)
     expect(isSavableTool('ms')).toBe(true)
     expect(isSavableTool('thermal')).toBe(true)
-    expect(isSavableTool('tpdr')).toBe(false)
+    expect(isSavableTool('tpdr')).toBe(true)
+    expect(isSavableTool('gc')).toBe(false)
     expect(isSavableTool(null)).toBe(false)
   })
 

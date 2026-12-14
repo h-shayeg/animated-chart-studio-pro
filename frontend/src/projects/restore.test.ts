@@ -10,6 +10,7 @@ import { XAS_INITIAL_CHOICES, XAS_INITIAL_VALUES } from '../chart/xasOptions'
 import { NMR_INITIAL_CHOICES, NMR_INITIAL_VALUES } from '../chart/nmrOptions'
 import { MS_INITIAL_CHOICES, MS_INITIAL_VALUES } from '../chart/msOptions'
 import { THERMAL_INITIAL_CHOICES, THERMAL_INITIAL_VALUES } from '../chart/thermalOptions'
+import { TPDR_INITIAL_CHOICES, TPDR_INITIAL_VALUES } from '../chart/tpdrOptions'
 import { RAMAN_INITIAL_CHOICES, RAMAN_INITIAL_VALUES } from '../chart/ramanOptions'
 import { defaultConfig } from '../chart/types'
 import { INITIAL_VALUES } from '../chart/xrdOptions'
@@ -52,6 +53,9 @@ import {
   restoreThermalResult,
   restoreThermalSettings,
   thermalSettings,
+  restoreTpdrResult,
+  restoreTpdrSettings,
+  tpdrSettings,
 } from './restore'
 
 const dataset: Dataset = {
@@ -688,6 +692,68 @@ describe('thermal', () => {
       { ...dsc.result, dsc: { ...dsc.result.dsc, heating_rate: null } },
     ]) {
       expect(restoreThermalResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
+    }
+  })
+})
+
+describe('tpdr', () => {
+  const outcome = {
+    result: {
+      temperature: [50, 800],
+      signal: [2, 2.6],
+      baseline: [2, 2.6],
+      mode: 'tpr',
+      range_temperature: [50, 800],
+      corrected: [0, 0],
+      peaks: [],
+      components: [],
+      total_area_time: 0,
+    },
+    raw: [2, 2.6],
+  }
+
+  it('saves and restores the columns, the choices and the typed values', () => {
+    const state = {
+      columns: { temperature: 'two_theta', intensity: 'intensity' },
+      choices: {
+        mode: 'tpd' as const,
+        temperatureUnit: 'k' as const,
+        baseline: 'none' as const,
+        shape: 'lorentzian' as const,
+        invert: 'yes' as const,
+        shoulders: 'no' as const,
+      },
+      values: { ...TPDR_INITIAL_VALUES, positions: '210, 255', calibration: '1.2' },
+    }
+
+    expect(restoreTpdrSettings(tpdrSettings(state, true), dataset)).toEqual(state)
+  })
+
+  it('opens an old or damaged save with the defaults', () => {
+    expect(
+      restoreTpdrSettings(
+        { choices: { mode: 'tpo', baseline: 'spline', shape: 'voigt', invert: true } },
+        dataset,
+      ),
+    ).toEqual({ columns: null, choices: TPDR_INITIAL_CHOICES, values: TPDR_INITIAL_VALUES })
+  })
+
+  it('restores a saved result, which never has a second identification', () => {
+    expect(restoreTpdrResult({ outcome, identification: null })).toEqual({
+      outcome,
+      identification: null,
+    })
+  })
+
+  it('ignores a result that is not one', () => {
+    expect(restoreTpdrResult(null)).toBeNull()
+    for (const broken of [
+      { ...outcome.result, mode: 'tpo' },
+      { ...outcome.result, corrected: 'none' },
+      { ...outcome.result, peaks: 2 },
+      { ...outcome.result, total_area_time: null },
+    ]) {
+      expect(restoreTpdrResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
     }
   })
 })

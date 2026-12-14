@@ -6,6 +6,26 @@ The changes of each release are written down here. The format follows
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-14
+
+Temperature-programmed reduction and desorption: TPR and TPD. Every analysis tool planned for
+version 2 is now built.
+
+### Added
+
+- TPD and TPR on one tab, for the professional plan, with the measurement chosen from the file's name; temperatures in °C or K, peaks pointing up or down.
+- A straight baseline between the ends of a range you choose, or none; the signal less it split into Gaussian or Lorentzian components, started at the peaks and at the shoulders the curvature shows, or at temperatures you type, and fitted together.
+- Each component's top, width, area in signal·s and share; with a calibration and the sample's mass, the gas taken up or given off in µmol and µmol/g, per component and over the range.
+- For TPD, Redhead's activation energy of first-order desorption, solved exactly with the Lambert W function for any prefactor.
+- The components under their sum, or the signal with its baseline and the range; the view and the components as CSV, and the chart as a picture.
+- `POST /api/v1/tpdr/analyze`.
+- TPD and TPR work is saved and opened again like the other tools.
+- A synthetic H2-TPR of a copper catalyst and NH3-TPD of a zeolite in `samples/`, and ADR 0018.
+
+### Changed
+
+- No tool is marked "coming soon" any more.
+
 ## [2.9.0] - 2026-12-14
 
 Thermal analysis: TGA and DSC.
@@ -282,6 +302,7 @@ The first release: animated charts, statistics and XRD analysis.
 - `docker compose up --build` starts the whole app on http://localhost:8080.
 - Each release publishes two Docker images, `ghcr.io/h-shayeg/animated-chart-studio-backend` and `ghcr.io/h-shayeg/animated-chart-studio-frontend`.
 
+[2.10.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.10.0
 [2.9.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.9.0
 [2.8.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.8.0
 [2.7.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.7.0

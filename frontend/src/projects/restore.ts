@@ -3,6 +3,9 @@
 // the file does not have falls back to the tool's own default, so an old or damaged save still
 // opens.
 import type {
+  TpdrBaseline,
+  TpdrMode,
+  TpdrShape,
   DscEndo,
   DscHeatFlowUnit,
   TemperatureUnit,
@@ -76,6 +79,15 @@ import {
   type ThermalChoices,
   type ThermalFieldId,
 } from '../chart/thermalOptions'
+import type { TpdrOutcome } from '../chart/tpdr'
+import type { TpdrColumns } from '../chart/tpdrData'
+import {
+  TPDR_INITIAL_CHOICES,
+  TPDR_INITIAL_VALUES,
+  type TpdrChoices,
+  type TpdrFieldId,
+  type YesNo,
+} from '../chart/tpdrOptions'
 import type { XasOutcome } from '../chart/xas'
 import type { XasColumns } from '../chart/xasData'
 import {
@@ -826,4 +838,67 @@ export function restoreThermalResult(saved: Json | null): ThermalSavedResult | n
     Array.isArray(dsc.peaks)
   if (!tgaFits && !dscFits) return null
   return { outcome: outcome as unknown as ThermalOutcome, identification: null }
+}
+
+// Temperature-programmed reduction and desorption (TPR and TPD).
+
+export interface TpdrState {
+  columns: TpdrColumns | null
+  choices: TpdrChoices
+  values: Record<TpdrFieldId, string>
+}
+
+// TPD and TPR have nothing to identify afterwards.
+export interface TpdrSavedResult {
+  outcome: TpdrOutcome
+  identification: null
+}
+
+const TPDR_COLUMN_KEYS = ['temperature', 'intensity'] as const
+const TPDR_MODES: readonly TpdrMode[] = ['tpr', 'tpd']
+const TPDR_BASELINES: readonly TpdrBaseline[] = ['linear', 'none']
+const TPDR_SHAPES: readonly TpdrShape[] = ['gaussian', 'lorentzian']
+const YES_OR_NO: readonly YesNo[] = ['yes', 'no']
+
+export function tpdrSettings(state: TpdrState, header: boolean): Json {
+  return { version: SETTINGS_VERSION, header, ...state }
+}
+
+export function restoreTpdrSettings(saved: Json | null, dataset: Dataset | null): TpdrState {
+  const choices = isRecord(saved?.choices) ? saved.choices : {}
+  const initial = TPDR_INITIAL_CHOICES
+  return {
+    columns: dataset ? restoreColumns(saved?.columns, dataset, TPDR_COLUMN_KEYS) : null,
+    choices: {
+      mode: restoreChoice(choices.mode, TPDR_MODES, initial.mode),
+      temperatureUnit: restoreChoice(
+        choices.temperatureUnit,
+        TEMPERATURE_UNITS,
+        initial.temperatureUnit,
+      ),
+      baseline: restoreChoice(choices.baseline, TPDR_BASELINES, initial.baseline),
+      shape: restoreChoice(choices.shape, TPDR_SHAPES, initial.shape),
+      invert: restoreChoice(choices.invert, YES_OR_NO, initial.invert),
+      shoulders: restoreChoice(choices.shoulders, YES_OR_NO, initial.shoulders),
+    },
+    values: restoreValues(saved?.values, TPDR_INITIAL_VALUES),
+  }
+}
+
+export function restoreTpdrResult(saved: Json | null): TpdrSavedResult | null {
+  const outcome = saved?.outcome
+  if (!isRecord(outcome) || !isRecord(outcome.result) || !isNumberArray(outcome.raw)) return null
+  const result = outcome.result
+  const fits =
+    (result.mode === 'tpr' || result.mode === 'tpd') &&
+    isNumberArray(result.temperature) &&
+    isNumberArray(result.signal) &&
+    isNumberArray(result.baseline) &&
+    isNumberArray(result.range_temperature) &&
+    isNumberArray(result.corrected) &&
+    Array.isArray(result.peaks) &&
+    Array.isArray(result.components) &&
+    typeof result.total_area_time === 'number'
+  if (!fits) return null
+  return { outcome: outcome as unknown as TpdrOutcome, identification: null }
 }

@@ -100,6 +100,7 @@ beforeEach(() => {
         'nmr',
         'ms',
         'thermal',
+        'tpdr',
       ],
     },
     status: 'ready',
@@ -913,6 +914,95 @@ it('opens a saved TGA analysis with its steps, without analysing again', async (
   expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/thermal/analyze')).toBe(false)
 })
 
+it('opens a saved TPR analysis with its components, without analysing again', async () => {
+  const saved: SavedAnalysisDetail = {
+    ...XRD_ANALYSIS,
+    id: 'a13',
+    dataset_filename: 'h2-tpr.csv',
+    tool: 'tpdr',
+    name: 'Copper catalyst',
+    settings: {
+      version: 1,
+      header: true,
+      columns: { temperature: 'Temperature (°C)', intensity: 'TCD Signal (mV)' },
+      choices: {
+        mode: 'tpr',
+        temperatureUnit: 'c',
+        baseline: 'linear',
+        shape: 'gaussian',
+        invert: 'no',
+        shoulders: 'yes',
+      },
+      values: { calibration: '1', sampleMass: '50' },
+    },
+    result: {
+      outcome: {
+        result: {
+          temperature: [100, 300],
+          signal: [2, 2.5],
+          baseline: [2, 2],
+          mode: 'tpr',
+          temperature_unit: 'c',
+          range_start: 100,
+          range_end: 300,
+          range_temperature: [100, 300],
+          corrected: [0, 0.5],
+          peaks: [
+            {
+              position: 254.97,
+              fwhm: 40,
+              height: 0.59,
+              area: 25,
+              area_time: 150,
+              share: 100,
+              amount: 150,
+              amount_per_gram: 3000,
+              activation_energy: null,
+            },
+          ],
+          components: [[0, 0.5]],
+          fit: [0, 0.5],
+          r_squared: 0.999,
+          total_area: 25,
+          total_area_time: 150,
+          total_amount: 150,
+          total_per_gram: 3000,
+          shape: 'gaussian',
+          heating_rate: 10,
+          calibration: 1,
+          sample_mass: 50,
+          prefactor: 1e13,
+        },
+        raw: [2, 2.5],
+      },
+      identification: null,
+    },
+  }
+  const ramp: Dataset = {
+    filename: 'h2-tpr.csv',
+    rows: 2,
+    columns: [
+      { name: 'Temperature (°C)', kind: 'numeric', missing: 0 },
+      { name: 'TCD Signal (mV)', kind: 'numeric', missing: 0 },
+    ],
+    data: [
+      { 'Temperature (°C)': 100, 'TCD Signal (mV)': 2 },
+      { 'Temperature (°C)': 300, 'TCD Signal (mV)': 2.5 },
+    ],
+  }
+  const fetchMock = stubApi({
+    'GET /api/v1/analyses/a13': () => jsonResponse(saved),
+    'GET /api/v1/datasets/d1/file': () => new Response('x'),
+    'POST /api/v1/datasets/parse': () => jsonResponse(ramp),
+  })
+  renderPage(<StudioPage />, '/?open=a13', '/')
+
+  expect(await screen.findByText('255.0')).toBeInTheDocument()
+  expect(selected('TPD / TPR')).toBeInTheDocument()
+  expect(screen.getByLabelText('Calibration (µmol per signal·s)')).toHaveValue(1)
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/tpdr/analyze')).toBe(false)
+})
+
 it('opens a saved chart with its own settings', async () => {
   const sales: Dataset = {
     filename: 'sales.csv',
@@ -980,7 +1070,7 @@ it('says so when saved work cannot be opened', async () => {
 
 it('ignores a file to open in a tool it does not know', () => {
   stubApi({})
-  renderPage(<StudioPage />, '/?file=d1&tool=tpdr', '/')
+  renderPage(<StudioPage />, '/?file=d1&tool=gc', '/')
 
   expect(screen.queryByText('Opening your saved work…')).not.toBeInTheDocument()
   expect(selected('Charts')).toBeInTheDocument()

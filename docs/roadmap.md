@@ -34,9 +34,10 @@ Raman paid. After that, each new tool is released as a minor version (2.1, 2.2 .
 | 15 | **NMR.** JCAMP-DX and TopSpin text files; referencing to the solvent or the standard; signals, first-order multiplets and J couplings by peeling couplings off; integrals as proton ratios and, against an internal standard, concentrations; the solvent, water, standard and ¹³C satellites marked; the data line as journals print it ([ADR 0015](adr/0015-nmr-multiplets-and-integrals.md)). Released as 2.7.0. | Done |
 | 16 | **Mass spectrometry.** mzML files; profile data or centroids; peaks with their resolution; isotope clusters with their charge and Cl/Br patterns; neutral masses from pairs of adducts; a formula's adducts with exact m/z, ppm errors and isotope patterns compared with the spectrum ([ADR 0016](adr/0016-ms-isotope-patterns-and-adducts.md)). Released as 2.8.0. | Done |
 | 17 | **TGA and DSC.** Mass-loss steps with the DTG curve, onsets and ends, losses from plateau to plateau, the residue and the gases a loss fits; DSC peaks found in the slope with their enthalpies over a straight baseline, the glass transition and its ΔCp, and the crystallinity ([ADR 0017](adr/0017-thermal-steps-and-dsc-peaks.md)). Released as 2.9.0. | Done |
-| 18 | **TPD and TPR.** Peak deconvolution, the amount of gas taken up or released with a calibration, and the Redhead activation energy. | Next |
+| 18 | **TPD and TPR.** A straight baseline between the ends of a chosen range; components started at the peaks and at the shoulders the curvature shows, or where the user types, fitted together; each component's area, share and, with a calibration and the sample's mass, µmol and µmol/g; Redhead's activation energy solved exactly ([ADR 0018](adr/0018-tpdr-components-and-redhead.md)). Released as 2.10.0. | Done |
 
-The order of steps 9 to 18 can change if one tool is needed sooner.
+Every analysis tool planned for version 2 is built. What comes next is chosen from the optional
+list below, or from what the users of the site ask for.
 
 **Optional, when needed:**
 

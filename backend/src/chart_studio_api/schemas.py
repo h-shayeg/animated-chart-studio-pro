@@ -1519,3 +1519,92 @@ class ThermalResult(BaseModel):
     temperature_unit: TemperatureUnit
     tga: TgaResult | None
     dsc: DscResult | None
+
+
+# Temperature-programmed desorption and reduction (TPD and TPR) -----------------------------------
+
+MAX_TPDR_POINTS = 131_072
+MAX_TPDR_POSITIONS = 12
+TpdrMode = Literal["tpr", "tpd"]
+TpdrBaseline = Literal["linear", "none"]
+TpdrShape = Literal["gaussian", "lorentzian"]
+
+
+class TpdrRequest(BaseModel):
+    # A heating ramp: temperatures in any order, and the detector's signal (a TCD in mV, or a
+    # mass spectrometer's ion current), in any unit.
+    temperature: list[float] = Field(min_length=20, max_length=MAX_TPDR_POINTS)
+    signal: list[float] = Field(min_length=20, max_length=MAX_TPDR_POINTS)
+    # TPR: a reducing gas is taken up; TPD: an adsorbed gas leaves.
+    mode: TpdrMode = "tpr"
+    temperature_unit: TemperatureUnit = "c"
+    # K/min: turns areas over temperature into areas over time, and enters the Redhead equation.
+    heating_rate: float = Field(default=10.0, gt=0, le=100)
+    # The range analysed (in the temperature unit); empty ends are the ends of the curve. The
+    # linear baseline joins the signal at the two ends.
+    range_start: float | None = Field(default=None, ge=-300, le=3000)
+    range_end: float | None = Field(default=None, ge=-300, le=3000)
+    baseline: TpdrBaseline = "linear"
+    # True when the instrument draws the peaks downwards.
+    invert: bool = False
+    # Degrees: the smoothing that finds the peaks; peaks lower than this share (%) of the tallest
+    # are left out; shoulders are found from the curvature.
+    smoothing: float = Field(default=5.0, gt=0, le=100)
+    min_prominence: float = Field(default=3.0, ge=0, le=100)
+    shoulders: bool = True
+    # Where to start the components (in the temperature unit), in place of the peaks found.
+    positions: list[float] | None = Field(default=None, max_length=MAX_TPDR_POSITIONS)
+    shape: TpdrShape = "gaussian"
+    # µmol of gas per unit of signal x second, from a standard (CuO for H2-TPR, a pulse for
+    # TPD), and the sample's mass in mg: the amounts in µmol and µmol/g.
+    calibration: float | None = Field(default=None, gt=0, le=1e9)
+    sample_mass: float | None = Field(default=None, gt=0, le=100_000)
+    # TPD: the pre-exponential factor (1/s) of first-order desorption, for Redhead's energy.
+    prefactor: float = Field(default=1e13, ge=1e5, le=1e20)
+
+
+class TpdrPeak(BaseModel):
+    # degrees Celsius: the top of the component and its full width at half height.
+    position: float
+    fwhm: float
+    height: float
+    # signal x degrees and signal x seconds, and the share (%) of the components' total.
+    area: float
+    area_time: float
+    share: float
+    # µmol and µmol per gram, with a calibration (and a mass).
+    amount: float | None
+    amount_per_gram: float | None
+    # kJ/mol, TPD only: Redhead's activation energy of desorption at this top.
+    activation_energy: float | None
+
+
+class TpdrResult(BaseModel):
+    # degrees Celsius, rising and evenly spaced; the signal (turned over if asked) and its
+    # baseline.
+    temperature: list[float]
+    signal: list[float]
+    baseline: list[float]
+    mode: TpdrMode
+    temperature_unit: TemperatureUnit
+    # The range analysed, in degrees Celsius, and the signal less its baseline within it.
+    range_start: float
+    range_end: float
+    range_temperature: list[float]
+    corrected: list[float]
+    # The components and their sum within the range; empty when nothing was fitted.
+    peaks: list[TpdrPeak]
+    components: list[list[float]]
+    fit: list[float] | None
+    r_squared: float | None
+    # Under the whole corrected curve in the range: signal x degrees, signal x seconds, µmol and
+    # µmol/g.
+    total_area: float
+    total_area_time: float
+    total_amount: float | None
+    total_per_gram: float | None
+    shape: TpdrShape
+    heating_rate: float
+    calibration: float | None
+    sample_mass: float | None
+    prefactor: float

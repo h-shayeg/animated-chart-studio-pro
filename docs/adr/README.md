@@ -23,6 +23,7 @@ a new record replaces it and the old one is marked "Replaced by".
 | [0015](0015-nmr-multiplets-and-integrals.md) | NMR: first-order multiplets by peeling couplings, integrals against one signal, and JCAMP-DX | Accepted |
 | [0016](0016-ms-isotope-patterns-and-adducts.md) | MS: isotope patterns grouped by neutrons, adducts by polarity, and mzML | Accepted |
 | [0017](0017-thermal-steps-and-dsc-peaks.md) | TGA steps between plateaus, and DSC peaks found in the slope | Accepted |
+| [0018](0018-tpdr-components-and-redhead.md) | TPD and TPR: components over a straight baseline, and Redhead solved exactly | Accepted |
 
 ## Writing a new one
 
