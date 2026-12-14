@@ -200,6 +200,20 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
   pattern hangs below the spectrum ([ADR 0016](docs/adr/0016-ms-isotope-patterns-and-adducts.md)).
 - The peaks and the pattern as CSV, and the chart as a picture.
 
+**Thermal analysis (TGA and DSC)**
+
+- One tab for both, told apart by the name of the signal column; temperatures in °C or K, masses
+  in mg or %, heat flow in W/g, mW/mg or mW, with endothermic peaks drawn down or up.
+- TGA: the DTG curve, and each mass-loss step with its extrapolated onset and end (ISO 11358-1),
+  its fastest point and its loss measured from plateau to plateau; the residue, and where 5 %,
+  10 % and 50 % of the mass is gone. With the compound's molar mass, each loss in g/mol and the
+  small gases it fits (H2O, CO, CO2 …).
+- DSC: endothermic and exothermic peaks with their onset, top, end and enthalpy in J/g over a
+  straight baseline; in a range you give, the glass transition with its midpoint and ΔCp; with the
+  enthalpy of the fully crystalline material, the crystallinity
+  ([ADR 0017](docs/adr/0017-thermal-steps-and-dsc-peaks.md)).
+- The curve and the steps or peaks as CSV, and the chart as a picture.
+
 **Accounts**
 
 - Sign up and sign in with an email address and a password, sign out, and an account page for
@@ -209,7 +223,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 
 **Plans**
 
-- Charts and XRD are free for everyone. Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS and every analysis tool to come need the
+- Charts and XRD are free for everyone. Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS, TGA/DSC and every analysis tool to come need the
   professional plan; its tab shows a lock and an offer to sign up or see the plans.
 - A pricing page (`/pricing`) lists the plans, what each includes and their prices.
 - Buying by card-to-card transfer: each purchase gets a unique amount (the price plus a few
@@ -244,7 +258,7 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 **Interface**
 
 - English and Persian, light and dark.
-- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR and MS are built; the
+- An Excel-style ribbon with a tab for each spectrum type. XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS and TGA/DSC are built; the
   others are on the [roadmap](#roadmap).
 
 ## Screenshots
@@ -273,9 +287,9 @@ the other analyses need a paid plan, and work can be saved in projects. How far 
 | --- | --- |
 | ![The XAS tab: a Cu K edge with its E0, white line and the Fourier transform of its EXAFS](docs/images/xas.png) | ![The NMR tab: a cinnamate in CDCl3 with its multiplets, integrals and data line](docs/images/nmr.png) |
 
-| MS analysis |
-| --- |
-| ![The MS tab: caffeine's adducts with their errors and isotope pattern, and a Cl2 cluster](docs/images/ms.png) |
+| MS analysis | TGA analysis |
+| --- | --- |
+| ![The MS tab: caffeine's adducts with their errors and isotope pattern, and a Cl2 cluster](docs/images/ms.png) | ![The TGA / DSC tab: the three steps of calcium oxalate with their DTG peaks, losses and the gases they fit](docs/images/thermal.png) |
 
 ## Quick start
 
@@ -533,6 +547,28 @@ MS needs the professional plan too; give your account the plan as for Raman.
 The sample gives M = 194.0807 from four adducts, [M+H]⁺ at 195.0877 (+1.5 ppm, pattern 100 %),
 a Cl2 cluster at m/z 296.0244 and a 2+ cluster at 530.7887.
 
+### TGA and DSC analysis
+
+TGA and DSC need the professional plan too; give your account the plan as for Raman.
+
+1. Open the **TGA / DSC** tab and press **Import data**.
+   `samples/tga-calcium-oxalate-synthetic.csv` is a synthetic TGA run of calcium oxalate
+   monohydrate in mg from 30 to 1000 °C; `samples/dsc-pet-synthetic.txt` a synthetic DSC run of
+   amorphous PET in W/g, exothermic up, as a TA instrument writes it.
+2. The analysis runs at once. A **Weight** column chooses TGA in mg, a **Heat Flow** column DSC.
+   For TGA the **Mass** card gives the residue and where 5, 10 and 50 % is gone, and **Steps**
+   each loss with its onset, end and fastest point; the steps are shaded on the chart with the
+   DTG beside them.
+3. Type the **Molar mass** 146.11 (CaC2O4·H2O) and press **Analyze**: each step gets its loss in
+   g/mol and the gases it fits, here H2O, CO and CO2.
+4. For DSC, check which way the instrument draws endothermic peaks. Type a **Tg range** around
+   the glass transition (60 to 95 °C for the sample) and **ΔH of 100 % crystal** (140 J/g for
+   PET), and press **Analyze**.
+
+The TGA sample gives losses of 12.3, 19.2 and 30.1 % with onsets at 151, 460 and 684 °C and a
+residue of 38.38 %; the DSC sample Tg 78.0 °C (ΔCp 0.30 J/(g·K)), cold crystallization −25.1 J/g
+at 132 °C, melting 40.1 J/g at 250 °C and a crystallinity of 10.7 %.
+
 ## Saving work
 
 Saving needs an account.
@@ -666,6 +702,7 @@ The backend is a small REST API. Its interactive documentation is at `/docs`.
 | `POST /api/v1/xas/analyze` | Normalizes an XAS spectrum, finds E0, its edge and white line, and gives the EXAFS χ(k) and its Fourier transform. |
 | `POST /api/v1/nmr/analyze` | References an NMR spectrum, finds its signals with their multiplets, couplings and integrals, marks the solvent's signals, and writes the data line. |
 | `POST /api/v1/ms/analyze` | Finds the peaks of a mass spectrum, its isotope clusters and their charges, neutral masses from pairs of adducts, and a formula's adducts with their errors and isotope patterns. |
+| `POST /api/v1/thermal/analyze` | Finds the mass-loss steps of a TGA curve with their onsets, losses and possible gases, or the peaks, enthalpies, glass transition and crystallinity of a DSC curve. |
 
 For example:
 
@@ -707,9 +744,9 @@ in `frontend/nginx.conf` together with `CHART_STUDIO_MAX_UPLOAD_BYTES`.
 ## Project structure
 
 ~~~text
-backend/    FastAPI service: file reading, summaries, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR and MS analysis, accounts, plans,
+backend/    FastAPI service: file reading, summaries, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS and TGA/DSC analysis, accounts, plans,
             payments, saved work and the file store, the database
-frontend/   React app: chart studio, summary panel, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR and MS workspaces, account, plans and
+frontend/   React app: chart studio, summary panel, XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS and TGA/DSC workspaces, account, plans and
             project pages; served by nginx in Docker
 deploy/     The site on its server: the production stack, Caddy, and the scripts that set up the
             server, deploy, back up and restore
@@ -758,7 +795,7 @@ Version 2 comes in two milestones, described step by step in [docs/roadmap.md](d
    and the launch as version 2.0.0, with charts and XRD free and Raman paid.
 2. **The paid analysis tools**, one at a time: FTIR (in 2.1.0), UV-Vis (in 2.2.0),
    photoluminescence (in 2.3.0), XPS (in 2.4.0), EDS (in 2.5.0), XAS (in 2.6.0), NMR (in 2.7.0),
-   mass spectra (in 2.8.0), then TGA and DSC, and TPD and TPR.
+   mass spectra (in 2.8.0), TGA and DSC (in 2.9.0), then TPD and TPR.
 
 Security problems are reported to the owner directly, see [SECURITY.md](SECURITY.md).
 

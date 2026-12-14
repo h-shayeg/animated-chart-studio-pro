@@ -88,13 +88,14 @@ the registry as the build argument `REGISTRY` and installs uv from PyPI.
 | `POST /api/v1/xas/analyze` | JSON with `energy`, `mu` and settings | μ(E) with its pre-edge line, post-edge curve, normalized and flattened spectra, E0, the edge step, the white line and the edges near E0; above the edge the AUTOBK background, χ(k), its weighting and window, and χ(R) with its peaks |
 | `POST /api/v1/nmr/analyze` | JSON with `shift`, `intensity`, `nucleus`, `frequency` and settings | the referenced spectrum less its baseline, the offset applied, the lines, the signals with their multiplicity, couplings, integral, number of nuclei, concentration and kind (sample, solvent, water, standard, ¹³C satellite), and the data line |
 | `POST /api/v1/ms/analyze` | JSON with `mz`, `intensity`, `polarity`, `tolerance` and settings, and a `formula` if wanted | the spectrum, whether it is profile data or centroids, the peaks with their resolution and charge, the isotope clusters (with Cl/Br patterns), neutral masses from pairs of adducts, and for a formula its masses and each adduct with its m/z, isotope pattern beside the spectrum's, error and pattern match |
+| `POST /api/v1/thermal/analyze` | JSON with `temperature`, `signal`, `mode` (`tga` or `dsc`) and settings | the temperatures in °C; for TGA the mass in % of the start, the DTG, each step with its range, onset, end, fastest point, loss (in %, mg and g/mol) and the gases it fits, the residue and where 5, 10 and 50 % is gone; for DSC the heat flow in W/g, each peak with its kind, range, onset, top, end, height, enthalpy and baseline, the glass transition with its ΔCp and baselines, and the melting, cold crystallization and crystallinity |
 | `POST /api/v1/eds/analyze` | JSON with `energy`, `counts`, `beam_energy` and settings | the corrected energies, background and fit, the calibration and resolution used, the peaks with their lines (escape and sum peaks marked), and each element with its family, counts and uncertainty, absorption correction, weight and atomic percent and its fitted lines |
 
 Input that cannot be used gets status 422 with the reason in `detail`. A file over the size limit
 or a table over the row limit gets status 413. Too many attempts at signing in, signing up or
 asking for emails, and too many files read, analyses run, saves or payments opened, get status 429
 with a `Retry-After` header (the limits are in `api/auth.py` and `api/limits.py`). The Raman, FTIR,
-UV-Vis, PL, XPS, EDS, XAS, NMR and MS endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
+UV-Vis, PL, XPS, EDS, XAS, NMR, MS and TGA/DSC endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
 the tool. A request that changes something
 and comes from another site gets 403.
 
@@ -132,7 +133,7 @@ repeated angle.
 The steps every tool shares (checks, smoothing, spikes, baselines, peaks, band fits and the
 matching of a library) are in `services/spectrum.py`, each a plain function tested on spectra
 whose answers are known ([ADR 0008](../docs/adr/0008-shared-spectrum-engine.md)). The XRD and
-Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR and MS modules chain them and add what belongs to their technique.
+Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS and thermal modules chain them and add what belongs to their technique.
 
 1. The points are sorted by angle and checked.
 2. The intensity is smoothed with a Savitzky-Golay filter.
@@ -633,6 +634,75 @@ masses against published values (caffeine 194.080376, [M+H]⁺ 195.087652), the 
 chlorine, bromine and carbon patterns, Hill order, unit-mass EI centroids matched in Da, negative
 ions, and what cannot be analysed.
 
+### TGA/DSC settings
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `mode` | `tga` | `tga` for a mass, `dsc` for a heat flow |
+| `temperature_unit` | `c` | `c` or `k`: the unit of the temperatures and of the Tg range |
+| `mass_unit` | `percent` | TGA: `percent` of the start or `mg`; in mg the start is the median of the first points |
+| `smoothing` | `5` | TGA: the Savitzky-Golay window of the DTG, in degrees (up to 100) |
+| `min_step` | `0.5` | TGA: smaller mass changes (% of the start) are not steps |
+| `molar_mass` | empty | TGA: of the starting compound (g/mol), for each loss in g/mol and the gases it fits |
+| `heat_flow_unit` | `w_g` | DSC: `w_g`, `mw_mg` (the same number) or `mw`, which needs `sample_mass` |
+| `sample_mass` | empty | DSC: the sample's mass in mg |
+| `heating_rate` | `10` | DSC: K/min; enthalpies and ΔCp are divided by it |
+| `endo` | `down` | DSC: which way the instrument draws endothermic peaks (`down` when exothermic is up) |
+| `tg_start`, `tg_end` | empty | DSC: a range around a glass transition, both or neither |
+| `reference_enthalpy` | empty | DSC: the melting enthalpy of the fully crystalline material (J/g), for the crystallinity |
+| `min_enthalpy` | `0.5` | DSC: smaller peaks (J/g) are left out |
+
+A curve needs between 20 and 131 072 points at 20 or more different temperatures between
+−300 and 3000 °C.
+
+## How the TGA/DSC analysis works
+
+1. **The curve.** Temperatures become degrees Celsius, sorted, each once (the signal of repeated
+   temperatures is averaged), and the curve is resampled on an even grid as derivatives need.
+   Results come back at the measured temperatures, in °C.
+2. **TGA steps.** The mass, as a percentage of the start, is smoothed with a Savitzky-Golay
+   filter of order 2 over `smoothing` degrees, which also gives the DTG = −dm/dT. Its peaks (or
+   dips, for a gain) higher than six noise deviations (1.4826 × the median absolute deviation of
+   the DTG, mostly plateau) and 0.002 %/°C are steps; neighbouring steps are split where the DTG
+   is lowest between them, and each runs out to where the DTG falls to 0.5 % of its top.
+3. **Losses and temperatures.** Each loss is the smoothed mass at the lowest DTG before the step
+   less the mass at the lowest DTG after it, so the losses and the residue add up to the start.
+   The top of the DTG is the vertex of a parabola through the points above 80 % of it; the
+   tangent to the mass there meets the plateaus before and after at the extrapolated onset and
+   end (ISO 11358-1). T5, T10 and T50 are where the smoothed mass is 5, 10 and 50 points below the
+   start.
+4. **Gases.** With `molar_mass`, a loss of L % is L/100 × M g/mol of the compound, compared with
+   n × the molar mass of 20 small volatile molecules (H2O, NH3, CO, CO2, N2, O2, H2, CH4, C2H4,
+   HCl, HF, Cl2, SO2, SO3, NO2, HNO3, CH3OH, C2H5OH, CH3COOH, C6H6), n up to 6, within 0.8 g/mol
+   or 3 % of the loss; the three closest are given.
+5. **DSC peaks.** The heat flow becomes W/g, endothermic peaks pointing the way `endo` says. Its
+   slope over 1.5 degrees shows each peak as two lobes of opposite sign side by side and a step as
+   one alone ([ADR 0017](../docs/adr/0017-thermal-steps-and-dsc-peaks.md)). Lobes stand six noise
+   deviations above the slope of the baseline; overlapping lobes of one sign are joined; two lobes
+   pair when the gap between them is no wider than the wider lobe. A peak runs out to where its
+   lobes fall to 2 % of their heights, and half as far again; peaks whose top lies in the Tg range
+   are left out.
+6. **Enthalpy.** The area between the curve and the straight line joining the peak's ends,
+   divided by the heating rate in K/s, is ΔH in J/g, positive for endothermic. The onset and end
+   are where the tangents at the steepest flanks meet that line; the top is refined with a
+   parabola.
+7. **Glass transition.** In the range given, straight lines are fitted to the first and last
+   quarter; the tangent at the steepest point between them meets them at the onset and end, the
+   midpoint is where the curve is halfway between them (ASTM E1356), and ΔCp is the step between
+   them divided by the heating rate.
+8. **Crystallinity.** The melting enthalpy is the sum of the endothermic peaks, the cold
+   crystallization that of the exothermic peaks below the largest endothermic one, and the
+   crystallinity (ΔHm + ΔHcc) / `reference_enthalpy` × 100.
+
+On the TGA sample the analysis gives losses of 12.34, 19.17 and 30.12 % (built in: 12.33, 19.17
+and 30.12) with onsets at 150.9, 459.9 and 683.8 °C, a residue of 38.38 %, and for M = 146.11 the
+losses 18.04, 28.01 and 44.01 g/mol: H2O, CO and CO2. On the DSC sample it gives Tg 78.0 °C
+(onset 75.0, end 80.9) with ΔCp 0.30 J/(g·K), cold crystallization −25.06 J/g at 132.0 °C,
+melting 40.08 J/g at 250.0 °C and, with 140 J/g, a crystallinity of 10.7 %. `tests/test_thermal.py`
+also checks kelvin and percent input, a mass gain, the smallest step, an indium-like melt (onset
+156.6 °C, 28.6 J/g), endothermic peaks drawn up, mW with the sample's mass, the same curve at half
+the heating rate giving twice the enthalpy, repeated temperatures, and what cannot be analysed.
+
 ## The reference libraries
 
 `src/chart_studio_api/data/xrd_references.json` holds the reflections of 49 common materials,
@@ -951,7 +1021,7 @@ src/chart_studio_api/
   observability.py  request ids and log lines
   cli.py         the chart-studio-admin command
   services/      the work itself: reading files, statistics, the steps every spectrum tool shares
-                 (spectrum.py), XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR and MS analysis
+                 (spectrum.py), XRD, Raman, FTIR, UV-Vis, PL, XPS, EDS, XAS, NMR, MS and TGA/DSC analysis
                  and identification, the JCAMP-DX, TopSpin and mzML readers,
                  accounts, passwords, emails, rate limits, payments, saved work, the file store,
                  admin work, the audit log and reminders

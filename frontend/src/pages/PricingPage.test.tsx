@@ -36,6 +36,7 @@ const CATALOG: PlanCatalog = {
         'nmr',
         'ms',
         'thermal',
+        'tpdr',
       ],
       prices: [],
       max_projects: null,
@@ -71,6 +72,11 @@ const CATALOG: PlanCatalog = {
     },
     { code: 'ms', name_en: 'Mass spectrometry', name_fa: 'طیف جرمی' },
     { code: 'thermal', name_en: 'Thermal analysis (TGA and DSC)', name_fa: 'تجزیه گرمایی' },
+    {
+      code: 'tpdr',
+      name_en: 'Temperature-programmed desorption and reduction (TPD and TPR)',
+      name_fa: 'واجذب و کاهش با دمای برنامه‌ریزی‌شده (TPD و TPR)',
+    },
   ],
   payments_open: false,
   refund_days: 7,
@@ -155,10 +161,12 @@ it('marks the tools that are not built yet as coming soon', async () => {
 
   const pro = await screen.findByRole('article', { name: 'Professional' })
 
-  expect(within(pro).getByText('Thermal analysis (TGA and DSC)')).toHaveTextContent(
-    'Thermal analysis (TGA and DSC)coming soon',
+  expect(
+    within(pro).getByText('Temperature-programmed desorption and reduction (TPD and TPR)'),
+  ).toHaveTextContent('Temperature-programmed desorption and reduction (TPD and TPR)coming soon')
+  expect(within(pro).getByText('Thermal analysis (TGA and DSC)')).not.toHaveTextContent(
+    'coming soon',
   )
-  expect(within(pro).getByText('Mass spectrometry')).not.toHaveTextContent('coming soon')
 })
 
 function onSale(): PlanCatalog {

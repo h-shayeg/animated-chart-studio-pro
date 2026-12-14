@@ -9,6 +9,7 @@ import { EDS_INITIAL_CHOICES, EDS_INITIAL_VALUES } from '../chart/edsOptions'
 import { XAS_INITIAL_CHOICES, XAS_INITIAL_VALUES } from '../chart/xasOptions'
 import { NMR_INITIAL_CHOICES, NMR_INITIAL_VALUES } from '../chart/nmrOptions'
 import { MS_INITIAL_CHOICES, MS_INITIAL_VALUES } from '../chart/msOptions'
+import { THERMAL_INITIAL_CHOICES, THERMAL_INITIAL_VALUES } from '../chart/thermalOptions'
 import { RAMAN_INITIAL_CHOICES, RAMAN_INITIAL_VALUES } from '../chart/ramanOptions'
 import { defaultConfig } from '../chart/types'
 import { INITIAL_VALUES } from '../chart/xrdOptions'
@@ -48,6 +49,9 @@ import {
   restoreXrdSettings,
   xpsSettings,
   xrdSettings,
+  restoreThermalResult,
+  restoreThermalSettings,
+  thermalSettings,
 } from './restore'
 
 const dataset: Dataset = {
@@ -611,6 +615,79 @@ describe('MS', () => {
       { ...outcome.result, peaks: undefined },
     ]) {
       expect(restoreMsResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
+    }
+  })
+})
+
+describe('thermal', () => {
+  const tga = {
+    result: {
+      temperature: [30, 1000],
+      mode: 'tga',
+      tga: { mass: [100, 38], dtg: [0, 0], residue: 38, steps: [] },
+      dsc: null,
+    },
+    raw: [10, 3.8],
+  }
+  const dsc = {
+    result: {
+      temperature: [30, 300],
+      mode: 'dsc',
+      tga: null,
+      dsc: { heat_flow: [0, 0.1], heating_rate: 10, peaks: [] },
+    },
+    raw: [0, 0.1],
+  }
+
+  it('saves and restores the columns, the choices and the typed values', () => {
+    const state = {
+      columns: { temperature: 'two_theta', intensity: 'intensity' },
+      choices: {
+        mode: 'dsc' as const,
+        temperatureUnit: 'k' as const,
+        massUnit: 'mg' as const,
+        flowUnit: 'mw' as const,
+        endo: 'up' as const,
+      },
+      values: { ...THERMAL_INITIAL_VALUES, sampleMass: '5.2', tgStart: '60', tgEnd: '95' },
+    }
+
+    expect(restoreThermalSettings(thermalSettings(state, true), dataset)).toEqual(state)
+  })
+
+  it('opens an old or damaged save with the defaults', () => {
+    expect(
+      restoreThermalSettings(
+        { choices: { mode: 'dta', temperatureUnit: 'F', flowUnit: 'J', endo: 'left' } },
+        dataset,
+      ),
+    ).toEqual({
+      columns: null,
+      choices: THERMAL_INITIAL_CHOICES,
+      values: THERMAL_INITIAL_VALUES,
+    })
+  })
+
+  it('restores a saved TGA or DSC result, which never has a second identification', () => {
+    expect(restoreThermalResult({ outcome: tga, identification: null })).toEqual({
+      outcome: tga,
+      identification: null,
+    })
+    expect(restoreThermalResult({ outcome: dsc, identification: null })).toEqual({
+      outcome: dsc,
+      identification: null,
+    })
+  })
+
+  it('ignores a result that is not one', () => {
+    expect(restoreThermalResult(null)).toBeNull()
+    for (const broken of [
+      { ...tga.result, temperature: 'hot' },
+      { ...tga.result, mode: 'dsc' },
+      { ...tga.result, tga: { ...tga.result.tga, steps: 3 } },
+      { ...dsc.result, dsc: { ...dsc.result.dsc, heating_rate: null } },
+    ]) {
+      expect(restoreThermalResult({ outcome: { result: broken, raw: [1] } })).toBeNull()
     }
   })
 })

@@ -3,6 +3,11 @@
 // the file does not have falls back to the tool's own default, so an old or damaged save still
 // opens.
 import type {
+  DscEndo,
+  DscHeatFlowUnit,
+  TemperatureUnit,
+  TgaMassUnit,
+  ThermalMode,
   Dataset,
   FtirYKind,
   PlAxis,
@@ -63,6 +68,14 @@ import {
   type NmrChoices,
   type NmrFieldId,
 } from '../chart/nmrOptions'
+import type { ThermalOutcome } from '../chart/thermal'
+import type { ThermalColumns } from '../chart/thermalData'
+import {
+  THERMAL_INITIAL_CHOICES,
+  THERMAL_INITIAL_VALUES,
+  type ThermalChoices,
+  type ThermalFieldId,
+} from '../chart/thermalOptions'
 import type { XasOutcome } from '../chart/xas'
 import type { XasColumns } from '../chart/xasData'
 import {
@@ -743,4 +756,74 @@ export function restoreMsResult(saved: Json | null): MsSavedResult | null {
     return null
   }
   return { outcome: outcome as unknown as MsOutcome, identification: null }
+}
+
+// Thermal analysis (TGA and DSC).
+
+export interface ThermalState {
+  columns: ThermalColumns | null
+  choices: ThermalChoices
+  values: Record<ThermalFieldId, string>
+}
+
+// Thermal analysis names its species in the analysis itself, so it has nothing to identify
+// afterwards.
+export interface ThermalSavedResult {
+  outcome: ThermalOutcome
+  identification: null
+}
+
+const THERMAL_COLUMN_KEYS = ['temperature', 'intensity'] as const
+const THERMAL_MODES: readonly ThermalMode[] = ['tga', 'dsc']
+const TEMPERATURE_UNITS: readonly TemperatureUnit[] = ['c', 'k']
+const MASS_UNITS: readonly TgaMassUnit[] = ['percent', 'mg']
+const FLOW_UNITS: readonly DscHeatFlowUnit[] = ['w_g', 'mw_mg', 'mw']
+const ENDO_WAYS: readonly DscEndo[] = ['down', 'up']
+
+export function thermalSettings(state: ThermalState, header: boolean): Json {
+  return { version: SETTINGS_VERSION, header, ...state }
+}
+
+export function restoreThermalSettings(saved: Json | null, dataset: Dataset | null): ThermalState {
+  const choices = isRecord(saved?.choices) ? saved.choices : {}
+  const initial = THERMAL_INITIAL_CHOICES
+  return {
+    columns: dataset ? restoreColumns(saved?.columns, dataset, THERMAL_COLUMN_KEYS) : null,
+    choices: {
+      mode: restoreChoice(choices.mode, THERMAL_MODES, initial.mode),
+      temperatureUnit: restoreChoice(
+        choices.temperatureUnit,
+        TEMPERATURE_UNITS,
+        initial.temperatureUnit,
+      ),
+      massUnit: restoreChoice(choices.massUnit, MASS_UNITS, initial.massUnit),
+      flowUnit: restoreChoice(choices.flowUnit, FLOW_UNITS, initial.flowUnit),
+      endo: restoreChoice(choices.endo, ENDO_WAYS, initial.endo),
+    },
+    values: restoreValues(saved?.values, THERMAL_INITIAL_VALUES),
+  }
+}
+
+export function restoreThermalResult(saved: Json | null): ThermalSavedResult | null {
+  const outcome = saved?.outcome
+  if (!isRecord(outcome) || !isRecord(outcome.result) || !isNumberArray(outcome.raw)) return null
+  const result = outcome.result
+  if (!isNumberArray(result.temperature)) return null
+  const tga = result.tga
+  const dsc = result.dsc
+  const tgaFits =
+    result.mode === 'tga' &&
+    isRecord(tga) &&
+    isNumberArray(tga.mass) &&
+    isNumberArray(tga.dtg) &&
+    typeof tga.residue === 'number' &&
+    Array.isArray(tga.steps)
+  const dscFits =
+    result.mode === 'dsc' &&
+    isRecord(dsc) &&
+    isNumberArray(dsc.heat_flow) &&
+    typeof dsc.heating_rate === 'number' &&
+    Array.isArray(dsc.peaks)
+  if (!tgaFits && !dscFits) return null
+  return { outcome: outcome as unknown as ThermalOutcome, identification: null }
 }

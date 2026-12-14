@@ -87,7 +87,20 @@ beforeEach(() => {
     access: {
       plan: null,
       ends_at: null,
-      features: ['chart', 'xrd', 'raman', 'ftir', 'uvvis', 'pl', 'xps', 'eds', 'xas', 'nmr', 'ms'],
+      features: [
+        'chart',
+        'xrd',
+        'raman',
+        'ftir',
+        'uvvis',
+        'pl',
+        'xps',
+        'eds',
+        'xas',
+        'nmr',
+        'ms',
+        'thermal',
+      ],
     },
     status: 'ready',
   })
@@ -820,6 +833,86 @@ it('opens a saved MS analysis with its peaks, without analysing again', async ()
   expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/ms/analyze')).toBe(false)
 })
 
+it('opens a saved TGA analysis with its steps, without analysing again', async () => {
+  const saved: SavedAnalysisDetail = {
+    ...XRD_ANALYSIS,
+    id: 'a12',
+    dataset_filename: 'oxalate.csv',
+    tool: 'thermal',
+    name: 'Calcium oxalate',
+    settings: {
+      version: 1,
+      header: true,
+      columns: { temperature: 'Temperature (°C)', intensity: 'Weight (mg)' },
+      choices: { mode: 'tga', temperatureUnit: 'c', massUnit: 'mg', flowUnit: 'w_g', endo: 'down' },
+      values: { molarMass: '146.11' },
+    },
+    result: {
+      outcome: {
+        result: {
+          temperature: [100, 200],
+          mode: 'tga',
+          temperature_unit: 'c',
+          tga: {
+            mass: [100, 87.7],
+            dtg: [0, 0],
+            initial_mass_mg: 10,
+            residue: 87.7,
+            residue_mg: 8.77,
+            residue_molar: 128.1,
+            t5: 170.4,
+            t10: 192.3,
+            t50: null,
+            steps: [
+              {
+                start: 120,
+                end: 230,
+                onset: 151,
+                endset: 199,
+                peak: 175,
+                rate: 0.5,
+                loss: 12.33,
+                loss_mg: 1.233,
+                molar_loss: 18.02,
+                species: ['H2O'],
+              },
+            ],
+            smoothing: 5,
+            min_step: 0.5,
+            molar_mass: 146.11,
+          },
+          dsc: null,
+        },
+        raw: [10, 8.77],
+      },
+      identification: null,
+    },
+  }
+  const ramp: Dataset = {
+    filename: 'oxalate.csv',
+    rows: 2,
+    columns: [
+      { name: 'Temperature (°C)', kind: 'numeric', missing: 0 },
+      { name: 'Weight (mg)', kind: 'numeric', missing: 0 },
+    ],
+    data: [
+      { 'Temperature (°C)': 100, 'Weight (mg)': 10 },
+      { 'Temperature (°C)': 200, 'Weight (mg)': 8.77 },
+    ],
+  }
+  const fetchMock = stubApi({
+    'GET /api/v1/analyses/a12': () => jsonResponse(saved),
+    'GET /api/v1/datasets/d1/file': () => new Response('x'),
+    'POST /api/v1/datasets/parse': () => jsonResponse(ramp),
+  })
+  renderPage(<StudioPage />, '/?open=a12', '/')
+
+  expect(await screen.findByText('H2O')).toBeInTheDocument()
+  expect(selected('TGA / DSC')).toBeInTheDocument()
+  expect(screen.getByLabelText('Molar mass (g/mol)')).toHaveValue(146.11)
+  expect(fetchMock.mock.calls.some(([url]) => url === '/api/v1/thermal/analyze')).toBe(false)
+})
+
 it('opens a saved chart with its own settings', async () => {
   const sales: Dataset = {
     filename: 'sales.csv',
@@ -887,7 +980,7 @@ it('says so when saved work cannot be opened', async () => {
 
 it('ignores a file to open in a tool it does not know', () => {
   stubApi({})
-  renderPage(<StudioPage />, '/?file=d1&tool=thermal', '/')
+  renderPage(<StudioPage />, '/?file=d1&tool=tpdr', '/')
 
   expect(screen.queryByText('Opening your saved work…')).not.toBeInTheDocument()
   expect(selected('Charts')).toBeInTheDocument()

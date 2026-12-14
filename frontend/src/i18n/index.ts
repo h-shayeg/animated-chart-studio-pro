@@ -13,6 +13,7 @@ import { edsEn, edsFa } from './eds'
 import { xasEn, xasFa } from './xas'
 import { nmrEn, nmrFa } from './nmr'
 import { msEn, msFa } from './ms'
+import { thermalEn, thermalFa } from './thermal'
 import { adminEn, adminFa } from './admin'
 import { legalEn, legalFa } from './legal'
 import { paymentsEn, paymentsFa } from './payments'
@@ -64,6 +65,7 @@ void i18n.use(initReactI18next).init({
         xas: xasFa,
         nmr: nmrFa,
         ms: msFa,
+        thermal: thermalFa,
         spectra: spectraFa,
         auth: authFa,
         access: accessFa,
@@ -86,6 +88,7 @@ void i18n.use(initReactI18next).init({
         xas: xasEn,
         nmr: nmrEn,
         ms: msEn,
+        thermal: thermalEn,
         spectra: spectraEn,
         auth: authEn,
         access: accessEn,

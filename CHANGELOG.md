@@ -6,6 +6,20 @@ The changes of each release are written down here. The format follows
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-14
+
+Thermal analysis: TGA and DSC.
+
+### Added
+
+- TGA and DSC on one tab, for the professional plan, told apart by the name of the signal column; temperatures in °C or K, masses in mg or %, heat flow in W/g, mW/mg or mW, endothermic peaks drawn down or up.
+- TGA: the DTG curve, and each mass-loss step with its extrapolated onset and end (ISO 11358-1), its fastest point and its loss from plateau to plateau, in %, mg and, with the compound's molar mass, g/mol with the small gases it fits; the residue, and where 5, 10 and 50 % of the mass is gone.
+- DSC: endothermic and exothermic peaks found in the slope of the curve, with their onset, top, end and enthalpy in J/g over a straight baseline; the glass transition in a range you give, with its midpoint and ΔCp; the melting and cold crystallization enthalpies and the crystallinity.
+- The steps shaded on the chart with the DTG on a second axis, or the peaks shaded with their ΔH and baselines and Tg marked; the curve and the steps or peaks as CSV, and the chart as a picture.
+- `POST /api/v1/thermal/analyze`.
+- TGA and DSC work is saved and opened again like the other tools.
+- A synthetic TGA run of calcium oxalate and a synthetic DSC run of PET in `samples/`, and ADR 0017.
+
 ## [2.8.0] - 2026-12-14
 
 Mass spectrometry, and mzML files.
@@ -268,6 +282,7 @@ The first release: animated charts, statistics and XRD analysis.
 - `docker compose up --build` starts the whole app on http://localhost:8080.
 - Each release publishes two Docker images, `ghcr.io/h-shayeg/animated-chart-studio-backend` and `ghcr.io/h-shayeg/animated-chart-studio-frontend`.
 
+[2.9.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.9.0
 [2.8.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.8.0
 [2.7.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.7.0
 [2.6.0]: https://github.com/h-shayeg/animated-chart-studio-pro/releases/tag/v2.6.0

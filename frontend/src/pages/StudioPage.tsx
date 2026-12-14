@@ -18,6 +18,7 @@ import { XpsWorkspace } from '../components/XpsWorkspace'
 import { EdsWorkspace } from '../components/EdsWorkspace'
 import { XasWorkspace } from '../components/XasWorkspace'
 import { RibbonTabs } from '../components/Ribbon'
+import { ThermalWorkspace } from '../components/ThermalWorkspace'
 import { SummaryPanel } from '../components/SummaryPanel'
 import { UploadPanel } from '../components/UploadPanel'
 import { XrdWorkspace } from '../components/XrdWorkspace'
@@ -73,7 +74,17 @@ export function StudioPage() {
   const [opened, setOpened] = useState<
     Partial<
       Record<
-        'xrd' | 'raman' | 'ftir' | 'uvvis' | 'pl' | 'xps' | 'eds' | 'xas' | 'nmr' | 'ms',
+        | 'xrd'
+        | 'raman'
+        | 'ftir'
+        | 'uvvis'
+        | 'pl'
+        | 'xps'
+        | 'eds'
+        | 'xas'
+        | 'nmr'
+        | 'ms'
+        | 'thermal',
         OpenedWork
       >
     >
@@ -182,6 +193,12 @@ export function StudioPage() {
         </div>
         <div hidden={tab !== 'ms'}>
           {tool('ms', <MsWorkspace key={opened.ms?.token ?? 0} opened={opened.ms} />)}
+        </div>
+        <div hidden={tab !== 'thermal'}>
+          {tool(
+            'thermal',
+            <ThermalWorkspace key={opened.thermal?.token ?? 0} opened={opened.thermal} />,
+          )}
         </div>
         {soon}
       </main>
