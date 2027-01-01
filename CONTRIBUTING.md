@@ -1,14 +1,14 @@
 # Contributing
 
-This repository is private and its code is proprietary (see [LICENSE](LICENSE)). Do not copy it
-to a public place.
+The code is open source under the [MIT License](LICENSE), and contributions come under the same
+license. Report a security problem as [SECURITY.md](SECURITY.md) says, not in an issue.
 
 ## Development setup
 
 You need Git, [uv](https://docs.astral.sh/uv/) for the backend (it installs Python 3.14) and
 Node 26 for the frontend.
 
-    git clone git@github.com:h-shayeg/animated-chart-studio-pro.git
+    git clone https://github.com/h-shayeg/animated-chart-studio-pro.git
     cd animated-chart-studio-pro
 
 Backend, on http://localhost:8000:

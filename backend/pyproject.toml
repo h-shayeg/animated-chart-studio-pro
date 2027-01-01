@@ -3,6 +3,7 @@ name = "chart-studio-api"
 version = "2.10.0"
 description = "REST API for Animated Chart Studio: data upload, analysis and chart-ready output."
 readme = "README.md"
+license = "MIT"
 authors = [
     { name = "Hadi", email = "hadishayeg7275@gmail.com" }
 ]
@@ -54,7 +55,7 @@ files = ["src"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["pandas", "pandas.*", "pybaselines", "pybaselines.*", "scipy", "scipy.*"]
+module = ["openpyxl", "openpyxl.*", "pandas", "pandas.*", "pybaselines", "pybaselines.*", "scipy", "scipy.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

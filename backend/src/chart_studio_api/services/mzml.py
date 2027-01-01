@@ -9,7 +9,7 @@ border a peak are dropped, so large profile spectra fit.
 
 The file must not declare a DTD or entities: mzML never does, and refusing them rules out the
 XML attacks that expand entities. A compressed array may not inflate beyond what its declared
-length needs.
+length needs, and the lengths have limits too: for one array and for all that are read.
 """
 
 import base64
@@ -35,10 +35,38 @@ TYPES: dict[str, np.dtype[np.generic]] = {
 }
 # MS-Numpress, with and without zlib.
 NUMPRESS = {"MS:1002312", "MS:1002313", "MS:1002314", "MS:1002746", "MS:1002747", "MS:1002748"}
+# The most values of one array, and of all the arrays read to find the largest spectrum. Zeros
+# compress a thousandfold, so a small file could otherwise fill the memory.
+MAX_ARRAY_VALUES = 5_000_000
+MAX_FILE_VALUES = 20_000_000
 
 
 class MzmlError(ValueError):
     """Raised when an mzML file cannot be read."""
+
+
+class Allowance:
+    """How many more values may be read from a file."""
+
+    def __init__(self) -> None:
+        self.left = MAX_FILE_VALUES
+
+    def take(self, length: int) -> None:
+        if length < 0:
+            raise MzmlError("An array of the file declares a negative length.")
+        self.left -= length
+        if length > MAX_ARRAY_VALUES or self.left < 0:
+            raise MzmlError("The file holds too many values to read.")
+
+
+def declared_length(element: ElementTree.Element, name: str, default: int) -> int:
+    text = element.get(name)
+    if text is None:
+        return default
+    try:
+        return int(text)
+    except ValueError:
+        raise MzmlError("An array of the file declares a length that is not a number.") from None
 
 
 def local(tag: str) -> str:
@@ -73,7 +101,10 @@ def inflate(raw: bytes, limit: int) -> bytes:
 
 
 def array(
-    element: ElementTree.Element, groups: dict[str, dict[str, str]], length: int
+    element: ElementTree.Element,
+    groups: dict[str, dict[str, str]],
+    length: int,
+    allowance: Allowance,
 ) -> tuple[str | None, np.ndarray]:
     """Which array this is (m/z or intensity) and its values."""
     accessions = params(element, groups)
@@ -86,13 +117,14 @@ def array(
         "mz" if MZ_ARRAY in accessions else "intensity" if INTENSITY_ARRAY in accessions else None
     )
     dtype = next((TYPES[key] for key in TYPES if key in accessions), np.dtype("<f8"))
+    length = declared_length(element, "arrayLength", length)
+    allowance.take(length)
     binary = children(element, "binary")
     text = (binary[0].text or "") if binary else ""
     try:
         raw = base64.b64decode(text.strip(), validate=False)
     except binascii.Error as exc:
         raise MzmlError("An array of the file is not valid base64.") from exc
-    length = int(element.get("arrayLength", length))
     if ZLIB in accessions:
         raw = inflate(raw, length * dtype.itemsize)
     if len(raw) % dtype.itemsize:
@@ -104,13 +136,13 @@ def array(
 
 
 def spectrum_arrays(
-    spectrum: ElementTree.Element, groups: dict[str, dict[str, str]]
+    spectrum: ElementTree.Element, groups: dict[str, dict[str, str]], allowance: Allowance
 ) -> tuple[np.ndarray, np.ndarray]:
-    length = int(spectrum.get("defaultArrayLength", "0"))
+    length = declared_length(spectrum, "defaultArrayLength", 0)
     found: dict[str, np.ndarray] = {}
     for holder in children(spectrum, "binaryDataArrayList"):
         for element in children(holder, "binaryDataArray"):
-            kind, values = array(element, groups, length)
+            kind, values = array(element, groups, length, allowance)
             if kind is not None:
                 found[kind] = values
     if "mz" not in found or "intensity" not in found:
@@ -146,14 +178,16 @@ def read_mzml(content: bytes) -> pd.DataFrame:
         raise MzmlError("The file holds no spectrum.")
     first_level = [s for s in spectra if params(s, groups).get(MS_LEVEL, "1") == "1"] or spectra
 
+    allowance = Allowance()
+
     def current(spectrum: ElementTree.Element) -> float:
         value = params(spectrum, groups).get(TOTAL_ION_CURRENT)
         if value:
             return float(value)
-        return float(spectrum_arrays(spectrum, groups)[1].sum())
+        return float(spectrum_arrays(spectrum, groups, allowance)[1].sum())
 
     chosen = max(first_level, key=current)
-    mz, intensity = spectrum_arrays(chosen, groups)
+    mz, intensity = spectrum_arrays(chosen, groups, allowance)
     if len(mz) == 0:
         raise MzmlError("The spectrum holds no points.")
     mz, intensity = trim_zeros(mz, intensity)

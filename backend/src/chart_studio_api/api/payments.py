@@ -117,6 +117,8 @@ def claim_payment(
 ) -> PaymentOut:
     """The buyer says the money is sent. The admin is told, if an address for that is set."""
     payment = _own_payment(db, user, payment_id)
+    # An admin may be confirming it at this moment.
+    payments.lock(db, payment)
     try:
         payments.claim(payment, body.sender_card_last4)
     except payments.PaymentError as exc:
@@ -135,6 +137,8 @@ def cancel_payment(
     payment_id: uuid.UUID, user: CurrentUser, db: DbSession, settings: AppSettings
 ) -> PaymentOut:
     payment = _own_payment(db, user, payment_id)
+    # An admin may be confirming it at this moment.
+    payments.lock(db, payment)
     try:
         payments.cancel(payment)
     except payments.PaymentError as exc:

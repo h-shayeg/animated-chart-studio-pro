@@ -6,6 +6,16 @@ The changes of each release are written down here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The code is now open source under the MIT License.
+
+### Fixed
+
+- A line of digits in a JCAMP-DX file, a long line of quotes in a CSV file, or many notes in a TopSpin text could keep the server busy for minutes or for ever. They are now read in a moment or turned down.
+- A small JCAMP-DX, mzML or Excel file could unpack to gigabytes and fill the memory. The points, values and cells of a file now have limits.
+- A payment confirmed twice at the same moment added its period twice, and one cancelled while it was being confirmed could end up cancelled. Changes to a payment now wait for each other.
+
 ## [2.10.0] - 2026-12-14
 
 Temperature-programmed reduction and desorption: TPR and TPD. Every analysis tool planned for
