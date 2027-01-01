@@ -305,3 +305,23 @@ def test_a_refunded_payment_cannot_be_confirmed_again(db: Session) -> None:
 
     with pytest.raises(payments.NotWaiting):
         payments.confirm(db, payment, actor=None, now=NOW)
+
+
+def test_a_payment_someone_else_just_confirmed_is_not_confirmed_again(db: Session) -> None:
+    """Two admins open the same payment: the later one acts on what the database says, not on
+    the state it read before."""
+    user = _user(db)
+    payment = _open(db, user, _price(db))
+    db.commit()
+    with Session(db.get_bind()) as other:
+        same = other.get(Payment, payment.id)
+        assert same is not None
+        assert same.status is PaymentStatus.PENDING
+        # End the read, keeping what was read, as when the other request is a moment ahead.
+        other.expire_on_commit = False
+        other.commit()
+        payments.confirm(db, payment, actor=None, now=NOW)
+        db.commit()
+
+        with pytest.raises(payments.AlreadyPaid):
+            payments.confirm(other, same, actor=None, now=NOW)

@@ -2,8 +2,7 @@
 
 [![CI](https://github.com/h-shayeg/animated-chart-studio-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/h-shayeg/animated-chart-studio-pro/actions/workflows/ci.yml)
 
-> **Private repository.** This is where the work on version 2 goes on. Its code is proprietary,
-> see [LICENSE](LICENSE). Version 1.0.0 is public under the MIT License at
+> This is version 2, open source under the [MIT License](LICENSE). Version 1.0.0 is at
 > [h-shayeg/animated-chart-studio](https://github.com/h-shayeg/animated-chart-studio).
 
 A studio for animated, interactive charts, with analysis tools for materials-characterization
@@ -837,10 +836,9 @@ Version 2 comes in two milestones, described step by step in [docs/roadmap.md](d
    mass spectra (in 2.8.0), TGA and DSC (in 2.9.0), and TPD and TPR (in 2.10.0). Every tool
    planned is now built.
 
-Security problems are reported to the owner directly, see [SECURITY.md](SECURITY.md).
+Security problems are reported in private, not in an issue: see [SECURITY.md](SECURITY.md).
 
 ## License
 
-Proprietary, all rights reserved: see [LICENSE](LICENSE). Version 1.0.0 stays available under
-the MIT License in the
-[public repository](https://github.com/h-shayeg/animated-chart-studio).
+[MIT](LICENSE). The libraries and the reference data keep their own terms; each data file in
+`backend/src/chart_studio_api/data/` names its sources.

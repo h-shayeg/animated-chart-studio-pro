@@ -1,8 +1,13 @@
 # Security Policy
 
-This repository is private. Do not share its code or its issues outside the team.
+## Supported versions
 
-## Reporting a problem
+Only the latest release receives security fixes.
 
-Tell the owner of the repository (@h-shayeg) directly. Do not put the details of a security
-problem in an issue or a pull request that others can read.
+## Reporting a vulnerability
+
+Please do not open a public issue for security problems.
+
+Use GitHub's private reporting instead: open the **Security** tab of this
+repository and choose **Report a vulnerability**. You can expect a first reply
+within a few days.

@@ -31,7 +31,12 @@ DUP = {c: i + 1 for i, c in enumerate("STUVWXYZs")}
 SEPARATORS = " \t,;"
 AFFN_NUMBER = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
 # A line of plain numbers. "E" is also a compressed digit (5), so an exponent needs its sign.
-AFFN_LINE = re.compile(r"(?:[\s,;]*[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]\d+)?)*[\s,;]*")
+# The "+" after each repeat keeps the match from trying a run of digits split in other ways: that
+# takes exponential time, and a line of 30 digits would hold up the whole server.
+AFFN_LINE = re.compile(r"(?:[\s,;]*+[+-]?+(?:\d++\.?+\d*+|\.\d++)(?:[eE][+-]\d++)?+)*+[\s,;]*+")
+# A repeat of a few characters can stand for any number of points, so the points are counted while
+# they are read. Far above the rows a table may have.
+MAX_POINTS = 1_000_000
 
 X_NAMES = {
     "1/CM": "Wavenumber (cm-1)",
@@ -51,6 +56,10 @@ Y_NAMES = {
 
 class JcampError(ValueError):
     """Raised when a JCAMP-DX file cannot be read."""
+
+
+def too_many_points() -> JcampError:
+    return JcampError(f"The file holds too many points (more than {MAX_POINTS:,}).")
 
 
 @dataclass
@@ -121,7 +130,10 @@ def decode_line(line: str) -> tuple[list[float], bool]:
     difference: float | None = None
     last = ""
     for kind, digits in tokens:
-        value = float(digits)
+        try:
+            value = float(digits)
+        except ValueError:
+            raise JcampError(f"The data holds a damaged number: {digits[:20]!r}.") from None
         if kind == "abs":
             values.append(value)
             last = kind
@@ -131,6 +143,8 @@ def decode_line(line: str) -> tuple[list[float], bool]:
             values.append(values[-1] + value)
             difference, last = value, kind
         else:
+            if len(values) + value > MAX_POINTS:
+                raise too_many_points()
             for _ in range(int(value) - 1):
                 values.append(values[-1] + (difference if last == "dif" and difference else 0.0))
     return values, last == "dif"
@@ -149,6 +163,8 @@ def ordinates(lines: list[str]) -> list[float]:
         if checked and line_values:
             line_values = line_values[1:]
         found.extend(line_values)
+        if len(found) > MAX_POINTS:
+            raise too_many_points()
         checked = ends_in_difference
     return found
 

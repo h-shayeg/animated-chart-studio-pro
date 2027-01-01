@@ -36,7 +36,8 @@ def read_topspin_text(text: str) -> pd.DataFrame | None:
             values.append(float(line))
         except ValueError:
             return None
-    match = LIMITS.search("\n".join(notes))
+    # Only the top: searching megabytes of notes for the end of the axis would take minutes.
+    match = LIMITS.search("\n".join(notes)[:NOTES_LENGTH])
     if match is None or len(values) < 2:
         return None
     left, right = float(match.group(1)), float(match.group(2))

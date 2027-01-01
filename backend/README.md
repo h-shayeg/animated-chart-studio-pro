@@ -93,8 +93,9 @@ the registry as the build argument `REGISTRY` and installs uv from PyPI.
 | `POST /api/v1/eds/analyze` | JSON with `energy`, `counts`, `beam_energy` and settings | the corrected energies, background and fit, the calibration and resolution used, the peaks with their lines (escape and sum peaks marked), and each element with its family, counts and uncertainty, absorption correction, weight and atomic percent and its fitted lines |
 
 Input that cannot be used gets status 422 with the reason in `detail`. A file over the size limit
-or a table over the row limit gets status 413. Too many attempts at signing in, signing up or
-asking for emails, and too many files read, analyses run, saves or payments opened, get status 429
+or a table over the row limit gets status 413. A file that would unpack to far more
+than its size (an Excel, mzML or compressed JCAMP-DX file) is turned down with 422. Too many
+attempts at signing in, signing up or asking for emails, and too many files read, analyses run, saves or payments opened, get status 429
 with a `Retry-After` header (the limits are in `api/auth.py` and `api/limits.py`). The Raman, FTIR,
 UV-Vis, PL, XPS, EDS, XAS, NMR, MS, TGA/DSC and TPD/TPR endpoints, and those of every paid tool to come, answer 401 without an account and 403 when the plan does not include
 the tool. A request that changes something

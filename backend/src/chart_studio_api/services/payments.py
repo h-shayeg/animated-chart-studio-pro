@@ -208,6 +208,15 @@ def open_card_payment(
     raise NoFreeAmount
 
 
+def lock(db: Session, payment: Payment) -> None:
+    """Reads the payment again and holds its row until the end of the transaction, so that of two
+    requests at the same moment (a second click on "confirm", say) the later one sees what the
+    first did. SQLite runs one writer at a time anyway."""
+    # Changes not written yet would be lost in the reading.
+    db.flush()
+    db.refresh(payment, with_for_update=True)
+
+
 def claim(payment: Payment, sender_card_last4: str | None, now: datetime | None = None) -> None:
     """The buyer says the money is sent."""
     if payment.status is not PaymentStatus.PENDING:
@@ -237,6 +246,7 @@ def confirm(
     what counts is that the money came.
     """
     now = now or utc_now()
+    lock(db, payment)
     if payment.status is PaymentStatus.PAID:
         raise AlreadyPaid
     if payment.status is PaymentStatus.REFUNDED:
@@ -276,6 +286,7 @@ def confirm(
 
 def reject(db: Session, payment: Payment, *, actor: User | None, ip: str | None = None) -> None:
     """The money did not arrive."""
+    lock(db, payment)
     if payment.status not in (PaymentStatus.PENDING, PaymentStatus.EXPIRED):
         raise NotWaiting
     payment.status = PaymentStatus.FAILED
@@ -304,6 +315,7 @@ def refund(
     payment is marked refunded and its period is taken back; see access.take_back. Returns the
     paid time removed."""
     now = now or utc_now()
+    lock(db, payment)
     if payment.status is not PaymentStatus.PAID:
         raise NotPaid
     removed = (

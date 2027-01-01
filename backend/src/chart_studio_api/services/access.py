@@ -121,6 +121,8 @@ def grant(
     if days <= 0:
         raise AccessError("A period must be at least one day long.")
     now = now or utc_now()
+    # Two periods given at the same moment must follow each other, not overlap.
+    db.execute(select(User.id).where(User.id == user.id).with_for_update())
     ends = [item.ends_at for item in _subscriptions(db, user, now) if item.plan_id == plan.id]
     starts_at = max([now, *ends])
     subscription = Subscription(

@@ -6,8 +6,10 @@ import json
 from io import BytesIO, StringIO
 from itertools import islice
 from pathlib import PurePath
+from zipfile import ZipFile
 
 import pandas as pd
+from openpyxl import load_workbook
 
 from chart_studio_api.schemas import ColumnInfo, ColumnKind, DatasetTable
 from chart_studio_api.services.emsa import SUFFIXES as EMSA_SUFFIXES
@@ -26,6 +28,14 @@ INSTRUMENT_SUFFIXES = (".txt", ".tsv", ".dat", ".xy", ".xye", ".asc")
 CSV_MIN_NOTES = 2
 # Building a table gets slow very fast as its columns grow: 30 000 columns already take seconds.
 MAX_COLUMNS = 2_000
+# The separator of a .csv file is worked out from this much of its first line: csv.Sniffer takes
+# minutes on a long line of quotes.
+SNIFF_LENGTH = 2_000
+# An .xlsx file is a zip archive, and a small one can unpack to gigabytes. These are the most it
+# may unpack to, the last row Excel has, and the most cells (rows times the widest row).
+MAX_XLSX_BYTES = 100 * 1024 * 1024
+MAX_XLSX_ROWS = 1_048_576
+MAX_XLSX_CELLS = 3_000_000
 
 
 class DatasetError(ValueError):
@@ -70,7 +80,9 @@ def read_table(filename: str, content: bytes, *, header: bool = True) -> pd.Data
             return pd.DataFrame(block.rows, columns=names)
         # No block of numbers: an ordinary table. A .csv file has its separator worked out by
         # the reader, as it always had; the other text files say it in their first lines.
-        table = _read_csv(text, header_row, None if suffix == ".csv" else _separator(text))
+        table = _read_csv(
+            text, header_row, _sniff_separator(text) if suffix == ".csv" else _separator(text)
+        )
     else:
         raise DatasetError(
             "Unsupported file type. Please upload a .csv, .xlsx, .txt, .tsv, .dat, .xy, .xye, "
@@ -116,7 +128,11 @@ def _check_width(text: str) -> None:
     for line in _first_lines(text):
         separators = max(line.count("\t"), line.count(";"), line.count(","), len(line.split()) - 1)
         if separators >= MAX_COLUMNS:
-            raise DatasetError(f"The table has too many columns (more than {MAX_COLUMNS}).")
+            raise _too_wide()
+
+
+def _too_wide() -> DatasetError:
+    return DatasetError(f"The table has too many columns (more than {MAX_COLUMNS}).")
 
 
 def _separator(text: str) -> str:
@@ -129,16 +145,53 @@ def _separator(text: str) -> str:
     return r"\s+"
 
 
-def _read_csv(text: str, header: int | None, separator: str | None) -> pd.DataFrame:
+def _sniff_separator(text: str) -> str:
+    """The separator of a .csv file, worked out from its first line."""
+    line = StringIO(text).readline()
+    try:
+        separator = csv.Sniffer().sniff(line[:SNIFF_LENGTH]).delimiter
+    except csv.Error as exc:
+        raise DatasetError("The file could not be read as a table.") from exc
+    if line.count(separator) >= MAX_COLUMNS:
+        raise _too_wide()
+    return separator
+
+
+def _read_csv(text: str, header: int | None, separator: str) -> pd.DataFrame:
     try:
         return pd.read_csv(StringIO(text), sep=separator, engine="python", header=header)
     except (csv.Error, pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
         raise DatasetError("The file could not be read as a table.") from exc
 
 
+def _check_xlsx(content: bytes) -> None:
+    """Turns down a workbook that would take too much memory or time as a table. The archive
+    states the size of each part, and no more than that is ever unpacked."""
+    with ZipFile(BytesIO(content)) as archive:
+        if sum(part.file_size for part in archive.infolist()) > MAX_XLSX_BYTES:
+            raise DatasetError("The Excel file is too large once unpacked.")
+    workbook = load_workbook(BytesIO(content), read_only=True, data_only=True)
+    try:
+        sheet = workbook.worksheets[0]
+        # The size a sheet states for itself may be wrong.
+        sheet.reset_dimensions()
+        widest = 0
+        for number, row in enumerate(sheet.iter_rows(values_only=True), start=1):
+            widest = max(widest, len(row))
+            if widest > MAX_COLUMNS:
+                raise _too_wide()
+            if number > MAX_XLSX_ROWS or number * widest > MAX_XLSX_CELLS:
+                raise DatasetError("The Excel sheet has too many cells.")
+    finally:
+        workbook.close()
+
+
 def _read_xlsx(content: bytes, header: int | None) -> pd.DataFrame:
     try:
+        _check_xlsx(content)
         return pd.read_excel(BytesIO(content), engine="openpyxl", header=header)
+    except DatasetError:
+        raise
     except Exception as exc:
         raise DatasetError("The Excel file could not be read.") from exc
 
