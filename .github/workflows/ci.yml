@@ -164,6 +164,9 @@ jobs:
           docker save chart-studio-backend:one chart-studio-frontend:one | gzip -1 > server/incoming/app.tar.gz
           docker image rm chart-studio-backend:one chart-studio-frontend:one
 
+      - name: Show what already listens on the web ports
+        run: sudo ss -tunap '( sport = :80 or sport = :443 )'
+
       - name: First deploy, over plain HTTP
         run: |
           ./deploy.sh one
@@ -236,7 +239,9 @@ jobs:
 
       - name: Show the logs if something failed
         if: failure()
-        run: docker compose logs
+        run: |
+          sudo ss -tunap '( sport = :80 or sport = :443 )'
+          docker compose logs
 
   frontend:
     name: Frontend
